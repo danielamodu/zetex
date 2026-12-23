@@ -1,7 +1,9 @@
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import json
+import shutil
 import uuid
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -13,10 +15,16 @@ from fastapi.responses import JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 
 from agents.llm_client import LLMClient
-from agents.orchestrator import execute_preset_audit, list_presets
+from agents.orchestrator import (
+    execute_preset_audit,
+    execute_preset_retry,
+    execute_workspace_audit,
+    list_presets,
+)
 from app.config import get_settings
 from app.db import Database
-from app.models import AuditCreatedResponse, AuditRequest
+from app.github_ingest import UnsupportedPRError, fetch_and_prepare_github_pr
+from app.models import AuditCreatedResponse, AuditRequest, AuditVerdictResult
 from sandbox.factory import get_sandbox_runner
 from telemetry.otel import SSEBroker, TelemetryRuntime
 
@@ -83,7 +91,49 @@ async def _run_audit_task(run_id: str, req: AuditRequest) -> None:
                 llm=llm_client,
             )
         else:
-            raise NotImplementedError("Custom GitHub PR ingest arrives in Task T2.4")
+            if not req.pr_url:
+                raise ValueError("pr_url is required when mode='github_pr'")
+            prepared = await fetch_and_prepare_github_pr(req.pr_url)
+            ws_path = Path(prepared.workspace_dir)
+            try:
+                await execute_workspace_audit(
+                    run_id=run_id,
+                    repo_dir=ws_path,
+                    pr_meta={
+                        "id": f"gh-{prepared.owner}-{prepared.repo}-{prepared.pr_number}",
+                        "title": prepared.title,
+                        "description": prepared.description,
+                        "pr_url": prepared.pr_url,
+                        "author_agent": f"GitHub PR #{prepared.pr_number}",
+                    },
+                    pr_diff=prepared.pr_diff,
+                    db=db,
+                    broker=broker,
+                    telemetry=telemetry,
+                    llm=llm_client,
+                )
+            finally:
+                shutil.rmtree(ws_path, ignore_errors=True)
+    except UnsupportedPRError as exc:
+        runner = get_sandbox_runner()
+        unsup = AuditVerdictResult(
+            verdict="UNSUPPORTED_ENV",
+            headline=f"[{exc.code}] {exc}",
+            ci_author_tests_passed=False,
+            pr_meta={"pr_url": req.pr_url or "", "error_code": exc.code, **exc.details},
+            sandbox_driver=runner.driver_name,
+            network_isolated=runner.network_isolated,
+        )
+        db.update_run(
+            run_id,
+            status="completed",
+            phase="VERDICT",
+            verdict="UNSUPPORTED_ENV",
+            summary=unsup.headline,
+            result=unsup.model_dump(),
+        )
+        broker.publish(run_id, "verdict", unsup.model_dump())
+        broker.publish(run_id, "done", {"run_id": run_id, "verdict": "UNSUPPORTED_ENV"})
     except Exception as exc:  # noqa: BLE001
         db.update_run(
             run_id,
@@ -150,23 +200,56 @@ async def stream_audit(audit_id: str) -> StreamingResponse:
     return StreamingResponse(event_gen(), media_type="text/event-stream")
 
 
+@app.post("/api/audits/{audit_id}/retry")
+async def retry_audit_fix(audit_id: str) -> dict[str, Any]:
+    """Closed-loop counterexample fix verification in an isolated scratch_revise/ workspace."""
+    try:
+        res = await execute_preset_retry(
+            run_id=audit_id,
+            db=db,
+            broker=broker,
+            telemetry=telemetry,
+            llm=llm_client,
+        )
+        return res.model_dump()
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
 @app.get("/api/audits/{audit_id}/bundle")
 async def download_bundle(audit_id: str) -> JSONResponse:
     run = db.get_run(audit_id)
     if not run:
         raise HTTPException(status_code=404, detail="Audit run not found")
-    bundle = {
-        "schema_version": "1.0",
+    result = run.get("result") or {}
+    adv = result.get("adversary") or {}
+    repro_test_py = adv.get("test_code", "")
+    reverify_sh = (
+        "#!/usr/bin/env bash\n"
+        "set -euo pipefail\n"
+        "# Save repro_test.py into the target repository root and run:\n"
+        "python3 -m pytest -q --tb=short repro_test.py\n"
+    )
+    payload: dict[str, Any] = {
+        "schema_version": "1.1",
         "audit_id": audit_id,
         "verdict": run.get("verdict"),
         "summary": run.get("summary"),
         "tokens_used": run.get("tokens_used"),
-        "result": run.get("result"),
+        "repro_test_py": repro_test_py,
+        "reverify_sh": reverify_sh,
+        "result": result,
         "checkpoints": db.get_checkpoints(audit_id),
         "otel_spans": run.get("spans", []),
     }
+    digest = hashlib.sha256(
+        json.dumps(payload, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    ).hexdigest()
+    payload["sha256"] = digest
     return JSONResponse(
-        content=bundle,
+        content=payload,
         headers={"Content-Disposition": f'attachment; filename="zetex-proof-{audit_id}.json"'},
     )
 

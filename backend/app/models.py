@@ -45,10 +45,14 @@ class AuditVerdictResult(BaseModel):
     headline: str
     ci_author_tests_passed: bool
     ci_author_stdout: str = ""
+    reproducer: dict[str, Any] | None = None
     adversary: AdversaryFinding | None = None
     deterministic_findings: list[dict[str, Any]] = Field(default_factory=list)
+    injection_findings: list[dict[str, Any]] = Field(default_factory=list)
     mutation_score: dict[str, Any] | None = None
+    arbitration_reason: str = ""
     pr_meta: dict[str, Any] = Field(default_factory=dict)
     pr_diff: str = ""
     sandbox_driver: str = "local"
     network_isolated: bool = False
+    retry_result: dict[str, Any] | None = None

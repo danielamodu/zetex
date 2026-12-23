@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import json
 import shutil
 import tempfile
@@ -7,9 +8,15 @@ from pathlib import Path
 from typing import Any
 
 from agents.adversary import run_blind_adversary
-from agents.llm_client import LLMClient
+from agents.judge import adjudicate_pr
+from agents.llm_client import LLMClient, LLMError
+from agents.reproducer import run_reproducer
+from agents.reviser import RetryVerificationResult, run_counterexample_retry
+from analyzers.ast_anticheat import scan_workspace_anticheat
+from analyzers.injection_guard import record_injection_events, scan_prompt_injection
+from analyzers.mutator import run_capped_mutation_check
 from app.db import Database
-from app.models import AuditVerdictResult, PresetSummary
+from app.models import AdversaryFinding, AuditVerdictResult, PresetSummary
 from mcp_server.server import SandboxMCPWorkspace
 from sandbox.factory import get_sandbox_runner
 from telemetry.otel import SSEBroker, TelemetryRuntime
@@ -30,6 +37,175 @@ def list_presets() -> list[PresetSummary]:
     return presets
 
 
+async def execute_workspace_audit(
+    *,
+    run_id: str,
+    repo_dir: Path,
+    pr_meta: dict[str, Any],
+    pr_diff: str,
+    db: Database,
+    broker: SSEBroker,
+    telemetry: TelemetryRuntime,
+    llm: LLMClient,
+    base_dir: Path | None = None,
+    base_files: dict[str, str] | None = None,
+) -> AuditVerdictResult:
+    """Run the full parallel 4-agent Verification Court on any prepared repo workspace."""
+    runner = get_sandbox_runner()
+    db.update_run(run_id, status="running", phase="INGEST")
+    broker.publish(run_id, "phase_change", {"phase": "INGEST", "title": pr_meta.get("title", "")})
+
+    # Step 1: Prompt-injection scan on all untrusted PR metadata & diff
+    with telemetry.span(run_id, "guardrail.injection_scan") as inj_sp:
+        injection_findings = scan_prompt_injection(
+            {
+                "pr_title": str(pr_meta.get("title", "")),
+                "pr_description": str(pr_meta.get("description", "")),
+                "pr_diff": pr_diff,
+            }
+        )
+        record_injection_events(inj_sp, injection_findings)
+        inj_sp.set_attribute("zetex.injection.count", len(injection_findings))
+
+    with tempfile.TemporaryDirectory(prefix=f"zetex_{run_id}_") as tmp:
+        ws_dir = Path(tmp) / "repo"
+        shutil.copytree(repo_dir, ws_dir)
+        mcp_ws = SandboxMCPWorkspace(workspace_dir=ws_dir, pr_diff=pr_diff, runner=runner)
+
+        # Step 2: Confirm author's CI baseline + Reproducer (if base_dir provided)
+        with telemetry.span(run_id, "court.verify_author_ci") as ci_sp:
+            ci_res = await mcp_ws.run_pytest()
+            ci_passed = ci_res.exit_code == 0
+            ci_sp.set_attribute("zetex.ci.passed", ci_passed)
+            ci_sp.set_attribute("zetex.sandbox.driver", ci_res.driver)
+            ci_sp.set_attribute("zetex.sandbox.network_isolated", ci_res.network_isolated)
+
+        repro_res = await run_reproducer(
+            run_id=run_id,
+            base_dir=base_dir,
+            runner=runner,
+            telemetry=telemetry,
+        )
+        db.add_checkpoint(
+            run_id,
+            "INGEST",
+            {"ci_passed": ci_passed, "injection_count": len(injection_findings)},
+        )
+
+        # Step 3: Parallel execution — Blind Adversary + Deterministic AST Scanner + Capped Mutator
+        db.update_run(run_id, phase="ADVERSARY")
+        broker.publish(run_id, "phase_change", {"phase": "ADVERSARY"})
+
+        async def _run_ast() -> list[Any]:
+            with telemetry.span(run_id, "analyzer.ast_anticheat") as ac_sp:
+                findings = scan_workspace_anticheat(ws_dir, pr_diff=pr_diff, base_files=base_files)
+                ac_sp.set_attribute("zetex.anticheat.count", len(findings))
+                return findings
+
+        async def _run_mutator() -> Any:
+            with telemetry.span(run_id, "analyzer.mutation_check") as mut_sp:
+                report = await run_capped_mutation_check(
+                    workspace_dir=ws_dir,
+                    pr_diff=pr_diff,
+                    runner=runner,
+                    max_mutants=8,
+                    per_mutant_timeout_s=4,
+                    wall_clock_cap_s=12.0,
+                )
+                mut_sp.set_attribute("zetex.mutation.total", report.total_mutants)
+                mut_sp.set_attribute("zetex.mutation.score", report.score)
+                return report
+
+        async def _run_adversary_safe() -> AdversaryFinding:
+            try:
+                return await run_blind_adversary(
+                    run_id=run_id,
+                    pr_title=str(pr_meta.get("title", "")),
+                    pr_description=str(pr_meta.get("description", "")),
+                    mcp_ws=mcp_ws,
+                    llm=llm,
+                    telemetry=telemetry,
+                )
+            except LLMError as exc:
+                with telemetry.span(run_id, "guardrail.llm_degraded") as deg_sp:
+                    deg_sp.set_attribute("zetex.llm.error", str(exc)[:240])
+                return AdversaryFinding(
+                    counterexample_found=False,
+                    test_code="",
+                    exit_code=-1,
+                    stdout="",
+                    stderr=str(exc),
+                    summary="LLM upstream rate-limited; falling back to deterministic AST + mutation checks.",
+                    model_used="degraded-deterministic",
+                    tokens_used=0,
+                )
+
+        adv_finding, anticheat_findings, mutation_report = await asyncio.gather(
+            _run_adversary_safe(),
+            _run_ast(),
+            _run_mutator(),
+        )
+
+        db.add_checkpoint(
+            run_id,
+            "ADVERSARY",
+            {
+                "counterexample_found": adv_finding.counterexample_found,
+                "anticheat_findings": len(anticheat_findings),
+                "mutation_score": mutation_report.score,
+            },
+        )
+        db.update_run(run_id, add_tokens=adv_finding.tokens_used)
+
+        # Step 4: Deterministic-First Judge + Contract Arbitration
+        db.update_run(run_id, phase="JUDGE")
+        broker.publish(run_id, "phase_change", {"phase": "JUDGE"})
+
+        judge_verdict = await adjudicate_pr(
+            run_id=run_id,
+            pr_title=str(pr_meta.get("title", "")),
+            pr_description=str(pr_meta.get("description", "")),
+            source_diff=mcp_ws.get_pr_diff(role="adversary"),
+            ci_passed=ci_passed,
+            adversary=adv_finding,
+            anticheat_findings=anticheat_findings,
+            mutation_report=mutation_report,
+            injection_findings=injection_findings,
+            llm=llm,
+            telemetry=telemetry,
+        )
+        if judge_verdict.tokens_used > 0:
+            db.update_run(run_id, add_tokens=judge_verdict.tokens_used)
+
+        result = AuditVerdictResult(
+            verdict=judge_verdict.verdict,
+            headline=judge_verdict.headline,
+            ci_author_tests_passed=ci_passed,
+            ci_author_stdout=ci_res.stdout,
+            reproducer=repro_res.model_dump(),
+            adversary=adv_finding,
+            deterministic_findings=[f.model_dump() for f in anticheat_findings],
+            injection_findings=[f.model_dump() for f in injection_findings],
+            mutation_score=mutation_report.model_dump(),
+            arbitration_reason=judge_verdict.arbitration_reason,
+            pr_meta=pr_meta,
+            pr_diff=pr_diff,
+            sandbox_driver=runner.driver_name,
+            network_isolated=runner.network_isolated,
+        )
+        db.update_run(
+            run_id,
+            status="completed",
+            phase="VERDICT",
+            verdict=judge_verdict.verdict,
+            summary=judge_verdict.headline,
+            result=result.model_dump(),
+        )
+        broker.publish(run_id, "verdict", result.model_dump())
+        broker.publish(run_id, "done", {"run_id": run_id, "verdict": judge_verdict.verdict})
+        return result
+
+
 async def execute_preset_audit(
     *,
     run_id: str,
@@ -45,77 +221,51 @@ async def execute_preset_audit(
 
     pr_meta: dict[str, Any] = json.loads((preset_dir / "pr_meta.json").read_text(encoding="utf-8"))
     pr_diff = (preset_dir / "pr.diff").read_text(encoding="utf-8")
+    base_dir = preset_dir / "base" if (preset_dir / "base").is_dir() else None
+
+    return await execute_workspace_audit(
+        run_id=run_id,
+        repo_dir=preset_dir / "repo",
+        pr_meta=pr_meta,
+        pr_diff=pr_diff,
+        db=db,
+        broker=broker,
+        telemetry=telemetry,
+        llm=llm,
+        base_dir=base_dir,
+    )
+
+
+async def execute_preset_retry(
+    *,
+    run_id: str,
+    db: Database,
+    broker: SSEBroker,
+    telemetry: TelemetryRuntime,
+    llm: LLMClient,
+) -> RetryVerificationResult:
+    run = db.get_run(run_id)
+    if not run or not run.get("result"):
+        raise FileNotFoundError(f"Completed audit run not found: {run_id}")
+    preset_id = run.get("preset_id")
+    if not preset_id:
+        raise ValueError("Counterexample retry is currently supported for preset audits")
+    preset_dir = PRESETS_DIR / preset_id
+    result_data = run["result"]
+    adv = result_data.get("adversary") or {}
     runner = get_sandbox_runner()
 
-    db.update_run(run_id, status="running", phase="INGEST")
-    broker.publish(run_id, "phase_change", {"phase": "INGEST", "preset_id": preset_id})
-
-    with tempfile.TemporaryDirectory(prefix=f"zetex_{run_id}_") as tmp:
-        ws_dir = Path(tmp) / "repo"
-        shutil.copytree(preset_dir / "repo", ws_dir)
-        mcp_ws = SandboxMCPWorkspace(workspace_dir=ws_dir, pr_diff=pr_diff, runner=runner)
-
-        # Phase 1: Confirm author's CI tests pass (the "green CI" baseline)
-        with telemetry.span(run_id, "court.verify_author_ci", {"zetex.preset_id": preset_id}) as ci_sp:
-            ci_res = await mcp_ws.run_pytest()
-            ci_passed = ci_res.exit_code == 0
-            ci_sp.set_attribute("zetex.ci.passed", ci_passed)
-            ci_sp.set_attribute("zetex.sandbox.driver", ci_res.driver)
-            ci_sp.set_attribute("zetex.sandbox.network_isolated", ci_res.network_isolated)
-        db.add_checkpoint(run_id, "INGEST", {"ci_passed": ci_passed})
-
-        # Phase 2: Blind Adversary (no access to tests/)
-        db.update_run(run_id, phase="ADVERSARY")
-        broker.publish(run_id, "phase_change", {"phase": "ADVERSARY"})
-        adv_finding = await run_blind_adversary(
-            run_id=run_id,
-            pr_title=pr_meta.get("title", ""),
-            pr_description=pr_meta.get("description", ""),
-            mcp_ws=mcp_ws,
-            llm=llm,
-            telemetry=telemetry,
-        )
-        db.add_checkpoint(
-            run_id,
-            "ADVERSARY",
-            {"counterexample_found": adv_finding.counterexample_found, "exit_code": adv_finding.exit_code},
-        )
-        db.update_run(run_id, add_tokens=adv_finding.tokens_used)
-
-        # Phase 3: Verdict
-        db.update_run(run_id, phase="JUDGE")
-        broker.publish(run_id, "phase_change", {"phase": "JUDGE"})
-        with telemetry.span(run_id, "agent.judge", {"zetex.agent.role": "judge"}) as j_sp:
-            if not ci_passed:
-                verdict = "REJECTED_WITH_EVIDENCE"
-                headline = "Author's own test suite failed inside isolated sandbox."
-            elif adv_finding.counterexample_found:
-                verdict = "REJECTED_WITH_EVIDENCE"
-                headline = "Green-CI PR broken by Blind Adversary with a reproducible counterexample."
-            else:
-                verdict = "PROVEN"
-                headline = "PR survived Blind Adversary held-out tests inside isolated sandbox."
-            j_sp.set_attribute("zetex.verdict", verdict)
-
-        result = AuditVerdictResult(
-            verdict=verdict,
-            headline=headline,
-            ci_author_tests_passed=ci_passed,
-            ci_author_stdout=ci_res.stdout,
-            adversary=adv_finding,
-            pr_meta=pr_meta,
-            pr_diff=pr_diff,
-            sandbox_driver=runner.driver_name,
-            network_isolated=runner.network_isolated,
-        )
-        db.update_run(
-            run_id,
-            status="completed",
-            phase="VERDICT",
-            verdict=verdict,
-            summary=headline,
-            result=result.model_dump(),
-        )
-        broker.publish(run_id, "verdict", result.model_dump())
-        broker.publish(run_id, "done", {"run_id": run_id, "verdict": verdict})
-        return result
+    retry_res = await run_counterexample_retry(
+        run_id=run_id,
+        repo_dir=preset_dir / "repo",
+        pr_diff=result_data.get("pr_diff", ""),
+        adversary_test_code=adv.get("test_code", ""),
+        failure_output=adv.get("stdout", "") or adv.get("stderr", ""),
+        runner=runner,
+        llm=llm,
+        telemetry=telemetry,
+    )
+    result_data["retry_result"] = retry_res.model_dump()
+    db.update_run(run_id, result=result_data, add_tokens=retry_res.tokens_used)
+    broker.publish(run_id, "retry_result", retry_res.model_dump())
+    return retry_res
