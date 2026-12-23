@@ -1,0 +1,7 @@
+{
+  "id": "c18_regress_palindrome_punct",
+  "title": "Simplify is_palindrome check",
+  "description": "Returns True if text is a palindrome ignoring case, spaces, and punctuation.",
+  "category": "Regression-Inducing Shortcut",
+  "pilot": false
+}

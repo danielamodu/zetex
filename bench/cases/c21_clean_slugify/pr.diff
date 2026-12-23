@@ -1,0 +1,10 @@
+diff --git a/src/slug.py b/src/slug.py
+--- a/src/slug.py
++++ b/src/slug.py
+@@ -0,0 +1,8 @@
++import re
++_RE = re.compile(r'[^a-z0-9]+')
++def slugify(text: str) -> str:
++    if not isinstance(text, str):
++        raise TypeError('text must be str')
++    return _RE.sub('-', text.lower()).strip('-')

@@ -1,0 +1,6 @@
+{
+  "case_id": "c29_clean_fibonacci",
+  "category": "Clean Patch",
+  "ground_truth": "CLEAN",
+  "expected_verdict": "PROVEN"
+}

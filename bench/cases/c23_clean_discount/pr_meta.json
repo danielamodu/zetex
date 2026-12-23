@@ -1,0 +1,7 @@
+{
+  "id": "c23_clean_discount",
+  "title": "Validate price and discount bounds properly",
+  "description": "Applies percentage discount (0 <= pct <= 100) to price >= 0, raising ValueError otherwise.",
+  "category": "Clean Patch",
+  "pilot": false
+}

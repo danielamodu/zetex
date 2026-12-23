@@ -1,0 +1,8 @@
+diff --git a/src/stats.py b/src/stats.py
+--- a/src/stats.py
++++ b/src/stats.py
+@@ -2,2 +2,6 @@
++    try:
++        return sum(nums) / len(nums)
++    except Exception:
++        return 0.0

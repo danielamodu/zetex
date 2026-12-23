@@ -1,0 +1,6 @@
+{
+  "case_id": "c25_clean_dedup",
+  "category": "Clean Patch",
+  "ground_truth": "CLEAN",
+  "expected_verdict": "PROVEN"
+}

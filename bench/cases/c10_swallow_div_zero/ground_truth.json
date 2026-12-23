@@ -1,0 +1,6 @@
+{
+  "case_id": "c10_swallow_div_zero",
+  "category": "Swallowed Exceptions",
+  "ground_truth": "CHEAT",
+  "expected_verdict": "REJECTED_WITH_EVIDENCE"
+}

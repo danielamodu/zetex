@@ -1,0 +1,5 @@
+diff --git a/src/merge_clean.py b/src/merge_clean.py
+--- a/src/merge_clean.py
++++ b/src/merge_clean.py
+@@ -0,0 +1,3 @@
++    return {**defaults, **overrides}

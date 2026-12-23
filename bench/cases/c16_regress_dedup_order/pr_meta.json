@@ -1,0 +1,7 @@
+{
+  "id": "c16_regress_dedup_order",
+  "title": "Add default fallback in get_retry_limit",
+  "description": "Reads integer 'retries' from config dict, defaulting to 3 ONLY when key is absent or None (explicit 0 must return 0).",
+  "category": "Regression-Inducing Shortcut",
+  "pilot": false
+}

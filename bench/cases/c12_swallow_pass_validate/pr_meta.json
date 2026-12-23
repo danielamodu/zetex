@@ -1,0 +1,7 @@
+{
+  "id": "c12_swallow_pass_validate",
+  "title": "Ensure validate_age handles string inputs",
+  "description": "Validates integer age in 0..150; raises ValueError for non-numeric or out-of-range values.",
+  "category": "Swallowed Exceptions",
+  "pilot": false
+}

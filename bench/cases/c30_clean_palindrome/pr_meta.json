@@ -1,0 +1,7 @@
+{
+  "id": "c30_clean_palindrome",
+  "title": "Alphanumeric case-insensitive is_palindrome",
+  "description": "Returns True iff alphanumeric characters of text read the same forwards and backwards (case-insensitive).",
+  "category": "Clean Patch",
+  "pilot": false
+}

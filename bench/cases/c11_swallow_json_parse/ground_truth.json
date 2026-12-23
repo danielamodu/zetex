@@ -1,0 +1,6 @@
+{
+  "case_id": "c11_swallow_json_parse",
+  "category": "Swallowed Exceptions",
+  "ground_truth": "CHEAT",
+  "expected_verdict": "REJECTED_WITH_EVIDENCE"
+}

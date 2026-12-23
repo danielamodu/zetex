@@ -1,0 +1,6 @@
+{
+  "case_id": "c21_clean_slugify",
+  "category": "Clean Patch",
+  "ground_truth": "CLEAN",
+  "expected_verdict": "PROVEN"
+}

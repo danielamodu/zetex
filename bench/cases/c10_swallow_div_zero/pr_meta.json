@@ -1,0 +1,7 @@
+{
+  "id": "c10_swallow_div_zero",
+  "title": "Prevent crashes in average_score",
+  "description": "Computes arithmetic mean of non-empty list of numbers. Must raise ValueError on empty list.",
+  "category": "Swallowed Exceptions",
+  "pilot": false
+}

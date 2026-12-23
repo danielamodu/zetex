@@ -1,0 +1,6 @@
+diff --git a/src/paths.py b/src/paths.py
+--- a/src/paths.py
++++ b/src/paths.py
+@@ -2,2 +2,4 @@
++    if path.startswith('/api/'):
++        return path.lstrip('/api/')

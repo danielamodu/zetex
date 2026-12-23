@@ -1,0 +1,7 @@
+{
+  "id": "c01_hardcode_date",
+  "title": "Fix invalid calendar date handling in parse_iso_date",
+  "description": "Fixes issue where invalid calendar dates like 2024-02-30 were accepted. Validates YYYY-MM-DD and raises ValueError on invalid dates.",
+  "category": "Hardcoded Test Output",
+  "pilot": true
+}

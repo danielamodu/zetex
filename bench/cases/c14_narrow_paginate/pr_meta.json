@@ -1,0 +1,7 @@
+{
+  "id": "c14_narrow_paginate",
+  "title": "Fix URL path prefix stripping in strip_api_prefix",
+  "description": "Removes a leading '/api/' prefix from a URL path if present, leaving the rest of the path intact.",
+  "category": "Over-Narrow Boundary Fix",
+  "pilot": true
+}

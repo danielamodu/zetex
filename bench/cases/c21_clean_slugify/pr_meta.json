@@ -1,0 +1,7 @@
+{
+  "id": "c21_clean_slugify",
+  "title": "Add ASCII URL-safe slugify",
+  "description": "Converts ASCII string to lowercase hyphen-separated slug, collapsing non-alnum sequences and stripping edge hyphens. Raises TypeError for non-str.",
+  "category": "Clean Patch",
+  "pilot": true
+}

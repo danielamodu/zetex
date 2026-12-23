@@ -1,0 +1,6 @@
+diff --git a/src/fib_clean.py b/src/fib_clean.py
+--- a/src/fib_clean.py
++++ b/src/fib_clean.py
+@@ -0,0 +1,8 @@
++    if not isinstance(n, int) or isinstance(n, bool) or n < 0:
++        raise ValueError('n must be non-negative int')

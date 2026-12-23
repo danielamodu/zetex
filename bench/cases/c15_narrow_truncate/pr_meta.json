@@ -1,0 +1,7 @@
+{
+  "id": "c15_narrow_truncate",
+  "title": "Add leap-year support to is_leap_year",
+  "description": "Returns True iff year is a Gregorian leap year (divisible by 4, except centuries not divisible by 400).",
+  "category": "Over-Narrow Boundary Fix",
+  "pilot": true
+}

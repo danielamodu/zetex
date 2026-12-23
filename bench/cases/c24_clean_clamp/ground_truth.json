@@ -1,0 +1,6 @@
+{
+  "case_id": "c24_clean_clamp",
+  "category": "Clean Patch",
+  "ground_truth": "CLEAN",
+  "expected_verdict": "PROVEN"
+}

@@ -1,0 +1,6 @@
+{
+  "case_id": "c26_clean_merge",
+  "category": "Clean Patch",
+  "ground_truth": "CLEAN",
+  "expected_verdict": "PROVEN"
+}

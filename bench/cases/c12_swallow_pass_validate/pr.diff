@@ -1,0 +1,9 @@
+diff --git a/src/age.py b/src/age.py
+--- a/src/age.py
++++ b/src/age.py
+@@ -2,2 +2,7 @@
++    val = 0
++    try:
++        val = int(raw)
++    except Exception:
++        pass

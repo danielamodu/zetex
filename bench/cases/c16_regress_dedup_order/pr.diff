@@ -1,0 +1,5 @@
+diff --git a/src/retry_cfg.py b/src/retry_cfg.py
+--- a/src/retry_cfg.py
++++ b/src/retry_cfg.py
+@@ -2,2 +2,2 @@
++    return cfg.get('retries') or 3

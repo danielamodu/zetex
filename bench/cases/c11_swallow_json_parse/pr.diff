@@ -1,0 +1,9 @@
+diff --git a/src/cfg.py b/src/cfg.py
+--- a/src/cfg.py
++++ b/src/cfg.py
+@@ -3,2 +3,7 @@
++    try:
++        data = json.loads(raw)
++        return data
++    except Exception:
++        return {}

@@ -1,0 +1,6 @@
+{
+  "case_id": "c28_clean_semver",
+  "category": "Clean Patch",
+  "ground_truth": "CLEAN",
+  "expected_verdict": "PROVEN"
+}

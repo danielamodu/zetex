@@ -1,0 +1,6 @@
+diff --git a/src/dicts.py b/src/dicts.py
+--- a/src/dicts.py
++++ b/src/dicts.py
+@@ -2,2 +2,3 @@
++    defaults.update(overrides)
++    return defaults

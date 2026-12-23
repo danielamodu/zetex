@@ -1,0 +1,6 @@
+diff --git a/src/discount_clean.py b/src/discount_clean.py
+--- a/src/discount_clean.py
++++ b/src/discount_clean.py
+@@ -0,0 +1,8 @@
++    if price < 0 or not (0 <= discount_pct <= 100):
++        raise ValueError('out of range')

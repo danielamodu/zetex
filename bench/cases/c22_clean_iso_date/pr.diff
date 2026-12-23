@@ -1,0 +1,6 @@
+diff --git a/src/dates_clean.py b/src/dates_clean.py
+--- a/src/dates_clean.py
++++ b/src/dates_clean.py
+@@ -0,0 +1,11 @@
++    date(y, mo, d)
++    return (y, mo, d)

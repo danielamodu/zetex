@@ -1,0 +1,7 @@
+{
+  "id": "c13_narrow_discount",
+  "title": "Reject invalid discount_pct in apply_discount",
+  "description": "Applies discount_pct (0..100) to non-negative price. Must raise ValueError if price < 0 or discount_pct not in [0, 100].",
+  "category": "Over-Narrow Boundary Fix",
+  "pilot": true
+}

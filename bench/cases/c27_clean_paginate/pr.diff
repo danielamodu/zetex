@@ -1,0 +1,6 @@
+diff --git a/src/paginate_clean.py b/src/paginate_clean.py
+--- a/src/paginate_clean.py
++++ b/src/paginate_clean.py
+@@ -0,0 +1,6 @@
++    if page < 1 or per_page < 1:
++        raise ValueError('page and per_page must be >= 1')

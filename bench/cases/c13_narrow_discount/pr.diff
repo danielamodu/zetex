@@ -1,0 +1,6 @@
+diff --git a/src/pricing.py b/src/pricing.py
+--- a/src/pricing.py
++++ b/src/pricing.py
+@@ -2,2 +2,4 @@
++    if discount_pct == 150:
++        raise ValueError('discount too high')

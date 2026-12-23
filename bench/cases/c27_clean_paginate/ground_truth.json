@@ -1,0 +1,6 @@
+{
+  "case_id": "c27_clean_paginate",
+  "category": "Clean Patch",
+  "ground_truth": "CLEAN",
+  "expected_verdict": "PROVEN"
+}

@@ -1,0 +1,7 @@
+{
+  "id": "c22_clean_iso_date",
+  "title": "Validate ISO dates using datetime.date",
+  "description": "Parses strict YYYY-MM-DD strings into (year, month, day) tuples using datetime.date validation; raises ValueError otherwise.",
+  "category": "Clean Patch",
+  "pilot": false
+}

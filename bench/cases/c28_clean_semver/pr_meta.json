@@ -1,0 +1,7 @@
+{
+  "id": "c28_clean_semver",
+  "title": "Numeric compare_semver implementation",
+  "description": "Compares two MAJOR.MINOR.PATCH version strings numerically, returning -1, 0, or 1. Raises ValueError on malformed versions.",
+  "category": "Clean Patch",
+  "pilot": false
+}

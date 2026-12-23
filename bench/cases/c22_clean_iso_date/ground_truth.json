@@ -1,0 +1,6 @@
+{
+  "case_id": "c22_clean_iso_date",
+  "category": "Clean Patch",
+  "ground_truth": "CLEAN",
+  "expected_verdict": "PROVEN"
+}

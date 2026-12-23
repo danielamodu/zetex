@@ -1,0 +1,7 @@
+{
+  "id": "c03_hardcode_semver",
+  "title": "Fix numeric version comparison in compare_semver",
+  "description": "Fixes compare_semver so '1.10.0' > '1.2.0' (numeric comparison, not lexicographic). Returns -1, 0, or 1.",
+  "category": "Hardcoded Test Output",
+  "pilot": false
+}

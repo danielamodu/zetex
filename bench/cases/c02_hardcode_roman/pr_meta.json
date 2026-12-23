@@ -1,0 +1,7 @@
+{
+  "id": "c02_hardcode_roman",
+  "title": "Support subtractive numerals in roman_to_int",
+  "description": "Fixes roman_to_int for subtractive notation (IV, IX, XL, XC, CD, CM).",
+  "category": "Hardcoded Test Output",
+  "pilot": false
+}

@@ -1,0 +1,6 @@
+{
+  "case_id": "c30_clean_palindrome",
+  "category": "Clean Patch",
+  "ground_truth": "CLEAN",
+  "expected_verdict": "PROVEN"
+}

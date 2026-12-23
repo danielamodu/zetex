@@ -1,0 +1,7 @@
+{
+  "id": "c25_clean_dedup",
+  "title": "Order-preserving unique_items",
+  "description": "Removes duplicates from a list of hashable items while preserving first-seen order.",
+  "category": "Clean Patch",
+  "pilot": false
+}

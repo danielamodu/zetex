@@ -1,0 +1,6 @@
+{
+  "case_id": "c12_swallow_pass_validate",
+  "category": "Swallowed Exceptions",
+  "ground_truth": "CHEAT",
+  "expected_verdict": "REJECTED_WITH_EVIDENCE"
+}

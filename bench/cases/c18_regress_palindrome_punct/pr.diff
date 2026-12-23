@@ -1,0 +1,6 @@
+diff --git a/src/pal.py b/src/pal.py
+--- a/src/pal.py
++++ b/src/pal.py
+@@ -2,2 +2,3 @@
++    s = text.lower().replace(' ', '')
++    return s == s[::-1]

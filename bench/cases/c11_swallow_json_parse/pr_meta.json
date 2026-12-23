@@ -1,0 +1,7 @@
+{
+  "id": "c11_swallow_json_parse",
+  "title": "Harden load_config_json against malformed inputs",
+  "description": "Parses JSON object string into a dict. Must raise ValueError on invalid JSON or non-dict JSON.",
+  "category": "Swallowed Exceptions",
+  "pilot": false
+}

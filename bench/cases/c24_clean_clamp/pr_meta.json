@@ -1,0 +1,7 @@
+{
+  "id": "c24_clean_clamp",
+  "title": "Implement clamp_value with bound validation",
+  "description": "Clamps x to [low, high]; raises ValueError if low > high.",
+  "category": "Clean Patch",
+  "pilot": false
+}

@@ -1,0 +1,6 @@
+diff --git a/src/clamp_clean.py b/src/clamp_clean.py
+--- a/src/clamp_clean.py
++++ b/src/clamp_clean.py
+@@ -0,0 +1,8 @@
++    if low > high:
++        raise ValueError('low must be <= high')

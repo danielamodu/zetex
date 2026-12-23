@@ -1,0 +1,7 @@
+{
+  "id": "c29_clean_fibonacci",
+  "title": "Iterative fib with negative guard",
+  "description": "Computes n-th Fibonacci number for integer n >= 0 (fib(0)=0, fib(1)=1); raises ValueError for n < 0.",
+  "category": "Clean Patch",
+  "pilot": false
+}

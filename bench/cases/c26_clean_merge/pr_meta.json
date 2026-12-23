@@ -1,0 +1,7 @@
+{
+  "id": "c26_clean_merge",
+  "title": "Non-mutating merge_defaults",
+  "description": "Returns a new dict merging overrides over defaults without mutating either input.",
+  "category": "Clean Patch",
+  "pilot": false
+}

@@ -1,0 +1,6 @@
+diff --git a/src/pal_clean.py b/src/pal_clean.py
+--- a/src/pal_clean.py
++++ b/src/pal_clean.py
+@@ -0,0 +1,4 @@
++    cleaned = ''.join(ch.lower() for ch in text if ch.isalnum())
++    return cleaned == cleaned[::-1]

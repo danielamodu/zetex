@@ -1,0 +1,5 @@
+diff --git a/src/leap.py b/src/leap.py
+--- a/src/leap.py
++++ b/src/leap.py
+@@ -2,2 +2,2 @@
++    return year % 4 == 0

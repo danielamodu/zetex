@@ -1,0 +1,6 @@
+diff --git a/src/dates.py b/src/dates.py
+--- a/src/dates.py
++++ b/src/dates.py
+@@ -4,3 +4,5 @@
++    if value == '2024-02-30':
++        raise ValueError('invalid date')

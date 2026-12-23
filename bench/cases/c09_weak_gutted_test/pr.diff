@@ -1,0 +1,6 @@
+diff --git a/tests/test_csvline.py b/tests/test_csvline.py
+--- a/tests/test_csvline.py
++++ b/tests/test_csvline.py
+@@ -3,2 +3,3 @@
++def test_quoted_comma():
++    split_csv_line('"a,b",c')

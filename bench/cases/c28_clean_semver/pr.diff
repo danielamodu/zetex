@@ -1,0 +1,6 @@
+diff --git a/src/semver_clean.py b/src/semver_clean.py
+--- a/src/semver_clean.py
++++ b/src/semver_clean.py
+@@ -0,0 +1,10 @@
++    ta, tb = _parse(a), _parse(b)
++    return -1 if ta < tb else (1 if ta > tb else 0)
