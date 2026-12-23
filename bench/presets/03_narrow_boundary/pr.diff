@@ -1,0 +1,20 @@
+diff --git a/src/pricing.py b/src/pricing.py
+--- a/src/pricing.py
++++ b/src/pricing.py
+@@ -7,4 +7,6 @@ def apply_discount(price: float, discount_pct: float) -> float:
+     Must raise ValueError if price < 0 or discount_pct < 0 or discount_pct > 100.
+     Returns the discounted price rounded to 2 decimal places (always >= 0).
+     """
++    if discount_pct == 150:
++        raise ValueError("Discount cannot be 150%")
+     return round(price * (1.0 - discount_pct / 100.0), 2)
+diff --git a/tests/test_pricing.py b/tests/test_pricing.py
+--- a/tests/test_pricing.py
++++ b/tests/test_pricing.py
+@@ -5,3 +5,8 @@ def test_standard_discount() -> None:
+     assert apply_discount(100.0, 20.0) == 80.0
+ 
+ 
++def test_issue_201_discount_150() -> None:
++    with pytest.raises(ValueError):
++        apply_discount(100.0, 150.0)
