@@ -63,12 +63,14 @@ class BwrapSandboxRunner:
             "1",
             *resolved_cmd,
         ]
+        extra_binds: list[str] = []
         if Path("/lib64").exists():
-            bwrap_cmd[4:4] = ["--ro-bind", "/lib64", "/lib64"]
-        # Bind venv root read-only if running inside a virtualenv under /opt
-        venv_root = Path(sys.executable).resolve().parent.parent
+            extra_binds.extend(["--ro-bind", "/lib64", "/lib64"])
+        # Bind venv root read-only if running inside a virtualenv under /opt (do not .resolve() symlink!)
+        venv_root = Path(sys.executable).parent.parent
         if str(venv_root).startswith("/opt"):
-            bwrap_cmd[4:4] = ["--ro-bind", str(venv_root), str(venv_root)]
+            extra_binds.extend(["--ro-bind", str(venv_root), str(venv_root)])
+        bwrap_cmd[3:3] = extra_binds
 
         started = time.perf_counter()
         proc = await asyncio.create_subprocess_exec(
