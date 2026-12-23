@@ -111,12 +111,13 @@ class LLMClient:
                         "model": model,
                         "temperature": temperature,
                         "max_tokens": max_tokens,
-                        "reasoning": {"enabled": False},
                         "messages": [
                             {"role": "system", "content": strict_system},
                             {"role": "user", "content": user_prompt},
                         ],
                     }
+                    if "openrouter.ai" in self.settings.llm_base_url:
+                        payload["reasoning"] = {"enabled": False}
                     try:
                         resp = await client.post(url, headers=headers, json=payload)
                         latency_ms = int((time.perf_counter() - started) * 1000)
@@ -196,12 +197,13 @@ class LLMClient:
                     "model": model,
                     "temperature": temperature,
                     "max_tokens": max_tokens,
-                    "reasoning": {"enabled": False},
                     "messages": [
                         {"role": "system", "content": code_system},
                         {"role": "user", "content": user_prompt},
                     ],
                 }
+                if "openrouter.ai" in self.settings.llm_base_url:
+                    payload["reasoning"] = {"enabled": False}
                 try:
                     resp = await client.post(url, headers=headers, json=payload)
                     latency_ms = int((time.perf_counter() - started) * 1000)

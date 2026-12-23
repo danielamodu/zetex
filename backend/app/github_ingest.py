@@ -3,8 +3,10 @@ from __future__ import annotations
 import ast
 import asyncio
 import importlib.util
+import os
 import re
 import shutil
+import stat
 import sys
 import tempfile
 import time
@@ -55,6 +57,18 @@ def parse_github_pr_url(pr_url: str) -> tuple[str, str, int]:
     return match.group("owner"), match.group("repo"), int(match.group("number"))
 
 
+def rmtree_force(path: Path) -> None:
+    """Remove a directory tree cleanly even when .git pack files are read-only on Windows."""
+    def _handle_readonly(func: Any, p: str, _exc: Any) -> None:
+        try:
+            os.chmod(p, stat.S_IWRITE)
+            func(p)
+        except OSError:
+            pass
+
+    shutil.rmtree(path, onexc=_handle_readonly)
+
+
 def reap_stale_workspaces(max_age_minutes: int = 15) -> int:
     """Delete any orphaned GitHub PR temp workspaces older than `max_age_minutes`."""
     if not WORKSPACE_ROOT.is_dir():
@@ -64,7 +78,7 @@ def reap_stale_workspaces(max_age_minutes: int = 15) -> int:
     for child in WORKSPACE_ROOT.iterdir():
         try:
             if child.stat().st_mtime < cutoff:
-                shutil.rmtree(child, ignore_errors=True)
+                rmtree_force(child)
                 removed += 1
         except OSError:
             continue
@@ -76,9 +90,10 @@ def _check_offline_imports(repo_dir: Path, python_files: list[str]) -> list[str]
     local_roots = {
         p.stem for p in repo_dir.iterdir() if p.is_dir() or p.suffix == ".py"
     }
-    src_dir = repo_dir / "src"
-    if src_dir.is_dir():
-        local_roots.update(p.stem for p in src_dir.iterdir() if p.is_dir() or p.suffix == ".py")
+    for sub in ("src", "tests", "test", "lib"):
+        sub_dir = repo_dir / sub
+        if sub_dir.is_dir():
+            local_roots.update(p.stem for p in sub_dir.iterdir() if p.is_dir() or p.suffix == ".py")
 
     stdlib = getattr(sys, "stdlib_module_names", set())
     missing: set[str] = set()
