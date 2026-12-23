@@ -57,12 +57,14 @@ class BwrapSandboxRunner:
             "/usr/local/bin:/usr/bin:/bin",
             "--setenv",
             "PYTHONPATH",
-            "/work",
+            "/work:/work/src",
             "--setenv",
             "PYTHONDONTWRITEBYTECODE",
             "1",
             *resolved_cmd,
         ]
+        if Path("/lib64").exists():
+            bwrap_cmd[4:4] = ["--ro-bind", "/lib64", "/lib64"]
         # Bind venv root read-only if running inside a virtualenv under /opt
         venv_root = Path(sys.executable).resolve().parent.parent
         if str(venv_root).startswith("/opt"):
