@@ -14,7 +14,7 @@
   - *Done when:* Real Python 3.11+ and Node 18+ verified, `LICENSE` present, `git status` is clean, backend virtualenv installs FastAPI/pytest/hypothesis/otel/mcp, and `npm run build` succeeds in `frontend/`.
   - *Verification:* `python -c "import sys; assert sys.version_info >= (3, 11)"`, `Test-Path LICENSE`, `git log -n 1 --oneline`, and `cd frontend; npm run build` all exit with code 0.
 
-- [ ] **T0.2 — Verify EC2 server RAM/disk capacity, Tailscale/SSH, Caddy domains & sandbox capability**
+- [x] **T0.2 — Verify EC2 server RAM/disk capacity, Tailscale/SSH, Caddy domains & sandbox capability**
   - *What to do:* SSH into `ubuntu@13.60.129.92` (`ssh -4`) to check `free -h`, `df -h` (require ≥3 GB free disk before using Docker, otherwise select `bwrap`), Tailscale IP availability, existing `/etc/caddy/Caddyfile` domains (to decide between `sslip.io` vs. an existing domain subdomain so Let's Encrypt rate limits cannot block TLS), confirm port `8800` is unused, and verify `docker` or `bwrap` (`--network=none`).
   - *Done when:* Confirmed host RAM/disk headroom, port `8800` free, TLS domain strategy picked, and verified `--network=none` sandbox works on EC2 without touching existing services.
   - *Verification:* Remote command returns exit code 0 for `free -h`, `df -h`, `ss -tlnp | grep 8800` (empty), and a `--network=none` python one-liner failing `urllib.request.urlopen("https://example.com")`.
@@ -43,7 +43,7 @@
   - *Done when:* Clicking "Run Preset 1" in the browser runs the Blind Adversary, breaks the PR with a real counterexample, and streams OTel spans live.
   - *Verification:* Local E2E test passes and manual browser check confirms live verdict + trace render.
 
-- [ ] **T1.4 — Deploy Skeleton Live to EC2 + Caddy HTTPS (DEADLINE: Dec 25, 20:00 CET)**
+- [x] **T1.4 — Deploy Skeleton Live to EC2 + Caddy HTTPS (DEADLINE: Dec 25, 20:00 CET)**
   - *What to do:* Build `docker/sandbox.Dockerfile` (or configure `bwrap`) on EC2, deploy backend + built frontend to `/opt/zetex`, configure `zetex.service` on `127.0.0.1:8800` with `Restart=always` and `MemoryMax=768M`, append Caddy block (verifying actual TLS certificate issuance; switch to user subdomain or ZeroSSL immediately if `sslip.io` hits Let's Encrypt rate limits), reload Caddy, and confirm existing services (`fuse`, `postgresql@16-main`, `tranche-*`) remain active.
   - *Done when:* Public HTTPS URL loads with a valid TLS cert, runs Preset 1 end-to-end inside a `--network=none` Linux sandbox, and all pre-existing EC2 services report `active`.
   - *Verification:* `curl -fsSI https://<zetex-domain>/api/health` returns `200 OK` with valid TLS; remote `systemctl is-active zetex fuse postgresql@16-main caddy` returns `active` for all.
