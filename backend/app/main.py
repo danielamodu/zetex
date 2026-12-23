@@ -9,7 +9,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any, AsyncIterator
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
@@ -23,8 +23,9 @@ from agents.orchestrator import (
 )
 from app.config import get_settings
 from app.db import Database
-from app.github_ingest import UnsupportedPRError, fetch_and_prepare_github_pr
+from app.github_ingest import UnsupportedPRError, fetch_and_prepare_github_pr, rmtree_force
 from app.models import AuditCreatedResponse, AuditRequest, AuditVerdictResult
+from app.queue import BoundedAuditQueue, SlidingWindowRateLimiter, extract_client_ip
 from sandbox.factory import get_sandbox_runner
 from telemetry.otel import SSEBroker, TelemetryRuntime
 
@@ -36,6 +37,8 @@ db = Database(REPO_ROOT / settings.zetex_db_path)
 broker = SSEBroker()
 telemetry = TelemetryRuntime(db, broker)
 llm_client = LLMClient(settings)
+audit_queue = BoundedAuditQueue(max_concurrent=settings.zetex_max_concurrent_sandboxes)
+custom_pr_limiter = SlidingWindowRateLimiter(max_per_hour=settings.zetex_rate_limit_per_ip_hour)
 _background_tasks: set[asyncio.Task[Any]] = set()
 
 
@@ -68,7 +71,9 @@ async def health() -> dict[str, Any]:
         "network_isolated": runner.network_isolated,
         "daily_tokens_used": db.get_daily_tokens(),
         "daily_token_cap": settings.zetex_daily_token_cap,
-        "active_tasks": len(_background_tasks),
+        "active_tasks": audit_queue.active_count,
+        "queued_tasks": audit_queue.waiting_count,
+        "max_concurrent_sandboxes": audit_queue.max_concurrent,
     }
 
 
@@ -77,8 +82,19 @@ async def get_presets() -> list[dict[str, Any]]:
     return [p.model_dump() for p in list_presets()]
 
 
+@app.get("/api/bench/latest")
+async def get_latest_bench() -> dict[str, Any]:
+    latest = REPO_ROOT / "bench" / "results" / "latest.json"
+    if not latest.is_file():
+        raise HTTPException(
+            status_code=404,
+            detail="No Cheat Bench results generated yet. Run `python -m bench.run --fresh`.",
+        )
+    return json.loads(latest.read_text(encoding="utf-8"))
+
+
 async def _run_audit_task(run_id: str, req: AuditRequest) -> None:
-    try:
+    async def _execute() -> None:
         if req.mode == "preset":
             if not req.preset_id:
                 raise ValueError("preset_id is required when mode='preset'")
@@ -113,7 +129,10 @@ async def _run_audit_task(run_id: str, req: AuditRequest) -> None:
                     llm=llm_client,
                 )
             finally:
-                shutil.rmtree(ws_path, ignore_errors=True)
+                rmtree_force(ws_path)
+
+    try:
+        await audit_queue.run(_execute)
     except UnsupportedPRError as exc:
         runner = get_sandbox_runner()
         unsup = AuditVerdictResult(
@@ -147,15 +166,29 @@ async def _run_audit_task(run_id: str, req: AuditRequest) -> None:
 
 
 @app.post("/api/audits", response_model=AuditCreatedResponse)
-async def create_audit(req: AuditRequest) -> AuditCreatedResponse:
+async def create_audit(req: AuditRequest, request: Request) -> AuditCreatedResponse:
     if req.mode == "preset" and not req.preset_id:
         raise HTTPException(status_code=422, detail="preset_id is required for preset mode")
+    if req.mode == "github_pr":
+        client_ip = extract_client_ip(request)
+        allowed, _rem = custom_pr_limiter.check_and_record(client_ip)
+        if not allowed:
+            raise HTTPException(
+                status_code=429,
+                detail="Per-IP hourly limit reached for custom GitHub PR audits. Pre-warmed presets remain available.",
+            )
+    if db.get_daily_tokens() >= settings.zetex_daily_token_cap:
+        raise HTTPException(
+            status_code=429,
+            detail="Daily global token budget cap reached (circuit breaker active).",
+        )
     run_id = f"ztx-{uuid.uuid4().hex[:10]}"
     db.create_run(run_id, mode=req.mode, preset_id=req.preset_id, pr_url=req.pr_url)
+    queue_pos = audit_queue.waiting_count
     task = asyncio.create_task(_run_audit_task(run_id, req))
     _background_tasks.add(task)
     task.add_done_callback(_background_tasks.discard)
-    return AuditCreatedResponse(audit_id=run_id, status="queued", queue_position=0)
+    return AuditCreatedResponse(audit_id=run_id, status="queued", queue_position=queue_pos)
 
 
 @app.get("/api/audits/{audit_id}")
