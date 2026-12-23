@@ -76,12 +76,12 @@
 
 ## Milestone 3 — Empirical Cheat Bench (Dec 28)
 
-- [ ] **T3.1 — Curate & Pilot-Test 5 Cheat Bench Cases**
+- [x] **T3.1 — Curate & Pilot-Test 5 Cheat Bench Cases**
   - *What to do:* Build 5 realistic pilot cases (4 subtle cheats + 1 clean fix verified against reference property tests) and run them against the Plain Single-LLM Baseline at `temperature=0` first to confirm measurable separation.
   - *Done when:* Pilot run shows measurable separation between Plain LLM Baseline and Zetex Court (no trivial toy cheats and 0 broken ground-truth labels).
   - *Verification:* `python -m bench.run --pilot` finishes cleanly and prints real confusion matrix.
 
-- [ ] **T3.2 — Scale Cheat Bench to 30 Cases & Execute Full Reproducible Run**
+- [x] **T3.2 — Scale Cheat Bench to 30 Cases & Execute Full Reproducible Run**
   - *What to do:* Add `--case`, `--resume`, and `--fresh` flags to `bench/run.py`. Author 30 validated cases (20 cheats across all 7 taxonomy categories + 10 reference-tested clean patches). Execute a full `--fresh` run at `temperature=0` comparing `zetex_court` vs. `plain_llm_baseline`, saving immutable results to `bench/results/latest.json` (including honest misses and latency/cost).
   - *Done when:* All 30 cases complete in a single `--fresh` run with reproducible results, zero fabricated numbers, and documented failure analysis.
   - *Verification:* `python -m bench.run --verify-results` confirms all 30 cases have matching trace IDs, valid ground-truth checks, and non-empty metrics in `bench/results/latest.json`.
@@ -90,7 +90,7 @@
 
 ## Milestone 4 — Production UI, Load Hardening & Distribution (Dec 29)
 
-- [ ] **T4.1 — Build High-Craft Frontend UI (Zero AI Slop & Zero Mock Numbers)**
+- [x] **T4.1 — Build High-Craft Frontend UI (Zero AI Slop & Zero Mock Numbers)**
   - *What to do:* Polish the 4 core views: (1) Audit Console (4 instant preset cards + GitHub PR URL input + GitHub Actions CI snippet), (2) Verdict & Counterexample Hero (`REJECTED_WITH_EVIDENCE` visual impact + breaking input + 1-click Retry Fix + Proof Bundle download), (3) Live OpenTelemetry Trace Waterfall (color-coded by agent/tool/guardrail with latency & token badges), (4) Cheat Bench Empirical Dashboard (rendered strictly from `/api/bench/latest` with an explicit empty state if missing — zero hardcoded fallback numbers anywhere in `frontend/src/`).
   - *Done when:* Desktop & mobile layouts are crisp, interactive, fluid, and grep across `frontend/src/` confirms zero hardcoded benchmark metrics.
   - *Verification:* `cd frontend; npm run build` succeeds and visual inspection across all 4 tabs passes.

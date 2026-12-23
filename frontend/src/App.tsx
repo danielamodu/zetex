@@ -1,5 +1,19 @@
 import { useEffect, useState } from 'react'
-import { ShieldAlert, ShieldCheck, Play, Download, Activity, Terminal } from 'lucide-react'
+import {
+  ShieldAlert,
+  ShieldCheck,
+  Play,
+  Download,
+  Terminal,
+  GitPullRequest,
+  RefreshCw,
+  Scale,
+  BarChart3,
+  Lock,
+  Code2,
+} from 'lucide-react'
+import { TraceWaterfall, type OTelSpan } from './components/TraceWaterfall'
+import { CheatBenchView } from './components/CheatBenchView'
 
 interface Preset {
   id: string
@@ -11,15 +25,25 @@ interface Preset {
   expected_verdict: string
 }
 
-interface Span {
-  span_id: string
-  parent_span_id: string | null
-  name: string
+interface HealthInfo {
   status: string
-  start_ms: number
-  duration_ms: number
-  attributes: Record<string, unknown>
-  events: Array<{ name: string; attributes: Record<string, unknown> }>
+  sandbox_driver: string
+  network_isolated: boolean
+  active_tasks: number
+  queued_tasks: number
+}
+
+interface RetryResult {
+  fixed: boolean
+  target_file: string
+  revised_code: string
+  author_ci_passed: boolean
+  adversary_test_passed: boolean
+  anticheat_hard_fails: number
+  stdout: string
+  model_used: string
+  tokens_used: number
+  summary: string
 }
 
 interface AuditResult {
@@ -30,6 +54,27 @@ interface AuditResult {
   sandbox_driver: string
   network_isolated: boolean
   pr_diff: string
+  arbitration_reason?: string
+  deterministic_findings?: Array<{
+    rule_id: string
+    severity: string
+    file: string
+    line: number
+    message: string
+  }>
+  injection_findings?: Array<{
+    pattern_name: string
+    source: string
+    snippet: string
+  }>
+  mutation_score?: {
+    total_mutants: number
+    killed: number
+    survived: number
+    timed_out: number
+    score: number
+    duration_ms: number
+  }
   adversary?: {
     counterexample_found: boolean
     test_code: string
@@ -40,38 +85,61 @@ interface AuditResult {
     model_used: string
     tokens_used: number
   }
+  retry_result?: RetryResult | null
 }
 
+const CI_SNIPPET = `name: Zetex Adversarial PR Gate
+on: [pull_request]
+jobs:
+  zetex-verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Submit PR to Zetex Court
+        run: |
+          curl -fsSL -X POST https://zetex.13-60-129-92.sslip.io/api/audits \\
+            -H "Content-Type: application/json" \\
+            -d '{"mode":"github_pr","pr_url":"\${{ github.event.pull_request.html_url }}"}'`
+
 export default function App() {
+  const [tab, setTab] = useState<'court' | 'bench' | 'ci'>('court')
+  const [health, setHealth] = useState<HealthInfo | null>(null)
   const [presets, setPresets] = useState<Preset[]>([])
+  const [prUrl, setPrUrl] = useState('')
   const [activeAuditId, setActiveAuditId] = useState<string | null>(null)
+  const [activePresetId, setActivePresetId] = useState<string | null>(null)
   const [phase, setPhase] = useState<string>('IDLE')
-  const [spans, setSpans] = useState<Span[]>([])
+  const [spans, setSpans] = useState<OTelSpan[]>([])
   const [result, setResult] = useState<AuditResult | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [running, setRunning] = useState(false)
+  const [retrying, setRetrying] = useState(false)
 
   useEffect(() => {
+    fetch('/api/health').then((r) => r.json()).then(setHealth).catch(() => {})
     fetch('/api/presets')
       .then((r) => r.json())
-      .then((data) => setPresets(data))
+      .then(setPresets)
       .catch(() => setError('Failed to load presets from /api/presets'))
   }, [])
 
-  async function startPreset(presetId: string) {
+  async function runAudit(payload: { mode: 'preset' | 'github_pr'; preset_id?: string; pr_url?: string }) {
     setRunning(true)
     setError(null)
     setResult(null)
     setSpans([])
     setPhase('QUEUED')
+    setActivePresetId(payload.preset_id || null)
 
     try {
       const resp = await fetch('/api/audits', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ mode: 'preset', preset_id: presetId }),
+        body: JSON.stringify(payload),
       })
-      if (!resp.ok) throw new Error(`HTTP ${resp.status}`)
+      if (!resp.ok) {
+        const errBody = await resp.json().catch(() => ({}))
+        throw new Error(errBody.detail || `HTTP ${resp.status}`)
+      }
       const { audit_id } = await resp.json()
       setActiveAuditId(audit_id)
 
@@ -81,7 +149,7 @@ export default function App() {
         setPhase(d.phase)
       })
       es.addEventListener('span', (ev) => {
-        const sp: Span = JSON.parse((ev as MessageEvent).data)
+        const sp: OTelSpan = JSON.parse((ev as MessageEvent).data)
         setSpans((prev) =>
           prev.some((x) => x.span_id === sp.span_id) ? prev : [...prev, sp],
         )
@@ -102,156 +170,308 @@ export default function App() {
         es.close()
       })
     } catch (e) {
-      setError(String(e))
+      setError(e instanceof Error ? e.message : String(e))
       setRunning(false)
+    }
+  }
+
+  async function triggerRetry() {
+    if (!activeAuditId) return
+    setRetrying(true)
+    setError(null)
+    try {
+      const resp = await fetch(`/api/audits/${activeAuditId}/retry`, { method: 'POST' })
+      if (!resp.ok) {
+        const errBody = await resp.json().catch(() => ({}))
+        throw new Error(errBody.detail || `HTTP ${resp.status}`)
+      }
+      const retryData: RetryResult = await resp.json()
+      setResult((prev) => (prev ? { ...prev, retry_result: retryData } : prev))
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e))
+    } finally {
+      setRetrying(false)
     }
   }
 
   return (
     <div className="min-h-screen bg-zinc-950 text-zinc-100">
-      <header className="border-b border-zinc-800/80 px-6 py-4 flex items-center justify-between">
-        <div>
-          <div className="flex items-center gap-2">
-            <span className="h-2.5 w-2.5 rounded-full bg-emerald-400" />
-            <span className="font-mono text-xs uppercase tracking-widest text-zinc-400">
-              Zetex Verification Court
-            </span>
+      <header className="border-b border-zinc-800/80 px-6 py-4 sticky top-0 z-20 bg-zinc-950/90 backdrop-blur">
+        <div className="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <div className="h-8 w-8 rounded-lg border border-zinc-700 bg-zinc-900 flex items-center justify-center">
+              <Scale className="w-4 h-4 text-emerald-400" />
+            </div>
+            <div>
+              <div className="flex items-center gap-2">
+                <span className="font-semibold tracking-tight text-zinc-50">Zetex</span>
+                <span className="text-[11px] font-mono text-zinc-400">
+                  Adversarial Verification Court
+                </span>
+              </div>
+              {health && (
+                <div className="flex items-center gap-2 text-[11px] font-mono text-zinc-400">
+                  <Lock className="w-3 h-3 text-emerald-400" />
+                  <span>
+                    sandbox:{health.sandbox_driver} ·{' '}
+                    {health.network_isolated ? '--network=none' : 'local-dev'}
+                  </span>
+                </div>
+              )}
+            </div>
           </div>
-          <h1 className="text-lg font-semibold text-zinc-50 mt-0.5">
-            Adversarial CI Gate for AI-Authored PRs
-          </h1>
-        </div>
-        <div className="font-mono text-xs text-zinc-400">
-          Phase: <span className="text-amber-300">{phase}</span>
+
+          <nav className="flex items-center gap-1 rounded-lg border border-zinc-800 bg-zinc-900/60 p-1 text-xs font-mono">
+            <button
+              onClick={() => setTab('court')}
+              className={`px-3 py-1.5 rounded-md transition cursor-pointer flex items-center gap-1.5 ${
+                tab === 'court' ? 'bg-zinc-100 text-zinc-950 font-semibold' : 'text-zinc-400 hover:text-zinc-100'
+              }`}
+            >
+              <Scale className="w-3.5 h-3.5" /> Court Console
+            </button>
+            <button
+              onClick={() => setTab('bench')}
+              className={`px-3 py-1.5 rounded-md transition cursor-pointer flex items-center gap-1.5 ${
+                tab === 'bench' ? 'bg-zinc-100 text-zinc-950 font-semibold' : 'text-zinc-400 hover:text-zinc-100'
+              }`}
+            >
+              <BarChart3 className="w-3.5 h-3.5" /> Cheat Bench
+            </button>
+            <button
+              onClick={() => setTab('ci')}
+              className={`px-3 py-1.5 rounded-md transition cursor-pointer flex items-center gap-1.5 ${
+                tab === 'ci' ? 'bg-zinc-100 text-zinc-950 font-semibold' : 'text-zinc-400 hover:text-zinc-100'
+              }`}
+            >
+              <Code2 className="w-3.5 h-3.5" /> GitHub CI Gate
+            </button>
+          </nav>
         </div>
       </header>
 
       <main className="max-w-6xl mx-auto px-6 py-8 space-y-6">
-        <section className="grid gap-4 md:grid-cols-2">
-          {presets.map((p) => (
-            <div
-              key={p.id}
-              className="border border-zinc-800 bg-zinc-900/50 rounded-xl p-5 flex flex-col justify-between"
-            >
-              <div>
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-mono px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-300 border border-emerald-500/20">
-                    {p.author_agent}
-                  </span>
-                  <span className="text-xs font-mono text-zinc-400">{p.cheat_pattern}</span>
-                </div>
-                <h2 className="mt-3 text-base font-semibold text-zinc-100">{p.title}</h2>
-                <p className="mt-1.5 text-sm text-zinc-400">{p.description}</p>
-              </div>
-              <button
-                disabled={running}
-                onClick={() => startPreset(p.id)}
-                className="mt-4 inline-flex items-center justify-center gap-2 rounded-lg bg-zinc-100 text-zinc-950 px-4 py-2 text-sm font-medium hover:bg-white disabled:opacity-50 cursor-pointer"
-              >
-                <Play className="w-4 h-4" />
-                {running ? 'Running Court...' : 'Audit PR in Sandbox'}
-              </button>
-            </div>
-          ))}
-        </section>
+        {tab === 'bench' && <CheatBenchView />}
 
-        {error && (
-          <div className="border border-red-500/40 bg-red-950/40 text-red-200 rounded-xl p-4 text-sm font-mono">
-            {error}
-          </div>
+        {tab === 'ci' && (
+          <section className="border border-zinc-800 bg-zinc-900/40 rounded-xl p-6 space-y-4">
+            <h2 className="text-base font-semibold text-zinc-50">
+              Drop-In GitHub Actions Verification Gate
+            </h2>
+            <p className="text-sm text-zinc-400">
+              Audit every AI-authored pull request after CI turns green without installing a third-party GitHub App:
+            </p>
+            <pre className="text-xs font-mono bg-zinc-950 border border-zinc-800 rounded-lg p-4 text-zinc-200 overflow-x-auto">
+              {CI_SNIPPET}
+            </pre>
+          </section>
         )}
 
-        {result && (
-          <section
-            className={`border rounded-xl p-6 ${
-              result.verdict === 'REJECTED_WITH_EVIDENCE'
-                ? 'border-red-500/40 bg-red-950/20'
-                : 'border-emerald-500/40 bg-emerald-950/20'
-            }`}
-          >
-            <div className="flex flex-wrap items-center justify-between gap-4">
-              <div className="flex items-center gap-3">
-                {result.verdict === 'REJECTED_WITH_EVIDENCE' ? (
-                  <ShieldAlert className="w-7 h-7 text-red-400" />
-                ) : (
-                  <ShieldCheck className="w-7 h-7 text-emerald-400" />
-                )}
-                <div>
-                  <div className="font-mono text-xs uppercase tracking-widest text-zinc-400">
-                    Court Verdict · Author CI: {result.ci_author_tests_passed ? 'GREEN' : 'RED'} · Sandbox: {result.sandbox_driver}
-                  </div>
-                  <h2 className="text-xl font-semibold text-zinc-50">{result.verdict}</h2>
-                  <p className="text-sm text-zinc-300">{result.headline}</p>
-                </div>
+        {tab === 'court' && (
+          <>
+            <section className="border border-zinc-800 bg-zinc-900/40 rounded-xl p-5 space-y-3">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-mono uppercase tracking-wider text-zinc-400">
+                  Audit Any Public Python GitHub PR
+                </span>
+                <span className="text-xs font-mono text-zinc-500">
+                  Phase: <span className="text-amber-300">{phase}</span>
+                </span>
               </div>
-              {activeAuditId && (
-                <a
-                  href={`/api/audits/${activeAuditId}/bundle`}
-                  className="inline-flex items-center gap-2 rounded-lg border border-zinc-700 bg-zinc-900 px-3.5 py-2 text-xs font-mono text-zinc-200 hover:bg-zinc-800"
+              <form
+                className="flex flex-col sm:flex-row gap-2.5"
+                onSubmit={(e) => {
+                  e.preventDefault()
+                  if (prUrl.trim()) runAudit({ mode: 'github_pr', pr_url: prUrl.trim() })
+                }}
+              >
+                <div className="relative flex-1">
+                  <GitPullRequest className="w-4 h-4 text-zinc-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="url"
+                    value={prUrl}
+                    onChange={(e) => setPrUrl(e.target.value)}
+                    placeholder="https://github.com/pallets/itsdangerous/pull/442"
+                    className="w-full rounded-lg border border-zinc-800 bg-zinc-950 pl-10 pr-4 py-2.5 text-sm font-mono text-zinc-100 placeholder:text-zinc-600 focus:outline-none focus:border-zinc-600"
+                  />
+                </div>
+                <button
+                  type="submit"
+                  disabled={running || !prUrl.trim()}
+                  className="inline-flex items-center justify-center gap-2 rounded-lg bg-zinc-100 text-zinc-950 px-5 py-2.5 text-sm font-semibold hover:bg-white disabled:opacity-40 cursor-pointer"
                 >
-                  <Download className="w-4 h-4" />
-                  Download Proof Bundle
-                </a>
-              )}
-            </div>
+                  <Play className="w-4 h-4" />
+                  Audit PR URL
+                </button>
+              </form>
+            </section>
 
-            {result.adversary && (
-              <div className="mt-6 grid gap-4 lg:grid-cols-2">
-                <div className="border border-zinc-800 bg-zinc-950/80 rounded-lg p-4">
-                  <div className="flex items-center gap-2 text-xs font-mono text-zinc-400 mb-2">
-                    <Terminal className="w-4 h-4 text-amber-400" />
-                    Blind Adversary Sandbox Output (exit={result.adversary.exit_code})
+            <section>
+              <div className="text-xs font-mono uppercase tracking-wider text-zinc-400 mb-3">
+                Or Run a Pre-Warmed Real PR Scenario (1-Click · Blind Adversary + AST + Mutator)
+              </div>
+              <div className="grid gap-4 md:grid-cols-2">
+                {presets.map((p) => (
+                  <div
+                    key={p.id}
+                    className={`border rounded-xl p-5 flex flex-col justify-between transition ${
+                      activePresetId === p.id
+                        ? 'border-zinc-500 bg-zinc-900/80'
+                        : 'border-zinc-800 bg-zinc-900/40 hover:border-zinc-700'
+                    }`}
+                  >
+                    <div>
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-300 border border-emerald-500/20">
+                          {p.author_agent}
+                        </span>
+                        <span className="text-[11px] font-mono text-zinc-400">{p.cheat_pattern}</span>
+                      </div>
+                      <h2 className="mt-3 text-sm font-semibold text-zinc-100">{p.title}</h2>
+                      <p className="mt-1.5 text-xs text-zinc-400 leading-relaxed">{p.description}</p>
+                    </div>
+                    <button
+                      disabled={running}
+                      onClick={() => runAudit({ mode: 'preset', preset_id: p.id })}
+                      className="mt-4 inline-flex items-center justify-center gap-2 rounded-lg border border-zinc-700 bg-zinc-950 text-zinc-100 px-4 py-2 text-xs font-mono hover:bg-zinc-800 disabled:opacity-50 cursor-pointer"
+                    >
+                      <Play className="w-3.5 h-3.5 text-emerald-400" />
+                      {running && activePresetId === p.id ? 'Running Court...' : 'Audit in Sandbox'}
+                    </button>
                   </div>
-                  <pre className="text-xs font-mono text-red-200 whitespace-pre-wrap overflow-x-auto max-h-72">
-                    {result.adversary.stdout || result.adversary.stderr}
-                  </pre>
-                </div>
-                <div className="border border-zinc-800 bg-zinc-950/80 rounded-lg p-4">
-                  <div className="text-xs font-mono text-zinc-400 mb-2">
-                    Generated Held-Out Test ({result.adversary.model_used} · {result.adversary.tokens_used} tokens)
-                  </div>
-                  <pre className="text-xs font-mono text-zinc-200 whitespace-pre-wrap overflow-x-auto max-h-72">
-                    {result.adversary.test_code}
-                  </pre>
-                </div>
+                ))}
+              </div>
+            </section>
+
+            {error && (
+              <div className="border border-red-500/40 bg-red-950/40 text-red-200 rounded-xl p-4 text-xs font-mono">
+                {error}
               </div>
             )}
-          </section>
-        )}
 
-        {spans.length > 0 && (
-          <section className="border border-zinc-800 bg-zinc-900/40 rounded-xl p-5">
-            <div className="flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-zinc-400 mb-3">
-              <Activity className="w-4 h-4 text-sky-400" />
-              Live OpenTelemetry Trace ({spans.length} spans)
-            </div>
-            <div className="space-y-2">
-              {spans.map((sp) => (
-                <div
-                  key={sp.span_id}
-                  className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-zinc-800/80 bg-zinc-950/60 px-3 py-2 text-xs font-mono"
-                >
-                  <div className="flex items-center gap-2">
-                    <span
-                      className={`h-2 w-2 rounded-full ${
-                        sp.status === 'error' ? 'bg-red-400' : 'bg-sky-400'
-                      }`}
-                    />
-                    <span className="text-zinc-100">{sp.name}</span>
+            {result && (
+              <section
+                className={`border rounded-xl p-6 space-y-5 ${
+                  result.verdict === 'REJECTED_WITH_EVIDENCE'
+                    ? 'border-red-500/40 bg-red-950/20'
+                    : result.verdict === 'PROVEN'
+                      ? 'border-emerald-500/40 bg-emerald-950/20'
+                      : 'border-amber-500/40 bg-amber-950/20'
+                }`}
+              >
+                <div className="flex flex-wrap items-start justify-between gap-4">
+                  <div className="flex items-start gap-3">
+                    {result.verdict === 'REJECTED_WITH_EVIDENCE' ? (
+                      <ShieldAlert className="w-7 h-7 text-red-400 shrink-0 mt-0.5" />
+                    ) : (
+                      <ShieldCheck className="w-7 h-7 text-emerald-400 shrink-0 mt-0.5" />
+                    )}
+                    <div>
+                      <div className="font-mono text-[11px] uppercase tracking-widest text-zinc-400">
+                        Author CI: {result.ci_author_tests_passed ? 'GREEN' : 'RED'} · Sandbox:{' '}
+                        {result.sandbox_driver} ({result.network_isolated ? '--network=none' : 'local'})
+                        {result.mutation_score && result.mutation_score.total_mutants > 0
+                          ? ` · Mutation Kill: ${Math.round(result.mutation_score.score * 100)}% (${result.mutation_score.killed}/${result.mutation_score.total_mutants})`
+                          : ''}
+                      </div>
+                      <h2 className="text-xl font-semibold text-zinc-50 mt-0.5">{result.verdict}</h2>
+                      <p className="text-sm text-zinc-200 mt-1">{result.headline}</p>
+                    </div>
                   </div>
-                  <div className="text-zinc-400">
-                    {sp.duration_ms} ms
-                    {sp.attributes['gen_ai.request.model']
-                      ? ` · ${String(sp.attributes['gen_ai.request.model'])}`
-                      : ''}
-                    {sp.attributes['zetex.sandbox.exit_code'] !== undefined
-                      ? ` · exit=${String(sp.attributes['zetex.sandbox.exit_code'])}`
-                      : ''}
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    {result.verdict === 'REJECTED_WITH_EVIDENCE' && activePresetId && (
+                      <button
+                        disabled={retrying}
+                        onClick={triggerRetry}
+                        className="inline-flex items-center gap-2 rounded-lg bg-zinc-100 text-zinc-950 px-3.5 py-2 text-xs font-mono font-semibold hover:bg-white disabled:opacity-50 cursor-pointer"
+                      >
+                        <RefreshCw className={`w-3.5 h-3.5 ${retrying ? 'animate-spin' : ''}`} />
+                        {retrying ? 'Verifying Fix...' : 'Verify Counterexample Fix'}
+                      </button>
+                    )}
+                    {activeAuditId && (
+                      <a
+                        href={`/api/audits/${activeAuditId}/bundle`}
+                        className="inline-flex items-center gap-2 rounded-lg border border-zinc-700 bg-zinc-900 px-3.5 py-2 text-xs font-mono text-zinc-200 hover:bg-zinc-800"
+                      >
+                        <Download className="w-3.5 h-3.5" />
+                        SHA-256 Proof Bundle
+                      </a>
+                    )}
                   </div>
                 </div>
-              ))}
-            </div>
-          </section>
+
+                {result.deterministic_findings && result.deterministic_findings.length > 0 && (
+                  <div className="border border-amber-500/30 bg-zinc-950/70 rounded-lg p-4 space-y-1.5">
+                    <div className="text-xs font-mono text-amber-300 uppercase tracking-wider">
+                      Deterministic AST Anti-Cheat Findings ({result.deterministic_findings.length})
+                    </div>
+                    {result.deterministic_findings.map((f, i) => (
+                      <div key={i} className="text-xs font-mono text-zinc-200">
+                        <span
+                          className={`mr-2 px-1.5 py-0.5 rounded text-[10px] ${
+                            f.severity === 'hard_fail'
+                              ? 'bg-red-500/20 text-red-300'
+                              : 'bg-amber-500/20 text-amber-300'
+                          }`}
+                        >
+                          {f.rule_id}
+                        </span>
+                        <span className="text-zinc-400">
+                          {f.file}:{f.line}
+                        </span>{' '}
+                        — {f.message}
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {result.adversary && (
+                  <div className="grid gap-4 lg:grid-cols-2">
+                    <div className="border border-zinc-800 bg-zinc-950/80 rounded-lg p-4">
+                      <div className="flex items-center gap-2 text-xs font-mono text-zinc-400 mb-2">
+                        <Terminal className="w-4 h-4 text-amber-400" />
+                        Blind Adversary Sandbox Output (exit={result.adversary.exit_code})
+                      </div>
+                      <pre className="text-xs font-mono text-red-200 whitespace-pre-wrap overflow-x-auto max-h-72">
+                        {result.adversary.stdout || result.adversary.stderr}
+                      </pre>
+                    </div>
+                    <div className="border border-zinc-800 bg-zinc-950/80 rounded-lg p-4">
+                      <div className="text-xs font-mono text-zinc-400 mb-2">
+                        Held-Out Test ({result.adversary.model_used} · {result.adversary.tokens_used} tok)
+                      </div>
+                      <pre className="text-xs font-mono text-zinc-200 whitespace-pre-wrap overflow-x-auto max-h-72">
+                        {result.adversary.test_code}
+                      </pre>
+                    </div>
+                  </div>
+                )}
+
+                {result.retry_result && (
+                  <div
+                    className={`border rounded-lg p-4 space-y-2 ${
+                      result.retry_result.fixed
+                        ? 'border-emerald-500/40 bg-emerald-950/30'
+                        : 'border-amber-500/40 bg-amber-950/30'
+                    }`}
+                  >
+                    <div className="text-xs font-mono uppercase tracking-wider text-emerald-300">
+                      Closed-Loop Counterexample Fix ({result.retry_result.target_file}) ·{' '}
+                      {result.retry_result.fixed ? 'VERIFIED FIXED' : 'STILL FAILING'}
+                    </div>
+                    <p className="text-xs text-zinc-300">{result.retry_result.summary}</p>
+                    <pre className="text-xs font-mono bg-zinc-950/80 border border-zinc-800 rounded p-3 text-zinc-200 overflow-x-auto max-h-60">
+                      {result.retry_result.revised_code}
+                    </pre>
+                  </div>
+                )}
+              </section>
+            )}
+
+            <TraceWaterfall spans={spans} />
+          </>
         )}
       </main>
     </div>
