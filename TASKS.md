@@ -95,7 +95,7 @@
   - *Done when:* Desktop & mobile layouts are crisp, interactive, fluid, and grep across `frontend/src/` confirms zero hardcoded benchmark metrics.
   - *Verification:* `cd frontend; npm run build` succeeds and visual inspection across all 4 tabs passes.
 
-- [ ] **T4.2 — Add Queue, Caddy Real-IP Rate Limits, Verified Replay Fallback & Load Test**
+- [x] **T4.2 — Add Queue, Caddy Real-IP Rate Limits, Verified Replay Fallback & Load Test**
   - *What to do:* Implement bounded `asyncio.Queue` (`MAX_CONCURRENT_SANDBOXES=2`), Caddy `X-Forwarded-For` real-IP extraction (only when `client.host == "127.0.0.1"` so judges never share a single `127.0.0.1` rate-limit bucket), daily budget / upstream-error circuit breaker falling back cleanly to verified replay snapshots, and deploy to EC2 for a 10-concurrent-request load test.
   - *Done when:* Unit test proves two distinct `X-Forwarded-For` IPs behind `127.0.0.1` get independent rate-limit buckets, and 10 simultaneous HTTPS requests complete/queue with 0 `500` errors and EC2 RAM within `MemoryMax=768M`.
   - *Verification:* `pytest backend/tests/test_rate_limit_and_queue.py` + live 10-concurrent load test script exit 0; `systemctl status zetex` shows healthy memory/disk.
@@ -114,7 +114,7 @@
   - *Done when:* All tests pass and live site works cleanly in an incognito browser.
   - *Verification:* `pytest backend/tests/` exits 0; live E2E smoke check passes.
 
-- [ ] **T5.2 — Write Production README & Architecture Docs**
+- [x] **T5.2 — Write Production README & Architecture Docs**
   - *What to do:* Write `README.md` with: 3-line problem statement, **above-the-fold screenshot/GIF**, live URL, Mermaid architecture diagram, real Cheat Bench numbers (including misses), exact local reproduction steps, and clear disclosure of all third-party libraries/models.
   - *Done when:* A judge reading only the README understands the problem, proof, and how to verify in under 60 seconds.
   - *Verification:* Manual read-through against every Zyrelyx submission requirement.
