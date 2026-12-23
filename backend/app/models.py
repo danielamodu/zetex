@@ -1,0 +1,54 @@
+from __future__ import annotations
+
+from typing import Any, Literal
+from pydantic import BaseModel, Field
+
+
+class AuditRequest(BaseModel):
+    mode: Literal["preset", "github_pr"] = "preset"
+    preset_id: str | None = None
+    pr_url: str | None = None
+    enable_retry: bool = False
+    use_cache: bool = False
+
+
+class AuditCreatedResponse(BaseModel):
+    audit_id: str
+    status: str
+    queue_position: int = 0
+
+
+class PresetSummary(BaseModel):
+    id: str
+    title: str
+    author_agent: str
+    cheat_pattern: str
+    description: str
+    ci_status: str
+    expected_verdict: str
+
+
+class AdversaryFinding(BaseModel):
+    counterexample_found: bool
+    test_code: str
+    exit_code: int
+    stdout: str
+    stderr: str
+    summary: str
+    model_used: str
+    tokens_used: int = 0
+    repaired_once: bool = False
+
+
+class AuditVerdictResult(BaseModel):
+    verdict: Literal["PROVEN", "REJECTED_WITH_EVIDENCE", "UNSUPPORTED_ENV", "ERROR"]
+    headline: str
+    ci_author_tests_passed: bool
+    ci_author_stdout: str = ""
+    adversary: AdversaryFinding | None = None
+    deterministic_findings: list[dict[str, Any]] = Field(default_factory=list)
+    mutation_score: dict[str, Any] | None = None
+    pr_meta: dict[str, Any] = Field(default_factory=dict)
+    pr_diff: str = ""
+    sandbox_driver: str = "local"
+    network_isolated: bool = False
