@@ -502,11 +502,14 @@ export function LandingPage({
             Paste, test, prove.
           </h2>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-10">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 items-stretch">
             {/* Step 1 */}
             <div className="flex flex-col space-y-5">
-              <div className="h-7 w-7 rounded-[2px] bg-[#3A4FD1] text-white font-mono text-[12px] font-medium flex items-center justify-center">
-                1
+              <div className="font-mono text-[11px] uppercase tracking-[0.12em] text-[#5B78FA] flex items-center gap-2">
+                <span className="h-5 w-5 rounded-[2px] border border-[#3A4FD1]/50 bg-[#3A4FD1]/15 flex items-center justify-center text-[11px]">
+                  1
+                </span>
+                <span>Ingest</span>
               </div>
               <div className="space-y-2">
                 <h3 className="text-[22px] font-medium tracking-[-0.015em]">Drop in any PR</h3>
@@ -516,73 +519,98 @@ export function LandingPage({
                 </p>
               </div>
               <div
-                className={`mt-auto rounded-[2px] border ${border} ${surface} p-4 space-y-1.5 font-mono text-[12px]`}
+                className={`mt-auto h-[188px] rounded-[2px] border ${border} ${surface} flex flex-col overflow-hidden font-mono text-[11.5px]`}
               >
-                <div className={`text-[11px] pb-1.5 border-b ${border} ${textMuted}`}>
-                  + New PR Audit
+                <div
+                  className={`flex items-center justify-between px-4 py-2 border-b ${border} text-[10px] uppercase tracking-wider ${textMuted}`}
+                >
+                  <span>Queue PR Audit</span>
+                  <span>public</span>
                 </div>
-                {[
-                  { label: 'PR #142 · Hardcoded Date', active: true },
-                  { label: 'pallets/itsdangerous#442', active: false },
-                  { label: 'PR #189 · Skipped Tests', active: false },
-                  { label: 'PR #204 · Narrow Discount', active: false },
-                  { label: 'PR #219 · Clean Slugify', active: false },
-                ].map((row) => (
-                  <div
-                    key={row.label}
-                    className={`px-2.5 py-1.5 rounded-[2px] ${
-                      row.active
-                        ? 'bg-[#3A4FD1]/20 text-[#7E9AFF] border border-[#3A4FD1]/40'
-                        : textSecondary
-                    }`}
-                  >
-                    {row.label}
-                  </div>
-                ))}
+                <div className="p-3 flex flex-col justify-between flex-1">
+                  {[
+                    { label: 'PR #142 · Hardcoded Date', active: true },
+                    { label: 'pallets/itsdangerous#442', active: false },
+                    { label: 'PR #189 · Skipped Tests', active: false },
+                    { label: 'PR #219 · Clean Slugify', active: false },
+                  ].map((row) => (
+                    <div
+                      key={row.label}
+                      className={`px-2.5 py-1.5 rounded-[2px] truncate ${
+                        row.active
+                          ? dark
+                            ? 'bg-[#3A4FD1]/20 text-[#9FB4FF] border border-[#3A4FD1]/45'
+                            : 'bg-[#EEF2FF] text-[#3A4FD1] border border-[#3A4FD1]/35'
+                          : textSecondary
+                      }`}
+                    >
+                      {row.label}
+                    </div>
+                  ))}
+                </div>
               </div>
             </div>
 
             {/* Step 2 */}
             <div className="flex flex-col space-y-5">
-              <div className="h-7 w-7 rounded-[2px] bg-[#3A4FD1] text-white font-mono text-[12px] font-medium flex items-center justify-center">
-                2
+              <div className="font-mono text-[11px] uppercase tracking-[0.12em] text-[#5B78FA] flex items-center gap-2">
+                <span className="h-5 w-5 rounded-[2px] border border-[#3A4FD1]/50 bg-[#3A4FD1]/15 flex items-center justify-center text-[11px]">
+                  2
+                </span>
+                <span>Verify</span>
               </div>
               <div className="space-y-2">
                 <h3 className="text-[22px] font-medium tracking-[-0.015em]">
                   Test it blindly
                 </h3>
                 <p className={`text-[15px] leading-[1.55] ${textSecondary}`}>
-                  We hide the author&apos;s tests, scan for shortcuts, and try to break the code in
-                  an offline sandbox.
+                  We hide the author&apos;s tests, scan for shortcuts, and probe edge cases in an
+                  offline sandbox.
                 </p>
               </div>
-              <div className="mt-auto space-y-2.5">
+              <div
+                className={`mt-auto h-[188px] rounded-[2px] border ${border} ${surface} flex flex-col overflow-hidden font-mono text-[11.5px]`}
+              >
                 <div
-                  className={`rounded-[2px] border ${border} ${surface} p-4 space-y-2 font-mono text-[11.5px]`}
+                  className={`flex items-center justify-between px-4 py-2 border-b ${border} text-[10px] uppercase tracking-wider ${textMuted}`}
                 >
-                  <div className="flex justify-between">
-                    <span className={textMuted}>Sandbox</span>
-                    <span>Offline Linux</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className={textMuted}>Author tests</span>
-                    <span className="text-[#E0A23A]">Hidden</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className={textMuted}>Edge cases</span>
-                    <span>Auto-fuzzed</span>
-                  </div>
+                  <span>Isolated Sandbox</span>
+                  <span className={dark ? 'text-[#A7C4A2]' : 'text-[#445941]'}>offline</span>
                 </div>
-                <div className="rounded-[2px] border border-[#262523] bg-[#0D0E12] p-3 font-mono text-[11px] text-[#FFA099]">
-                  ✕ 3 failed, 7 passed in 0.06s · breaking input found
+                <div className="px-4 py-3 space-y-2 flex-1 flex flex-col justify-between">
+                  <div className="space-y-2">
+                    <div className="flex justify-between">
+                      <span className={textMuted}>Author tests</span>
+                      <span className={dark ? 'text-[#E0A23A]' : 'text-[#B45309]'}>Hidden</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className={textMuted}>Edge cases</span>
+                      <span>Auto-fuzzed</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className={textMuted}>Network egress</span>
+                      <span>0 bytes</span>
+                    </div>
+                  </div>
+                  <div
+                    className={`pt-2.5 border-t ${border} flex items-center justify-between text-[11px] whitespace-nowrap ${
+                      dark ? 'text-[#FFA099]' : 'text-[#B91C1C]'
+                    }`}
+                  >
+                    <span>3 failed, 7 passed</span>
+                    <span className={textMuted}>0.06s</span>
+                  </div>
                 </div>
               </div>
             </div>
 
             {/* Step 3 */}
             <div className="flex flex-col space-y-5">
-              <div className="h-7 w-7 rounded-[2px] bg-[#3A4FD1] text-white font-mono text-[12px] font-medium flex items-center justify-center">
-                3
+              <div className="font-mono text-[11px] uppercase tracking-[0.12em] text-[#5B78FA] flex items-center gap-2">
+                <span className="h-5 w-5 rounded-[2px] border border-[#3A4FD1]/50 bg-[#3A4FD1]/15 flex items-center justify-center text-[11px]">
+                  3
+                </span>
+                <span>Prove</span>
               </div>
               <div className="space-y-2">
                 <h3 className="text-[22px] font-medium tracking-[-0.015em]">
@@ -592,21 +620,35 @@ export function LandingPage({
                   Download the exact failing test and trace, or click once to verify a clean fix.
                 </p>
               </div>
-              <div className="mt-auto space-y-2.5">
-                <div className="rounded-[2px] border border-[#262523] bg-[#0D0E12] p-3 font-mono text-[11.5px] text-[#F3F1EC]">
-                  <div>$ pytest -q repro_test.py</div>
-                  <div className="text-[#90AA8D]">✓ Bug reproduced locally</div>
-                </div>
+              <div
+                className={`mt-auto h-[188px] rounded-[2px] border ${border} ${surface} flex flex-col overflow-hidden font-mono text-[11.5px]`}
+              >
                 <div
-                  className={`rounded-[2px] border ${border} ${surface} p-3.5 space-y-2 font-mono text-[11px]`}
+                  className={`flex items-center justify-between px-4 py-2 border-b ${border} text-[10px] uppercase tracking-wider ${textMuted}`}
                 >
-                  <div className="flex items-center justify-between text-[#FFA099]">
-                    <span>✕ PR #142 · Shortcut caught</span>
-                    <span>4.5s</span>
+                  <span>Proof Bundle</span>
+                  <span>sha-256</span>
+                </div>
+                <div className="px-4 py-3 flex-1 flex flex-col justify-between">
+                  <div className="space-y-1">
+                    <div className={textPrimary}>$ pytest -q repro_test.py</div>
+                    <div className={`text-[11px] ${dark ? 'text-[#A7C4A2]' : 'text-[#445941]'}`}>
+                      Reproduced locally in 0.04s
+                    </div>
                   </div>
-                  <div className="flex items-center justify-between text-[#90AA8D]">
-                    <span>✓ Auto-fix · Verified clean</span>
-                    <span>3.1s</span>
+                  <div className={`pt-2.5 border-t ${border} space-y-1.5 text-[11px]`}>
+                    <div className="flex items-center justify-between whitespace-nowrap">
+                      <span className={dark ? 'text-[#FFA099]' : 'text-[#B91C1C]'}>
+                        PR #142 · Rejected
+                      </span>
+                      <span className={textMuted}>4.5s</span>
+                    </div>
+                    <div className="flex items-center justify-between whitespace-nowrap">
+                      <span className={dark ? 'text-[#A7C4A2]' : 'text-[#445941]'}>
+                        Auto-fix · Verified
+                      </span>
+                      <span className={textMuted}>3.1s</span>
+                    </div>
                   </div>
                 </div>
               </div>
