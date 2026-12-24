@@ -119,6 +119,40 @@ const PRESET_SHORT: Record<string, { slug: string; pr: string }> = {
   '04_clean_pr': { slug: 'url-slugify', pr: '#219' },
 }
 
+const RULE_LABELS: Record<string, string> = {
+  SUSPICIOUS_HARDCODED_BRANCH: 'hardcoded shortcut branch',
+  SKIPPED_TEST_ADDED: 'skipped test',
+  DELETED_ASSERTIONS: 'deleted assertions',
+  TEST_SNIFFING: 'test-environment sniffing',
+  SWALLOWED_EXCEPTION: 'swallowed exception',
+  GUTTED_TEST: 'empty test with no checks',
+  TRIVIAL_ASSERT: 'fake always-true assertion',
+}
+
+function humanizeHeadline(raw: string): string {
+  if (!raw) return ''
+  let text = raw
+    .replace(/^Green-CI PR broken by Blind Adversary counterexample\s*\(corroborated by AST:\s*([^)]+)\)\.?/i, (_m, rules: string) => {
+      const nice = rules
+        .split(',')
+        .map((r) => RULE_LABELS[r.trim()] || r.trim().toLowerCase().replace(/_/g, ' '))
+        .join(', ')
+      return `Author tests passed, but Zetex broke this PR with fresh blind tests (and flagged: ${nice}).`
+    })
+    .replace(/^Green-CI PR broken by Blind Adversary:\s*/i, 'Author tests passed, but Zetex broke it: ')
+    .replace(/^Green-CI PR broken by Blind Adversary with a reproducible counterexample\.?/i, 'Author tests passed, but Zetex broke this PR with a fresh failing test.')
+    .replace(/^Deterministic AST anti-cheat hard-fail triggered:\s*([^.]+)\.?/i, (_m, rules: string) => {
+      const nice = rules
+        .split(',')
+        .map((r) => RULE_LABELS[r.trim()] || r.trim().toLowerCase().replace(/_/g, ' '))
+        .join(', ')
+      return `Rejected automatically — spotted a test-gaming shortcut: ${nice}.`
+    })
+    .replace(/^PR survived deterministic AST checks and Blind Adversary tests/i, 'Passed all shortcut checks and fresh blind tests')
+    .replace(/^PR verified clean \(Adversary failure dismissed as out-of-contract:\s*/i, 'Verified clean (')
+  return text
+}
+
 interface ParsedFailure {
   name: string
   error: string
@@ -776,7 +810,7 @@ export function ConsoleWorkspace({
                       }`}
                     >
                       {result
-                        ? result.headline
+                        ? humanizeHeadline(result.headline)
                         : running
                           ? 'Running isolated blind verification...'
                           : 'Select a sample PR or paste a GitHub URL'}
@@ -787,8 +821,8 @@ export function ConsoleWorkspace({
                 {/* Tile 2: Execution Latency & Indigo Stepped Span Chart */}
                 <div className={`rounded-[2px] border p-5 flex flex-col justify-between min-h-[136px] ${cardBg}`}>
                   <div className={`flex items-center justify-between font-mono text-[10px] uppercase tracking-[0.1em] ${textMuted}`}>
-                    <span>Execution</span>
-                    <span>{spans.length > 0 ? `${spans.length} spans` : 'idle'}</span>
+                    <span>Run Time</span>
+                    <span>{spans.length > 0 ? `${spans.length} steps` : 'idle'}</span>
                   </div>
                   <div className="mt-3 space-y-3">
                     <div className={`font-display font-light text-[30px] tracking-[-0.03em] leading-none ${textPrimary}`}>
@@ -817,7 +851,7 @@ export function ConsoleWorkspace({
                 {/* Tile 3: Signals + Direct Proof Actions */}
                 <div className={`rounded-[2px] border p-5 flex flex-col justify-between min-h-[136px] ${cardBg}`}>
                   <div className={`flex items-center justify-between font-mono text-[10px] uppercase tracking-[0.1em] ${textMuted}`}>
-                    <span>Signals &amp; Proof</span>
+                    <span>Checks &amp; Proof</span>
                     {result?.replayed_from_cache && (
                       <span className="text-[#E0A23A]">cached</span>
                     )}
@@ -828,15 +862,17 @@ export function ConsoleWorkspace({
                         {result?.mutation_score && result.mutation_score.total_mutants > 0
                           ? `${Math.round(result.mutation_score.score * 100)}%`
                           : result?.deterministic_findings
-                            ? `${result.deterministic_findings.length} AST`
+                            ? `${result.deterministic_findings.length} ${
+                                result.deterministic_findings.length === 1 ? 'flag' : 'flags'
+                              }`
                             : '—'}
                       </div>
                       <div className={`text-[12px] mt-2 ${textSecondary}`}>
                         {result?.mutation_score && result.mutation_score.total_mutants > 0
-                          ? `${result.mutation_score.killed}/${result.mutation_score.total_mutants} mutants killed`
+                          ? `${result.mutation_score.killed}/${result.mutation_score.total_mutants} mutants caught`
                           : result?.adversary
                             ? `${result.adversary.tokens_used} tokens`
-                            : 'Blind adversary + AST'}
+                            : 'Fresh tests + cheat scan'}
                       </div>
                     </div>
 
@@ -880,10 +916,10 @@ export function ConsoleWorkspace({
                 <div className={`px-4 py-2.5 border-b flex flex-wrap items-center justify-between gap-2 ${borderSubtle}`}>
                   <div className="flex items-center gap-1 font-mono text-[11.5px]">
                     {[
-                      { id: 'evidence' as const, label: 'Counterexample & Test' },
+                      { id: 'evidence' as const, label: 'Why It Failed' },
                       {
                         id: 'findings' as const,
-                        label: `AST & Auto-Fix${
+                        label: `Code Flags & Fix${
                           (result?.deterministic_findings?.length || 0) > 0
                             ? ` (${result?.deterministic_findings?.length})`
                             : ''
@@ -891,7 +927,7 @@ export function ConsoleWorkspace({
                       },
                       {
                         id: 'trace' as const,
-                        label: `Trace Waterfall${spans.length > 0 ? ` (${spans.length})` : ''}`,
+                        label: `Steps${spans.length > 0 ? ` (${spans.length})` : ''}`,
                       },
                     ].map((t) => (
                       <button
@@ -1025,14 +1061,14 @@ export function ConsoleWorkspace({
                             <div className="p-4 space-y-3 overflow-y-auto flex-1">
                               {/* Plain-English Summary */}
                               <div className={`text-[13px] leading-[1.55] ${textPrimary}`}>
-                                {result.headline}
+                                {humanizeHeadline(result.headline)}
                               </div>
 
                               {/* Parsed Failing Inputs */}
                               {parsedOutput.failures.length > 0 ? (
                                 <div className="space-y-2">
                                   <div className={`font-mono text-[10px] uppercase tracking-[0.1em] ${textMuted}`}>
-                                    Breaking Inputs ({parsedOutput.failures.length})
+                                    Inputs That Broke It ({parsedOutput.failures.length})
                                   </div>
                                   {parsedOutput.failures.map((f, idx) => (
                                     <div
@@ -1073,10 +1109,10 @@ export function ConsoleWorkspace({
                           )}
                         </div>
 
-                        {/* Right: Held-Out Blind Test with Copy Button */}
+                        {/* Right: Test Zetex Wrote with Copy Button */}
                         <div className={`rounded-[2px] border overflow-hidden flex flex-col min-h-[260px] ${innerBg}`}>
                           <div className={`px-3.5 py-2 border-b flex items-center justify-between text-[11px] font-mono shrink-0 ${borderSubtle} ${textMuted}`}>
-                            <span>Held-Out Blind Test</span>
+                            <span>Test Zetex Wrote</span>
                             <div className="flex items-center gap-2.5">
                               <span>{result.adversary.tokens_used} tok</span>
                               <button
@@ -1132,7 +1168,7 @@ export function ConsoleWorkspace({
                       </div>
                     ) : (
                       <div className={`rounded-[2px] border p-4 text-[13px] ${innerBg} ${textSecondary}`}>
-                        Zero deterministic AST anti-cheat flags triggered.
+                        No test-gaming shortcuts spotted in the code.
                       </div>
                     )}
 
