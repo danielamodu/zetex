@@ -27,7 +27,7 @@ zetex-mcp = "mcp_server.public_mcp:main"
 
 [tool.setuptools.packages.find]
 where = ["."]
-include = ["app*", "agents*", "sandbox*", "analyzers*", "telemetry*", "mcp_server*"]
+include = ["app*", "agents*", "sandbox*", "analyzers*", "telemetry*", "mcp_server*", "docket*", "policy*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
