@@ -1,5 +1,5 @@
 name: "Zetex Adversarial PR Gate"
-description: "Verify AI-authored Python pull requests inside an offline sandbox with blind tests, AST anti-cheat scanning, and SHA-256 Proof Bundles."
+description: "Verify AI-authored Python PRs offline with blind tests, AST anti-cheat, and SHA-256 Proof Bundles."
 author: "danielamodu"
 
 branding:
