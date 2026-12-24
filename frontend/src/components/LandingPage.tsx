@@ -299,20 +299,20 @@ export function LandingPage({
               </div>
               <div className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.08em]">
                 <span
-                  className={`inline-flex items-center gap-1.5 rounded-[2px] border px-2 py-1 ${
+                  className={`inline-flex items-center gap-1.5 rounded-[2px] border px-2.5 py-1 ${
                     dark
-                      ? 'border-white/15 bg-black/50 text-[#A7C4A2]'
-                      : 'border-[#D4D4D8] bg-white/80 text-[#3F623A]'
+                      ? 'border-white/12 bg-black/50 text-[#A1A1AA]'
+                      : 'border-[#E4E4E7] bg-white/90 text-[#52525B]'
                   }`}
                 >
                   <span className="h-1.5 w-1.5 bg-[#6E8A6A]" />
                   CI Passed
                 </span>
                 <span
-                  className={`inline-flex items-center gap-1.5 rounded-[2px] border px-2 py-1 font-medium ${
+                  className={`inline-flex items-center gap-1.5 rounded-[2px] border px-2.5 py-1 font-medium ${
                     dark
-                      ? 'border-[#C23B3B]/60 bg-[#1F0B0C]/80 text-[#FFA099]'
-                      : 'border-[#E5A09B] bg-[#FEF2F2] text-[#991B1B]'
+                      ? 'border-white/15 bg-black/70 text-[#F4F4F5]'
+                      : 'border-[#E4E4E7] bg-white/90 text-[#09090B]'
                   }`}
                 >
                   <span className="h-1.5 w-1.5 bg-[#C23B3B]" />
@@ -322,25 +322,25 @@ export function LandingPage({
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
-              {/* Left — Sharp Architectural 3-Stage Verification Flow */}
+              {/* Left — Calm Unified 3-Stage Verification Flow */}
               <div className="lg:col-span-7 flex flex-col justify-between gap-2.5">
                 {/* Stage 1: Incoming Green-CI PR */}
                 <div
-                  className={`rounded-[2px] border border-l-2 p-4 flex items-center justify-between gap-4 ${
+                  className={`rounded-[2px] border p-4 flex items-center justify-between gap-4 ${
                     dark
-                      ? 'border-white/10 border-l-[#6E8A6A] bg-black/75'
-                      : 'border-[#E4E4E7] border-l-[#6E8A6A] bg-white/95'
+                      ? 'border-white/10 bg-black/65'
+                      : 'border-[#E4E4E7] bg-white/95'
                   }`}
                 >
                   <div className="flex items-center gap-3.5">
                     <span
                       className={`h-8 w-8 shrink-0 rounded-[2px] border flex items-center justify-center ${
                         dark
-                          ? 'border-white/12 bg-white/[0.04] text-[#A7C4A2]'
-                          : 'border-[#E4E4E7] bg-[#F4F4F5] text-[#445941]'
+                          ? 'border-white/10 bg-white/[0.03] text-[#A1A1AA]'
+                          : 'border-[#E4E4E7] bg-[#F6F6F7] text-[#52525B]'
                       }`}
                     >
-                      <GitPullRequest className="w-4 h-4" strokeWidth={1.6} />
+                      <GitPullRequest className="w-4 h-4" strokeWidth={1.5} />
                     </span>
                     <div>
                       <div className={`text-[14px] font-medium ${dark ? 'text-white' : 'text-[#09090B]'}`}>
@@ -353,7 +353,7 @@ export function LandingPage({
                   </div>
                   <span
                     className={`hidden sm:inline-flex items-center gap-1.5 shrink-0 font-mono text-[10px] uppercase tracking-[0.08em] ${
-                      dark ? 'text-[#A7C4A2]' : 'text-[#445941]'
+                      dark ? 'text-[#A1A1AA]' : 'text-[#52525B]'
                     }`}
                   >
                     <span className="h-1.5 w-1.5 bg-[#6E8A6A]" />
@@ -363,27 +363,27 @@ export function LandingPage({
 
                 {/* Stage 2: Zetex Blind Check */}
                 <div
-                  className={`rounded-[2px] border border-l-2 p-4 flex items-center justify-between gap-4 ${
+                  className={`rounded-[2px] border p-4 flex items-center justify-between gap-4 ${
                     dark
-                      ? 'border-[#3A4FD1]/60 border-l-[#5B78FA] bg-[#070A18]/90'
-                      : 'border-[#3A4FD1]/40 border-l-[#3A4FD1] bg-white'
+                      ? 'border-[#3A4FD1]/45 bg-[#070A16]/85'
+                      : 'border-[#C7D2FE] bg-[#F8FAFF]'
                   }`}
                 >
                   <div className="flex items-center gap-3.5">
                     <span
                       className={`h-8 w-8 shrink-0 rounded-[2px] border flex items-center justify-center ${
                         dark
-                          ? 'border-[#3A4FD1]/60 bg-[#3A4FD1]/20 text-[#9FB4FF]'
-                          : 'border-[#3A4FD1]/30 bg-[#EEF2FF] text-[#3A4FD1]'
+                          ? 'border-[#3A4FD1]/45 bg-[#3A4FD1]/15 text-[#9FB4FF]'
+                          : 'border-[#C7D2FE] bg-white text-[#3A4FD1]'
                       }`}
                     >
-                      <EyeOff className="w-4 h-4" strokeWidth={1.6} />
+                      <EyeOff className="w-4 h-4" strokeWidth={1.5} />
                     </span>
                     <div>
                       <div className={`text-[14px] font-medium ${dark ? 'text-white' : 'text-[#09090B]'}`}>
                         Zetex hides author tests &amp; probes edge cases
                       </div>
-                      <div className={`font-mono text-[11.5px] mt-0.5 ${dark ? 'text-[#C9D6FE]/75' : 'text-[#3F3F46]'}`}>
+                      <div className={`font-mono text-[11.5px] mt-0.5 ${dark ? 'text-[#A1A1AA]' : 'text-[#52525B]'}`}>
                         Runs fresh blind checks + cheat scan offline
                       </div>
                     </div>
@@ -400,27 +400,27 @@ export function LandingPage({
 
                 {/* Stage 3: Exact Breaking Input Found */}
                 <div
-                  className={`rounded-[2px] border border-l-2 p-4 flex items-center justify-between gap-4 ${
+                  className={`rounded-[2px] border p-4 flex items-center justify-between gap-4 ${
                     dark
-                      ? 'border-[#C23B3B]/45 border-l-[#E2664B] bg-[#140708]/88'
-                      : 'border-[#E5A09B] border-l-[#C23B3B] bg-[#FFFBFB]'
+                      ? 'border-white/10 bg-black/65'
+                      : 'border-[#E4E4E7] bg-white/95'
                   }`}
                 >
                   <div className="flex items-center gap-3.5">
                     <span
                       className={`h-8 w-8 shrink-0 rounded-[2px] border flex items-center justify-center ${
                         dark
-                          ? 'border-[#C23B3B]/50 bg-[#C23B3B]/15 text-[#FFA099]'
-                          : 'border-[#E5A09B] bg-[#FEF2F2] text-[#C23B3B]'
+                          ? 'border-[#C23B3B]/35 bg-[#C23B3B]/10 text-[#FFA099]'
+                          : 'border-[#FECACA] bg-[#FEF2F2] text-[#C23B3B]'
                       }`}
                     >
-                      <ShieldAlert className="w-4 h-4" strokeWidth={1.6} />
+                      <ShieldAlert className="w-4 h-4" strokeWidth={1.5} />
                     </span>
                     <div>
                       <div className={`text-[14px] font-medium ${dark ? 'text-white' : 'text-[#09090B]'}`}>
                         Shortcut caught with a failing input
                       </div>
-                      <div className={`font-mono text-[11.5px] mt-0.5 ${dark ? 'text-[#FFA099]' : 'text-[#B91C1C]'}`}>
+                      <div className={`font-mono text-[11.5px] mt-0.5 ${dark ? 'text-[#A1A1AA]' : 'text-[#52525B]'}`}>
                         parse_iso_date(&quot;2023-02-29&quot;) should raise ValueError
                       </div>
                     </div>
@@ -436,27 +436,50 @@ export function LandingPage({
                 </div>
               </div>
 
-              {/* Right — Clean Live Terminal Output */}
+              {/* Right — Theme-Matched Calm Terminal Output */}
               <div
                 className={`lg:col-span-5 rounded-[2px] border flex flex-col overflow-hidden ${
-                  dark ? 'border-white/12 bg-black/90' : 'border-[#E4E4E7] bg-[#09090B]'
+                  dark ? 'border-white/10 bg-black/85' : 'border-[#E4E4E7] bg-white/95'
                 }`}
               >
-                <div className="flex items-center justify-between px-4 py-2.5 border-b border-white/10 font-mono text-[11px] text-[#A1A1AA]">
+                <div
+                  className={`flex items-center justify-between px-4 py-2.5 border-b font-mono text-[11px] ${
+                    dark
+                      ? 'border-white/10 text-[#A1A1AA]'
+                      : 'border-[#E4E4E7] text-[#52525B] bg-[#FAFAFB]'
+                  }`}
+                >
                   <span>PR #142 · Isolated Sandbox</span>
-                  <span className="text-[#FFA099]">4.5s</span>
+                  <span className={dark ? 'text-[#FFA099]' : 'text-[#B91C1C]'}>4.5s</span>
                 </div>
-                <div className="p-4 font-mono text-[12px] leading-[1.7] space-y-1.5 text-[#E4E4E7] flex-1">
-                  <div className="text-[#71717A]">$ zetex audit PR#142</div>
-                  <div className="text-[#A7C4A2]">✓ Author CI passed (3/3 tests)</div>
-                  <div className="text-[#71717A]">→ Running fresh blind tests...</div>
-                  <div className="text-[#FFA099]">✕ FAIL parse_iso_date(&quot;2023-02-29&quot;)</div>
-                  <div className="text-[#FFA099]">✕ FAIL parse_iso_date(&quot;2023-04-31&quot;)</div>
-                  <div className="text-[#A1A1AA] text-[11px]">
+                <div
+                  className={`p-4 font-mono text-[12px] leading-[1.75] space-y-1.5 flex-1 ${
+                    dark ? 'text-[#E4E4E7]' : 'text-[#27272A]'
+                  }`}
+                >
+                  <div className={textMuted}>$ zetex audit PR#142</div>
+                  <div className={dark ? 'text-[#A7C4A2]' : 'text-[#3F623A]'}>
+                    ✓ Author CI passed (3/3 tests)
+                  </div>
+                  <div className={textMuted}>→ Running fresh blind tests...</div>
+                  <div className={dark ? 'text-[#FFA099]' : 'text-[#B91C1C]'}>
+                    ✕ FAIL parse_iso_date(&quot;2023-02-29&quot;)
+                  </div>
+                  <div className={dark ? 'text-[#FFA099]' : 'text-[#B91C1C]'}>
+                    ✕ FAIL parse_iso_date(&quot;2023-04-31&quot;)
+                  </div>
+                  <div className={`text-[11px] ${textMuted}`}>
                     Reason: AI hardcoded &quot;2024-02-30&quot; only.
                   </div>
-                  <div className="pt-2.5 border-t border-white/10 text-white">
-                    Verdict: <strong className="text-[#FFA099]">REJECTED WITH PROOF</strong>
+                  <div
+                    className={`pt-2.5 border-t ${
+                      dark ? 'border-white/10 text-white' : 'border-[#E4E4E7] text-[#09090B]'
+                    }`}
+                  >
+                    Verdict:{' '}
+                    <strong className={dark ? 'text-[#FFA099]' : 'text-[#B91C1C]'}>
+                      REJECTED WITH PROOF
+                    </strong>
                   </div>
                 </div>
               </div>
