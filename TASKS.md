@@ -184,10 +184,10 @@
   - *Done when:* Worker crash recovery, `429` backoff, token-cap halt, calibration report builder, and 20-bug Arena leaderboard CI/overlap checks pass unit tests; `/api/arena` serves live data (`N/A` / empty state honestly until funded runs execute).
   - *Verification:* `pytest backend/tests/test_t65_worker_calibrate_arena.py backend/tests/test_docket_and_policy.py backend/tests/test_bench_stats.py backend/tests/test_analyzers.py` (`22 passed`) + `cd frontend; npm run build` + live HTTPS `/api/arena` check exit 0.
 
-- [ ] **T6.6 — Free-Tier Paced Autonomous Cron (`zetex-docket.timer`)**
+- [x] **T6.6 — Free-Tier Paced Autonomous Cron (`zetex-docket.timer`)**
   - *What to do:* Add `--max-jobs` pacing flag (default `1` PR per 15-min cycle to stay under free-tier TPM limits), install `zetex-docket.service` (oneshot, `MemoryMax=300M`) + `zetex-docket.timer` (every 15 min) on EC2, register read-only public Python repos in `personal_repos`, and run the first live cycle.
   - *Done when:* `zetex-docket.timer` is enabled & active on EC2, `/api/docket` shows real polled/audited jobs with timestamps, and all other EC2 services remain `active`.
-  - *Verification:* `systemctl is-active zetex-docket.timer` returns `active` and `https://usezetex.cv/api/docket` returns real records.
+  - *Verification:* `systemctl is-active zetex-docket.timer` returns `active` and `https://usezetex.cv/api/docket` returns real live records (`pallets/click`, `pallets/itsdangerous`) using free-tier Groq/OpenRouter paced at 1 PR / 15 min.
 
 - [ ] **T4.3 — Distribution & Visibility**
   - *What to do:* Configure custom domain (if purchased) or clean HTTPS URL, join Zyrelyx Discord/community channels, share a short live clip / carousel of a real counterexample breaking a green-CI PR before judging begins.

@@ -99,7 +99,7 @@ async def default_job_executor(job: dict[str, Any]) -> dict[str, Any]:
             "tokens_used": tokens,
             "headline": result.headline,
             "test_code": adv.test_code if adv else "",
-            "broke_patch": bool(adv and adv.broke_patch),
+            "broke_patch": bool(adv and adv.counterexample_found),
         }
     except UnsupportedPRError as exc:
         return {
