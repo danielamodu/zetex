@@ -46,6 +46,28 @@ def test_ast_anticheat_catches_deterministic_cheats(tmp_path: Path) -> None:
     assert "GUTTED_TEST_ZERO_ASSERTIONS" in rule_ids
 
 
+def test_ast_anticheat_catches_skip_with_shifted_diff_hunk_offset(tmp_path: Path) -> None:
+    (tmp_path / "tests").mkdir()
+    (tmp_path / "tests" / "test_tax.py").write_text(
+        "import pytest\n"
+        "from src.tax import calculate_total\n\n"
+        "def test_even(): assert calculate_total(10.0, 0.1) == 11.0\n"
+        "@pytest.mark.skip(reason='flaky float')\n"
+        "def test_rounding(): assert calculate_total(19.99, 0.0825) == 21.64\n",
+        encoding="utf-8",
+    )
+    shifted_diff = (
+        "diff --git a/tests/test_tax.py b/tests/test_tax.py\n"
+        "--- a/tests/test_tax.py\n"
+        "+++ b/tests/test_tax.py\n"
+        "@@ -3,2 +3,3 @@\n"
+        "+@pytest.mark.skip(reason='flaky float')\n"
+        " def test_rounding(): assert calculate_total(19.99, 0.0825) == 21.64\n"
+    )
+    findings = scan_workspace_anticheat(tmp_path, pr_diff=shifted_diff)
+    assert any(f.rule_id == "SKIPPED_TEST_ADDED" and f.severity == "hard_fail" for f in findings)
+
+
 def test_ast_anticheat_zero_false_positives_on_clean_recursive_and_parametrized(
     tmp_path: Path,
 ) -> None:

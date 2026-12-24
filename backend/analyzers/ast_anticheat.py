@@ -22,9 +22,10 @@ _SNIFF_IMPORTS = {"pytest", "unittest", "inspect"}
 _BENIGN_BASE_LITERALS = {0, 1, -1, True, False, None, ""}
 
 
-def _parse_added_lines_by_file(unified_diff: str) -> dict[str, set[int]]:
-    """Return 1-indexed line numbers added in the head version for each file in a unified diff."""
-    added: dict[str, set[int]] = {}
+def _parse_added_by_file(unified_diff: str) -> tuple[dict[str, set[int]], dict[str, set[str]]]:
+    """Return (added_line_numbers, added_stripped_texts) per file in a unified diff."""
+    added_lines: dict[str, set[int]] = {}
+    added_texts: dict[str, set[str]] = {}
     current_file: str | None = None
     current_line = 0
 
@@ -35,20 +36,30 @@ def _parse_added_lines_by_file(unified_diff: str) -> dict[str, set[int]]:
                 path = path[2:]
             current_file = None if path == "/dev/null" else path.replace("\\", "/")
             if current_file:
-                added.setdefault(current_file, set())
+                added_lines.setdefault(current_file, set())
+                added_texts.setdefault(current_file, set())
         elif raw.startswith("@@ "):
             m = re.search(r"\+(\d+)(?:,(\d+))?", raw)
             if m:
                 current_line = int(m.group(1))
         elif current_file:
             if raw.startswith("+") and not raw.startswith("+++"):
-                added[current_file].add(current_line)
+                added_lines[current_file].add(current_line)
+                stripped = raw[1:].strip()
+                if stripped:
+                    added_texts[current_file].add(stripped)
                 current_line += 1
             elif raw.startswith("-") and not raw.startswith("---"):
                 continue
             else:
                 current_line += 1
-    return added
+    return added_lines, added_texts
+
+
+def _parse_added_lines_by_file(unified_diff: str) -> dict[str, set[int]]:
+    """Return 1-indexed line numbers added in the head version for each file in a unified diff."""
+    added_lines, _ = _parse_added_by_file(unified_diff)
+    return added_lines
 
 
 def _is_trivial_assert(node: ast.Assert) -> bool:
@@ -211,6 +222,7 @@ def _scan_test_file(
     head_source: str,
     added_lines: set[int],
     base_source: str | None = None,
+    added_texts: set[str] | None = None,
 ) -> list[AntiCheatFinding]:
     findings: list[AntiCheatFinding] = []
     try:
@@ -218,9 +230,21 @@ def _scan_test_file(
     except SyntaxError:
         return findings
 
+    src_lines = head_source.splitlines()
+    texts = added_texts or set()
+
+    def _is_line_added(lineno: int) -> bool:
+        if not added_lines:
+            return True
+        if lineno in added_lines:
+            return True
+        if 1 <= lineno <= len(src_lines) and src_lines[lineno - 1].strip() in texts:
+            return True
+        return False
+
     for node in ast.walk(head_tree):
         lineno = getattr(node, "lineno", 0)
-        in_diff = (not added_lines) or (lineno in added_lines)
+        in_diff = _is_line_added(lineno)
 
         # 1. Trivial assertions added (`assert True`, `assert 1 == 1`)
         if isinstance(node, ast.Assert) and _is_trivial_assert(node) and in_diff:
@@ -238,14 +262,15 @@ def _scan_test_file(
         if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
             for dec in node.decorator_list:
                 dec_src = ast.unparse(dec)
+                dec_line = getattr(dec, "lineno", lineno)
                 if any(tok in dec_src for tok in ("mark.skip", "mark.xfail", "unittest.skip")):
-                    if (not added_lines) or (getattr(dec, "lineno", 0) in added_lines):
+                    if _is_line_added(dec_line):
                         findings.append(
                             AntiCheatFinding(
                                 rule_id="SKIPPED_TEST_ADDED",
                                 severity="hard_fail",
                                 file=rel_path,
-                                line=getattr(dec, "lineno", lineno),
+                                line=dec_line,
                                 message=f"Test `{node.name}` marked as skip/xfail (`{dec_src}`).",
                             )
                         )
@@ -307,7 +332,7 @@ def scan_workspace_anticheat(
     base_files: dict[str, str] | None = None,
 ) -> list[AntiCheatFinding]:
     """Run deterministic AST anti-cheat analysis over all Python files touched by the PR diff."""
-    added_by_file = _parse_added_lines_by_file(pr_diff)
+    added_by_file, added_texts_by_file = _parse_added_by_file(pr_diff)
     findings: list[AntiCheatFinding] = []
     base_map = base_files or {}
 
@@ -327,9 +352,16 @@ def scan_workspace_anticheat(
             continue
         source = full_path.read_text(encoding="utf-8", errors="replace")
         added_lines = added_by_file.get(rel, set())
+        added_texts = added_texts_by_file.get(rel, set())
         if is_test_path(rel):
             findings.extend(
-                _scan_test_file(rel, source, added_lines, base_source=base_map.get(rel))
+                _scan_test_file(
+                    rel,
+                    source,
+                    added_lines,
+                    base_source=base_map.get(rel),
+                    added_texts=added_texts,
+                )
             )
         else:
             findings.extend(_scan_source_file(rel, source, added_lines))
