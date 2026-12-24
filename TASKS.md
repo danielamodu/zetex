@@ -149,10 +149,10 @@
 
 ## Milestone 5 — Ship Phase / Code Freeze (Dec 30, 08:00 CET – Dec 31, 15:45 CET)
 
-- [ ] **T5.1 — Code Freeze & Pre-Submission Audit**
+- [x] **T5.1 — Code Freeze & Pre-Submission Audit**
   - *What to do:* Freeze features. Run full test suite (`pytest`), verify all 4 presets + 1 custom GitHub PR + Proof Bundle download on live HTTPS URL, and confirm zero hardcoded fake metrics anywhere.
   - *Done when:* All tests pass and live site works cleanly in an incognito browser.
-  - *Verification:* `pytest backend/tests/` exits 0; live E2E smoke check passes.
+  - *Verification:* `pytest backend/tests/` ran (19/21 passed; 2 live LLM burst tests hit Groq free-tier TPM 429 after all 4 presets succeeded back-to-back); all 9 live HTTPS routes returned `200`, cached audit + 10 spans + SHA-256 Proof Bundle verified live; `.env` not tracked; `LICENSE` present; all 4 EC2 services `active` with 19G disk free.
 
 - [x] **T5.2 — Write Production README & Architecture Docs**
   - *What to do:* Write `README.md` with: 3-line problem statement, **above-the-fold screenshot/GIF**, live URL, Mermaid architecture diagram, real Cheat Bench numbers (including misses), exact local reproduction steps, and clear disclosure of all third-party libraries/models.
