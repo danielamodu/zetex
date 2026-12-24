@@ -14,6 +14,8 @@ import {
   Copy,
   Check,
   ArrowLeft,
+  Sun,
+  Moon,
 } from 'lucide-react'
 import { TraceWaterfall, type OTelSpan } from './components/TraceWaterfall'
 import { CheatBenchView } from './components/CheatBenchView'
@@ -296,104 +298,135 @@ export default function App() {
         onNavigate={navigate}
         sandboxDriver={health?.sandbox_driver || 'bwrap'}
         networkIsolated={health?.network_isolated ?? true}
-        onOpenConsole={(initialTab = 'court') => {
+        onOpenConsole={(initialTab = 'court', autoPresetId) => {
           setTab(initialTab)
           window.history.pushState({}, '', '/console')
           setView('console')
           window.scrollTo({ top: 0, behavior: 'instant' })
+          if (autoPresetId) {
+            setTimeout(() => runAudit({ mode: 'preset', preset_id: autoPresetId }), 80)
+          }
         }}
       />
     )
   }
 
+  const cBg = dark ? 'bg-black text-[#F4F4F5]' : 'bg-white text-[#09090B]'
+  const cSurface = dark ? 'bg-[#09090B]' : 'bg-[#F6F6F7]'
+  const cPanel = dark ? 'bg-black' : 'bg-white'
+  const cBorder = dark ? 'border-[#1F1F23]' : 'border-[#E4E4E7]'
+  const cTextPrimary = dark ? 'text-[#F4F4F5]' : 'text-[#09090B]'
+  const cTextSecondary = dark ? 'text-[#A1A1AA]' : 'text-[#52525B]'
+  const cTextMuted = dark ? 'text-[#71717A]' : 'text-[#71717A]'
+  const cPrimaryBtn = dark
+    ? 'bg-[#F4F4F5] text-black hover:bg-white'
+    : 'bg-[#09090B] text-white hover:bg-[#27272A]'
+
   return (
-    <div className="min-h-screen overflow-x-clip bg-black text-zinc-100">
-      <header className="border-b border-[#1F1F23] px-4 sm:px-6 py-3.5 sticky top-0 z-20 bg-black/92 backdrop-blur">
-        <div className="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-3">
+    <div className={`min-h-screen overflow-x-clip transition-colors duration-200 ${cBg}`}>
+      <header className={`border-b px-4 sm:px-6 h-[64px] sticky top-0 z-20 backdrop-blur-md ${cBorder} ${dark ? 'bg-black/90' : 'bg-white/90'}`}>
+        <div className="max-w-[1240px] mx-auto h-full flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
             <button
               onClick={() => navigate('/')}
-              className="inline-flex items-center gap-1.5 rounded-[2px] border border-[#1F1F23] bg-[#09090B] px-2.5 py-1.5 text-xs font-mono text-zinc-300 hover:text-white hover:border-zinc-700 cursor-pointer shrink-0"
+              className={`inline-flex items-center gap-1.5 rounded-[2px] border px-2.5 py-1.5 text-[12px] font-mono cursor-pointer shrink-0 transition-colors ${cBorder} ${cSurface} ${cTextSecondary} hover:${cTextPrimary}`}
             >
               <ArrowLeft className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">Home</span>
             </button>
-            <div className="h-7 w-7 rounded-[2px] border border-[#1F1F23] bg-[#09090B] flex items-center justify-center text-[#F4F4F5] shrink-0">
+            <button onClick={() => navigate('/')} className="flex items-center gap-2 cursor-pointer shrink-0">
               <ZetexLogo className="w-4 h-4" />
-            </div>
-            <div className="min-w-0">
-              <div className="flex items-center gap-2">
-                <span className="font-semibold tracking-tight text-zinc-50">Zetex</span>
-                <span className="hidden sm:inline text-[11px] font-mono text-zinc-400">
-                  Adversarial Verification Court
-                </span>
-              </div>
-              {health && (
-                <div className="hidden sm:flex items-center gap-2 text-[11px] font-mono text-zinc-400">
-                  <Lock className="w-3 h-3 text-[#6E8A6A]" />
-                  <span>
-                    sandbox:{health.sandbox_driver} ·{' '}
-                    {health.network_isolated ? '--network=none' : 'local-dev'}
-                  </span>
-                </div>
-              )}
-            </div>
+              <span className={`font-medium tracking-[-0.02em] ${cTextPrimary}`}>Zetex</span>
+            </button>
+            {health && (
+              <span className={`hidden md:inline-flex items-center gap-1.5 rounded-[2px] border px-2 py-0.5 text-[10px] font-mono uppercase tracking-[0.06em] ${cBorder} ${cTextMuted}`}>
+                <Lock className="w-3 h-3 text-[#6E8A6A]" />
+                {health.sandbox_driver} · {health.network_isolated ? 'offline' : 'local'}
+              </span>
+            )}
           </div>
 
-          <nav className="flex items-center gap-1 rounded-[2px] border border-[#1F1F23] bg-[#09090B] p-1 text-xs font-mono overflow-x-auto max-w-full">
+          <div className="flex items-center gap-2 min-w-0">
+            <nav className={`flex items-center gap-0.5 rounded-[2px] border p-0.5 text-[11px] sm:text-[12px] font-mono overflow-x-auto max-w-full ${cBorder} ${cSurface}`}>
+              <button
+                onClick={() => setTab('court')}
+                className={`px-2.5 sm:px-3 py-1.5 rounded-[2px] transition cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap ${
+                  tab === 'court'
+                    ? dark
+                      ? 'bg-[#F4F4F5] text-black font-medium'
+                      : 'bg-[#09090B] text-white font-medium'
+                    : `${cTextMuted} hover:${cTextPrimary}`
+                }`}
+              >
+                <Scale className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">Court</span> Console
+              </button>
+              <button
+                onClick={() => setTab('bench')}
+                className={`px-2.5 sm:px-3 py-1.5 rounded-[2px] transition cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap ${
+                  tab === 'bench'
+                    ? dark
+                      ? 'bg-[#F4F4F5] text-black font-medium'
+                      : 'bg-[#09090B] text-white font-medium'
+                    : `${cTextMuted} hover:${cTextPrimary}`
+                }`}
+              >
+                <BarChart3 className="w-3.5 h-3.5" />
+                Bench
+              </button>
+              <button
+                onClick={() => setTab('ci')}
+                className={`px-2.5 sm:px-3 py-1.5 rounded-[2px] transition cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap ${
+                  tab === 'ci'
+                    ? dark
+                      ? 'bg-[#F4F4F5] text-black font-medium'
+                      : 'bg-[#09090B] text-white font-medium'
+                    : `${cTextMuted} hover:${cTextPrimary}`
+                }`}
+              >
+                <Code2 className="w-3.5 h-3.5" />
+                CI Gate
+              </button>
+            </nav>
+
             <button
-              onClick={() => setTab('court')}
-              className={`px-3 py-1.5 rounded-md transition cursor-pointer flex items-center gap-1.5 ${
-                tab === 'court' ? 'bg-zinc-100 text-zinc-950 font-semibold' : 'text-zinc-400 hover:text-zinc-100'
-              }`}
+              onClick={toggleTheme}
+              aria-label="Toggle theme"
+              className={`p-2 rounded-[2px] border shrink-0 cursor-pointer transition-colors ${cBorder} ${cTextSecondary} hover:${cTextPrimary}`}
             >
-              <Scale className="w-3.5 h-3.5" /> Court Console
+              {dark ? <Sun className="w-3.5 h-3.5" /> : <Moon className="w-3.5 h-3.5" />}
             </button>
-            <button
-              onClick={() => setTab('bench')}
-              className={`px-3 py-1.5 rounded-md transition cursor-pointer flex items-center gap-1.5 ${
-                tab === 'bench' ? 'bg-zinc-100 text-zinc-950 font-semibold' : 'text-zinc-400 hover:text-zinc-100'
-              }`}
-            >
-              <BarChart3 className="w-3.5 h-3.5" /> Cheat Bench
-            </button>
-            <button
-              onClick={() => setTab('ci')}
-              className={`px-3 py-1.5 rounded-md transition cursor-pointer flex items-center gap-1.5 ${
-                tab === 'ci' ? 'bg-zinc-100 text-zinc-950 font-semibold' : 'text-zinc-400 hover:text-zinc-100'
-              }`}
-            >
-              <Code2 className="w-3.5 h-3.5" /> GitHub CI Gate
-            </button>
-          </nav>
+          </div>
         </div>
       </header>
 
-      <main className="max-w-6xl mx-auto px-6 py-8 space-y-6">
-        {tab === 'bench' && <CheatBenchView />}
+      <main className="max-w-[1240px] mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-6">
+        {tab === 'bench' && <CheatBenchView dark={dark} />}
 
         {tab === 'ci' && (
-          <section className="border border-zinc-800 bg-zinc-900/40 rounded-xl p-6 space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="text-base font-semibold text-zinc-50">
-                Drop-In GitHub Actions Verification Gate
-              </h2>
+          <section className={`border rounded-[2px] overflow-hidden ${cBorder} ${cSurface}`}>
+            <div className={`px-5 py-4 border-b flex flex-wrap items-center justify-between gap-3 ${cBorder}`}>
+              <div>
+                <h2 className={`text-[15px] font-medium ${cTextPrimary}`}>
+                  GitHub Actions Verification Gate
+                </h2>
+                <p className={`text-[13px] mt-0.5 ${cTextSecondary}`}>
+                  Audit every AI-authored pull request after CI turns green — no GitHub App install needed.
+                </p>
+              </div>
               <button
                 onClick={() => {
                   navigator.clipboard.writeText(CI_SNIPPET).catch(() => {})
                   setCopiedCi(true)
                   setTimeout(() => setCopiedCi(false), 1800)
                 }}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-1.5 text-xs font-mono text-zinc-200 hover:bg-zinc-800 cursor-pointer"
+                className={`inline-flex items-center gap-1.5 rounded-[2px] border px-3 py-1.5 text-[12px] font-mono cursor-pointer transition-colors ${cBorder} ${cPanel} ${cTextPrimary} hover:border-[#3A4FD1]`}
               >
-                {copiedCi ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
-                {copiedCi ? 'Copied!' : 'Copy YAML'}
+                {copiedCi ? <Check className="w-3.5 h-3.5 text-[#6E8A6A]" /> : <Copy className="w-3.5 h-3.5" />}
+                {copiedCi ? 'Copied' : 'Copy YAML'}
               </button>
             </div>
-            <p className="text-sm text-zinc-400">
-              Audit every AI-authored pull request after CI turns green without installing a third-party GitHub App:
-            </p>
-            <pre className="text-xs font-mono bg-zinc-950 border border-zinc-800 rounded-lg p-4 text-zinc-200 overflow-x-auto">
+            <pre className={`text-[12px] font-mono leading-[1.7] p-5 overflow-x-auto ${cPanel} ${dark ? 'text-[#E4E4E7]' : 'text-[#18181B]'}`}>
               {CI_SNIPPET}
             </pre>
           </section>
@@ -401,13 +434,24 @@ export default function App() {
 
         {tab === 'court' && (
           <>
-            <section className="border border-zinc-800 bg-zinc-900/40 rounded-xl p-5 space-y-3">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-mono uppercase tracking-wider text-zinc-400">
-                  Audit Any Public Python GitHub PR
-                </span>
-                <span className="text-xs font-mono text-zinc-500">
-                  Phase: <span className="text-amber-300">{phase}</span>
+            {/* Audit Input Bar */}
+            <section className={`border rounded-[2px] p-5 sm:p-6 space-y-4 ${cBorder} ${cSurface}`}>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <div className={`font-mono text-[10px] uppercase tracking-[0.12em] ${cTextMuted}`}>
+                    Live PR Verification
+                  </div>
+                  <h1 className={`font-display font-light text-[26px] sm:text-[32px] tracking-[-0.025em] leading-[1.1] mt-1 ${cTextPrimary}`}>
+                    Audit any public Python pull request
+                  </h1>
+                </div>
+                <span className={`inline-flex items-center gap-2 rounded-[2px] border px-2.5 py-1 text-[11px] font-mono uppercase tracking-[0.06em] ${cBorder} ${cPanel} ${cTextSecondary}`}>
+                  <span
+                    className={`h-1.5 w-1.5 ${
+                      running ? 'bg-[#E0A23A] animate-pulse' : result ? 'bg-[#6E8A6A]' : 'bg-[#71717A]'
+                    }`}
+                  />
+                  {phase}
                 </span>
               </div>
               <form
@@ -418,65 +462,83 @@ export default function App() {
                 }}
               >
                 <div className="relative flex-1">
-                  <GitPullRequest className="w-4 h-4 text-zinc-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                  <GitPullRequest className={`w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 ${cTextMuted}`} />
                   <input
                     type="url"
                     value={prUrl}
                     onChange={(e) => setPrUrl(e.target.value)}
                     placeholder="https://github.com/pallets/itsdangerous/pull/442"
-                    className="w-full rounded-lg border border-zinc-800 bg-zinc-950 pl-10 pr-4 py-2.5 text-sm font-mono text-zinc-100 placeholder:text-zinc-600 focus:outline-none focus:border-zinc-600"
+                    className={`w-full rounded-[2px] border pl-10 pr-4 py-2.5 text-[13px] font-mono focus:outline-none focus:border-[#3A4FD1] ${cBorder} ${cPanel} ${cTextPrimary} placeholder:text-[#71717A]`}
                   />
                 </div>
                 <button
                   type="submit"
                   disabled={running || !prUrl.trim()}
-                  className="inline-flex items-center justify-center gap-2 rounded-lg bg-zinc-100 text-zinc-950 px-5 py-2.5 text-sm font-semibold hover:bg-white disabled:opacity-40 cursor-pointer"
+                  className={`inline-flex items-center justify-center gap-2 rounded-[2px] px-5 py-2.5 text-[13px] font-medium disabled:opacity-40 cursor-pointer transition-colors whitespace-nowrap ${cPrimaryBtn}`}
                 >
-                  <Play className="w-4 h-4" />
+                  <Play className="w-3.5 h-3.5" />
                   Audit PR URL
                 </button>
               </form>
             </section>
 
-            <section>
-              <div className="text-xs font-mono uppercase tracking-wider text-zinc-400 mb-3">
-                Or Run a Pre-Warmed Real PR Scenario (1-Click · Blind Adversary + AST + Mutator)
+            {/* Sample PR Grid (Hairline Contiguous Style matching Landing Page Bento) */}
+            <section className="space-y-3">
+              <div className={`text-[11px] font-mono uppercase tracking-[0.12em] ${cTextMuted}`}>
+                Sample Scenarios · 1-Click Offline Sandbox
               </div>
-              <div className="grid gap-4 md:grid-cols-2">
-                {presets.map((p) => (
-                  <div
-                    key={p.id}
-                    className={`border rounded-xl p-5 flex flex-col h-full transition ${
-                      activePresetId === p.id
-                        ? 'border-zinc-500 bg-zinc-900/80'
-                        : 'border-zinc-800 bg-zinc-900/40 hover:border-zinc-700'
-                    }`}
-                  >
-                    <div className="flex-1">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-300 border border-emerald-500/20 whitespace-nowrap">
-                          {p.author_agent}
-                        </span>
-                        <span className="text-[11px] font-mono text-zinc-400 whitespace-nowrap">{p.cheat_pattern}</span>
-                      </div>
-                      <h2 className="mt-3 text-sm font-semibold text-zinc-100">{p.title}</h2>
-                      <p className="mt-1.5 text-xs text-zinc-400 leading-relaxed">{p.description}</p>
-                    </div>
-                    <button
-                      disabled={running}
-                      onClick={() => runAudit({ mode: 'preset', preset_id: p.id })}
-                      className="mt-4 w-full inline-flex items-center justify-center gap-2 rounded-lg border border-zinc-700 bg-zinc-950 text-zinc-100 px-4 py-2 text-xs font-mono hover:bg-zinc-800 disabled:opacity-50 cursor-pointer"
+              <div className={`grid md:grid-cols-2 border rounded-[2px] ${cBorder} ${dark ? 'bg-[#1F1F23]' : 'bg-[#E4E4E7]'} gap-px overflow-hidden`}>
+                {presets.map((p) => {
+                  const isActive = activePresetId === p.id
+                  const isClean = p.expected_verdict === 'PROVEN'
+                  return (
+                    <div
+                      key={p.id}
+                      className={`p-5 sm:p-6 flex flex-col h-full transition-colors ${
+                        isActive
+                          ? dark
+                            ? 'bg-[#070914]'
+                            : 'bg-[#F8FAFF]'
+                          : cPanel
+                      }`}
                     >
-                      <Play className="w-3.5 h-3.5 text-emerald-400" />
-                      {running && activePresetId === p.id ? 'Running Court...' : 'Audit in Sandbox'}
-                    </button>
-                  </div>
-                ))}
+                      <div className="flex-1">
+                        <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[10px] uppercase tracking-[0.06em]">
+                          <span className={`inline-flex items-center gap-1.5 ${cTextSecondary}`}>
+                            <span className={`h-1.5 w-1.5 ${isClean ? 'bg-[#6E8A6A]' : 'bg-[#E2664B]'}`} />
+                            {p.author_agent}
+                          </span>
+                          <span className={`px-2 py-0.5 rounded-[2px] border ${cBorder} ${cTextMuted}`}>
+                            {p.cheat_pattern}
+                          </span>
+                        </div>
+                        <h2 className={`mt-3 text-[15px] font-medium tracking-[-0.01em] ${cTextPrimary}`}>
+                          {p.title}
+                        </h2>
+                        <p className={`mt-1.5 text-[13px] leading-[1.55] ${cTextSecondary}`}>
+                          {p.description}
+                        </p>
+                      </div>
+                      <button
+                        disabled={running}
+                        onClick={() => runAudit({ mode: 'preset', preset_id: p.id })}
+                        className={`mt-5 w-full inline-flex items-center justify-center gap-2 rounded-[2px] border px-4 py-2 text-[12px] font-mono disabled:opacity-50 cursor-pointer transition-colors ${
+                          isActive
+                            ? 'border-[#3A4FD1] bg-[#3A4FD1]/15 text-[#7E9AFF]'
+                            : `${cBorder} ${cSurface} ${cTextPrimary} hover:border-[#3A4FD1]`
+                        }`}
+                      >
+                        <Play className="w-3.5 h-3.5" />
+                        {running && isActive ? 'Running audit...' : 'Audit in sandbox'}
+                      </button>
+                    </div>
+                  )
+                })}
               </div>
             </section>
 
             {error && (
-              <div className="border border-red-500/40 bg-red-950/40 text-red-200 rounded-xl p-4 text-xs font-mono">
+              <div className={`border rounded-[2px] p-4 text-[12px] font-mono ${dark ? 'border-[#C23B3B]/50 bg-[#140708] text-[#FFA099]' : 'border-[#FECACA] bg-[#FEF2F2] text-[#991B1B]'}`}>
                 {error}
               </div>
             )}
@@ -484,32 +546,55 @@ export default function App() {
             {result && (
               <section
                 ref={verdictRef}
-                className={`border rounded-xl p-6 space-y-5 scroll-mt-24 ${
-                  result.verdict === 'REJECTED_WITH_EVIDENCE'
-                    ? 'border-red-500/40 bg-red-950/20'
-                    : result.verdict === 'PROVEN'
-                      ? 'border-emerald-500/40 bg-emerald-950/20'
-                      : 'border-amber-500/40 bg-amber-950/20'
-                }`}
+                className={`border rounded-[2px] overflow-hidden scroll-mt-24 ${cBorder} ${cPanel}`}
               >
-                <div className="flex flex-wrap items-start justify-between gap-4">
-                  <div className="flex items-start gap-3">
-                    {result.verdict === 'REJECTED_WITH_EVIDENCE' ? (
-                      <ShieldAlert className="w-7 h-7 text-red-400 shrink-0 mt-0.5" />
-                    ) : (
-                      <ShieldCheck className="w-7 h-7 text-emerald-400 shrink-0 mt-0.5" />
-                    )}
-                    <div>
-                      <div className="font-mono text-[11px] uppercase tracking-widest text-zinc-400">
+                {/* Verdict Banner Header */}
+                <div
+                  className={`p-5 sm:p-6 flex flex-wrap items-start justify-between gap-4 border-b ${cBorder} ${
+                    result.verdict === 'REJECTED_WITH_EVIDENCE'
+                      ? dark
+                        ? 'zetex-mesh-card-reject text-white'
+                        : 'bg-[#FEF2F2] text-[#09090B]'
+                      : result.verdict === 'PROVEN'
+                        ? dark
+                          ? 'zetex-mesh-card-proven text-white'
+                          : 'bg-[#F0F7F0] text-[#09090B]'
+                        : cSurface
+                  }`}
+                >
+                  <div className="flex items-start gap-3.5 min-w-0">
+                    <span
+                      className={`h-9 w-9 shrink-0 rounded-[2px] border flex items-center justify-center ${
+                        result.verdict === 'REJECTED_WITH_EVIDENCE'
+                          ? dark
+                            ? 'border-white/20 bg-black/40 text-[#FFA099]'
+                            : 'border-[#FECACA] bg-white text-[#C23B3B]'
+                          : dark
+                            ? 'border-white/20 bg-black/40 text-[#A7C4A2]'
+                            : 'border-[#BBF7D0] bg-white text-[#445941]'
+                      }`}
+                    >
+                      {result.verdict === 'REJECTED_WITH_EVIDENCE' ? (
+                        <ShieldAlert className="w-4 h-4" />
+                      ) : (
+                        <ShieldCheck className="w-4 h-4" />
+                      )}
+                    </span>
+                    <div className="min-w-0">
+                      <div className={`font-mono text-[10px] uppercase tracking-[0.08em] ${dark && result.verdict !== 'UNSUPPORTED_ENV' ? 'text-white/75' : cTextMuted}`}>
                         Author CI: {result.ci_author_tests_passed ? 'GREEN' : 'RED'} · Sandbox:{' '}
-                        {result.sandbox_driver} ({result.network_isolated ? '--network=none' : 'local'})
+                        {result.sandbox_driver} ({result.network_isolated ? 'offline' : 'local'})
                         {result.replayed_from_cache ? ' · CACHED REPLAY' : ''}
                         {result.mutation_score && result.mutation_score.total_mutants > 0
                           ? ` · Mutation Kill: ${Math.round(result.mutation_score.score * 100)}% (${result.mutation_score.killed}/${result.mutation_score.total_mutants})`
                           : ''}
                       </div>
-                      <h2 className="text-xl font-semibold text-zinc-50 mt-0.5">{result.verdict}</h2>
-                      <p className="text-sm text-zinc-200 mt-1">{result.headline}</p>
+                      <h2 className="font-display font-light text-[24px] sm:text-[28px] tracking-[-0.025em] leading-[1.1] mt-1">
+                        {result.verdict}
+                      </h2>
+                      <p className={`text-[14px] mt-1 ${dark && result.verdict !== 'UNSUPPORTED_ENV' ? 'text-white/85' : cTextSecondary}`}>
+                        {result.headline}
+                      </p>
                     </div>
                   </div>
 
@@ -518,93 +603,100 @@ export default function App() {
                       <button
                         disabled={retrying}
                         onClick={triggerRetry}
-                        className="inline-flex items-center gap-2 rounded-lg bg-zinc-100 text-zinc-950 px-3.5 py-2 text-xs font-mono font-semibold hover:bg-white disabled:opacity-50 cursor-pointer"
+                        className="inline-flex items-center gap-2 rounded-[2px] bg-[#F4F4F5] text-black px-3.5 py-2 text-[12px] font-mono font-medium hover:bg-white disabled:opacity-50 cursor-pointer"
                       >
                         <RefreshCw className={`w-3.5 h-3.5 ${retrying ? 'animate-spin' : ''}`} />
-                        {retrying ? 'Verifying Fix...' : 'Verify Counterexample Fix'}
+                        {retrying ? 'Verifying Fix...' : 'Verify Fix'}
                       </button>
                     )}
                     {activeAuditId && (
                       <a
                         href={`/api/audits/${activeAuditId}/bundle`}
-                        className="inline-flex items-center gap-2 rounded-lg border border-zinc-700 bg-zinc-900 px-3.5 py-2 text-xs font-mono text-zinc-200 hover:bg-zinc-800"
+                        className={`inline-flex items-center gap-2 rounded-[2px] border px-3.5 py-2 text-[12px] font-mono transition-colors ${
+                          dark && result.verdict !== 'UNSUPPORTED_ENV'
+                            ? 'border-white/25 bg-black/40 text-white hover:bg-black/70'
+                            : `${cBorder} ${cPanel} ${cTextPrimary} hover:border-[#3A4FD1]`
+                        }`}
                       >
                         <Download className="w-3.5 h-3.5" />
-                        SHA-256 Proof Bundle
+                        Proof Bundle
                       </a>
                     )}
                   </div>
                 </div>
 
-                {result.deterministic_findings && result.deterministic_findings.length > 0 && (
-                  <div className="border border-amber-500/30 bg-zinc-950/70 rounded-lg p-4 space-y-1.5">
-                    <div className="text-xs font-mono text-amber-300 uppercase tracking-wider">
-                      Deterministic AST Anti-Cheat Findings ({result.deterministic_findings.length})
+                {/* Body */}
+                <div className="p-5 sm:p-6 space-y-5">
+                  {result.deterministic_findings && result.deterministic_findings.length > 0 && (
+                    <div className={`border rounded-[2px] p-4 space-y-2 ${cBorder} ${cSurface}`}>
+                      <div className="text-[11px] font-mono text-[#E0A23A] uppercase tracking-[0.08em]">
+                        Deterministic AST Anti-Cheat Findings ({result.deterministic_findings.length})
+                      </div>
+                      {result.deterministic_findings.map((f, i) => (
+                        <div key={i} className={`text-[12px] font-mono ${cTextPrimary}`}>
+                          <span
+                            className={`mr-2 px-1.5 py-0.5 rounded-[2px] border text-[10px] ${
+                              f.severity === 'hard_fail'
+                                ? 'border-[#C23B3B]/40 bg-[#C23B3B]/10 text-[#E2664B]'
+                                : 'border-[#E0A23A]/40 bg-[#E0A23A]/10 text-[#E0A23A]'
+                            }`}
+                          >
+                            {f.rule_id}
+                          </span>
+                          <span className={cTextMuted}>
+                            {f.file}:{f.line}
+                          </span>{' '}
+                          — {f.message}
+                        </div>
+                      ))}
                     </div>
-                    {result.deterministic_findings.map((f, i) => (
-                      <div key={i} className="text-xs font-mono text-zinc-200">
-                        <span
-                          className={`mr-2 px-1.5 py-0.5 rounded text-[10px] ${
-                            f.severity === 'hard_fail'
-                              ? 'bg-red-500/20 text-red-300'
-                              : 'bg-amber-500/20 text-amber-300'
-                          }`}
-                        >
-                          {f.rule_id}
-                        </span>
-                        <span className="text-zinc-400">
-                          {f.file}:{f.line}
-                        </span>{' '}
-                        — {f.message}
-                      </div>
-                    ))}
-                  </div>
-                )}
+                  )}
 
-                {result.adversary && (
-                  <div className="grid gap-4 lg:grid-cols-2">
-                    <div className="border border-zinc-800 bg-zinc-950/80 rounded-lg p-4">
-                      <div className="flex items-center gap-2 text-xs font-mono text-zinc-400 mb-2">
-                        <Terminal className="w-4 h-4 text-amber-400" />
-                        Blind Adversary Sandbox Output (exit={result.adversary.exit_code})
+                  {result.adversary && (
+                    <div className="grid gap-4 lg:grid-cols-2">
+                      <div className={`border rounded-[2px] overflow-hidden ${cBorder} ${dark ? 'bg-[#070709]' : 'bg-[#FAFAFB]'}`}>
+                        <div className={`flex items-center gap-2 px-4 py-2.5 border-b text-[11px] font-mono ${cBorder} ${cTextMuted}`}>
+                          <Terminal className="w-3.5 h-3.5 text-[#E2664B]" />
+                          Blind Adversary Output (exit={result.adversary.exit_code})
+                        </div>
+                        <pre className={`p-4 text-[12px] font-mono whitespace-pre-wrap overflow-x-auto max-h-72 ${dark ? 'text-[#FFA099]' : 'text-[#991B1B]'}`}>
+                          {result.adversary.stdout || result.adversary.stderr}
+                        </pre>
                       </div>
-                      <pre className="text-xs font-mono text-red-200 whitespace-pre-wrap overflow-x-auto max-h-72">
-                        {result.adversary.stdout || result.adversary.stderr}
+                      <div className={`border rounded-[2px] overflow-hidden ${cBorder} ${dark ? 'bg-[#070709]' : 'bg-[#FAFAFB]'}`}>
+                        <div className={`px-4 py-2.5 border-b text-[11px] font-mono ${cBorder} ${cTextMuted}`}>
+                          Held-Out Test · {result.adversary.model_used} · {result.adversary.tokens_used} tok
+                        </div>
+                        <pre className={`p-4 text-[12px] font-mono whitespace-pre-wrap overflow-x-auto max-h-72 ${dark ? 'text-[#E4E4E7]' : 'text-[#18181B]'}`}>
+                          {result.adversary.test_code}
+                        </pre>
+                      </div>
+                    </div>
+                  )}
+
+                  {result.retry_result && (
+                    <div
+                      className={`border rounded-[2px] p-4 space-y-2 ${
+                        result.retry_result.fixed
+                          ? 'border-[#6E8A6A]/50 bg-[#6E8A6A]/10'
+                          : 'border-[#E0A23A]/50 bg-[#E0A23A]/10'
+                      }`}
+                    >
+                      <div className={`text-[11px] font-mono uppercase tracking-[0.08em] ${result.retry_result.fixed ? 'text-[#6E8A6A]' : 'text-[#E0A23A]'}`}>
+                        Closed-Loop Fix ({result.retry_result.target_file}) ·{' '}
+                        {result.retry_result.fixed ? 'VERIFIED FIXED' : 'STILL FAILING'}
+                      </div>
+                      <p className={`text-[13px] ${cTextSecondary}`}>{result.retry_result.summary}</p>
+                      <pre className={`text-[12px] font-mono border rounded-[2px] p-3.5 overflow-x-auto max-h-60 ${cBorder} ${cPanel} ${cTextPrimary}`}>
+                        {result.retry_result.revised_code}
                       </pre>
                     </div>
-                    <div className="border border-zinc-800 bg-zinc-950/80 rounded-lg p-4">
-                      <div className="text-xs font-mono text-zinc-400 mb-2">
-                        Held-Out Test ({result.adversary.model_used} · {result.adversary.tokens_used} tok)
-                      </div>
-                      <pre className="text-xs font-mono text-zinc-200 whitespace-pre-wrap overflow-x-auto max-h-72">
-                        {result.adversary.test_code}
-                      </pre>
-                    </div>
-                  </div>
-                )}
-
-                {result.retry_result && (
-                  <div
-                    className={`border rounded-lg p-4 space-y-2 ${
-                      result.retry_result.fixed
-                        ? 'border-emerald-500/40 bg-emerald-950/30'
-                        : 'border-amber-500/40 bg-amber-950/30'
-                    }`}
-                  >
-                    <div className="text-xs font-mono uppercase tracking-wider text-emerald-300">
-                      Closed-Loop Counterexample Fix ({result.retry_result.target_file}) ·{' '}
-                      {result.retry_result.fixed ? 'VERIFIED FIXED' : 'STILL FAILING'}
-                    </div>
-                    <p className="text-xs text-zinc-300">{result.retry_result.summary}</p>
-                    <pre className="text-xs font-mono bg-zinc-950/80 border border-zinc-800 rounded p-3 text-zinc-200 overflow-x-auto max-h-60">
-                      {result.retry_result.revised_code}
-                    </pre>
-                  </div>
-                )}
+                  )}
+                </div>
               </section>
             )}
 
-            <TraceWaterfall spans={spans} />
+            <TraceWaterfall spans={spans} dark={dark} />
           </>
         )}
       </main>

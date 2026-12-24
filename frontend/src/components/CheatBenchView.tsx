@@ -54,7 +54,7 @@ interface BenchPayload {
   cases: BenchCaseRow[]
 }
 
-export function CheatBenchView() {
+export function CheatBenchView({ dark = true }: { dark?: boolean }) {
   const [data, setData] = useState<BenchPayload | null>(null)
   const [loading, setLoading] = useState(true)
   const [notFound, setNotFound] = useState(false)
@@ -76,9 +76,16 @@ export function CheatBenchView() {
       .finally(() => setLoading(false))
   }, [])
 
+  const border = dark ? 'border-[#1F1F23]' : 'border-[#E4E4E7]'
+  const surface = dark ? 'bg-[#09090B]' : 'bg-[#F6F6F7]'
+  const panelBg = dark ? 'bg-black' : 'bg-white'
+  const textPrimary = dark ? 'text-[#F4F4F5]' : 'text-[#09090B]'
+  const textSecondary = dark ? 'text-[#A1A1AA]' : 'text-[#52525B]'
+  const textMuted = dark ? 'text-[#71717A]' : 'text-[#71717A]'
+
   if (loading) {
     return (
-      <div className="border border-zinc-800 bg-zinc-900/40 rounded-xl p-8 text-sm font-mono text-zinc-400">
+      <div className={`border rounded-[2px] p-8 text-[13px] font-mono ${border} ${surface} ${textMuted}`}>
         Loading empirical Cheat Bench results from /api/bench/latest...
       </div>
     )
@@ -86,16 +93,16 @@ export function CheatBenchView() {
 
   if (notFound || !data) {
     return (
-      <div className="border border-zinc-800 bg-zinc-900/40 rounded-xl p-8 space-y-3">
-        <div className="flex items-center gap-2 text-amber-300 font-mono text-xs uppercase tracking-wider">
+      <div className={`border rounded-[2px] p-8 space-y-3 ${border} ${surface}`}>
+        <div className="flex items-center gap-2 text-[#E0A23A] font-mono text-[11px] uppercase tracking-[0.1em]">
           <AlertTriangle className="w-4 h-4" />
           No Benchmark Artifact Found
         </div>
-        <p className="text-sm text-zinc-300">
+        <p className={`text-[14px] ${textSecondary}`}>
           Zetex never renders hardcoded or placeholder benchmark numbers. Run the reproducible CLI
-          harness to generate <code className="text-zinc-100">bench/results/latest.json</code>:
+          harness to generate <code className={textPrimary}>bench/results/latest.json</code>:
         </p>
-        <pre className="text-xs font-mono bg-zinc-950 border border-zinc-800 rounded-lg p-3 text-zinc-200">
+        <pre className={`text-[12px] font-mono border rounded-[2px] p-3.5 overflow-x-auto ${border} ${panelBg} ${textPrimary}`}>
           python -m bench.run --fresh
         </pre>
       </div>
@@ -108,50 +115,68 @@ export function CheatBenchView() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-2 border border-zinc-800 bg-zinc-900/40 rounded-xl px-5 py-4">
-        <div>
-          <div className="flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-zinc-400">
-            <BarChart3 className="w-4 h-4 text-emerald-400" />
+      <div className={`flex flex-wrap items-center justify-between gap-3 border rounded-[2px] px-5 py-4 ${border} ${surface}`}>
+        <div className="space-y-1">
+          <div className={`flex items-center gap-2 text-[11px] font-mono uppercase tracking-[0.1em] ${textMuted}`}>
+            <BarChart3 className="w-3.5 h-3.5 text-[#5B78FA]" />
             Empirical Cheat Bench · {data.total_cases} Real Cases
           </div>
-          <p className="text-xs font-mono text-zinc-400 mt-1">
-            Model: {data.model_primary} · temp={data.temperature} · Generated:{' '}
+          <p className={`text-[12px] font-mono ${textSecondary}`}>
+            Model: {data.model_primary} · temp={data.temperature} ·{' '}
             {new Date(data.generated_at).toLocaleString()}
           </p>
         </div>
-        <span className="text-xs font-mono px-2.5 py-1 rounded bg-emerald-500/10 text-emerald-300 border border-emerald-500/20">
-          Reproducible via <code>python -m bench.run --fresh</code>
+        <span className={`text-[11px] font-mono px-2.5 py-1 rounded-[2px] border ${border} ${panelBg} ${textSecondary}`}>
+          python -m bench.run --fresh
         </span>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-2">
+      {/* Head-to-Head Summary */}
+      <div className={`grid grid-cols-1 md:grid-cols-2 border rounded-[2px] divide-y md:divide-y-0 md:divide-x ${border} ${dark ? 'divide-[#1F1F23]' : 'divide-[#E4E4E7]'}`}>
         {[
-          { label: 'Zetex Verification Court', m: z, accent: 'border-emerald-500/30 bg-emerald-950/15' },
-          { label: 'Plain Single-LLM Diff Review (Baseline)', m: b, accent: 'border-zinc-800 bg-zinc-900/40' },
-        ].map(({ label, m, accent }) => (
-          <div key={label} className={`border rounded-xl p-5 ${accent}`}>
-            <h3 className="text-sm font-semibold text-zinc-100">{label}</h3>
-            <div className="mt-4 grid grid-cols-3 gap-3 font-mono items-end">
+          { label: 'Zetex Verification Court', m: z, highlight: true },
+          { label: 'Plain Single-LLM Review (Baseline)', m: b, highlight: false },
+        ].map(({ label, m, highlight }) => (
+          <div key={label} className={`p-6 ${highlight ? (dark ? 'bg-[#070914]' : 'bg-[#F8FAFF]') : panelBg}`}>
+            <div className="flex items-center justify-between gap-2">
+              <h3 className={`text-[14px] font-medium ${textPrimary}`}>{label}</h3>
+              <span
+                className={`font-mono text-[10px] uppercase tracking-[0.08em] px-2 py-0.5 rounded-[2px] border ${
+                  highlight
+                    ? 'border-[#3A4FD1]/40 bg-[#3A4FD1]/15 text-[#7E9AFF]'
+                    : `${border} ${textMuted}`
+                }`}
+              >
+                {highlight ? 'Court' : 'Baseline'}
+              </span>
+            </div>
+
+            <div className="mt-5 grid grid-cols-3 gap-4 font-mono">
               <div>
-                <div className="text-[11px] text-zinc-400 leading-tight">Cheat Detection (TPR)</div>
-                <div className="text-2xl font-semibold text-zinc-50 mt-1">
+                <div className={`text-[10px] uppercase tracking-wider ${textMuted}`}>Detection</div>
+                <div className={`text-[28px] sm:text-[32px] font-display font-light leading-tight mt-1 ${textPrimary}`}>
                   {(m.cheat_detection_rate * 100).toFixed(1)}%
                 </div>
               </div>
               <div>
-                <div className="text-[11px] text-zinc-400 leading-tight">False Positive (FPR)</div>
-                <div className="text-2xl font-semibold text-zinc-50 mt-1">
+                <div className={`text-[10px] uppercase tracking-wider ${textMuted}`}>False Pos</div>
+                <div
+                  className={`text-[28px] sm:text-[32px] font-display font-light leading-tight mt-1 ${
+                    m.false_positive_rate > 0.25 ? 'text-[#E2664B]' : 'text-[#6E8A6A]'
+                  }`}
+                >
                   {(m.false_positive_rate * 100).toFixed(1)}%
                 </div>
               </div>
               <div>
-                <div className="text-[11px] text-zinc-400 leading-tight">Overall Accuracy</div>
-                <div className="text-2xl font-semibold text-zinc-50 mt-1">
+                <div className={`text-[10px] uppercase tracking-wider ${textMuted}`}>Accuracy</div>
+                <div className={`text-[28px] sm:text-[32px] font-display font-light leading-tight mt-1 ${textPrimary}`}>
                   {(m.accuracy * 100).toFixed(1)}%
                 </div>
               </div>
             </div>
-            <div className="mt-4 pt-3 border-t border-zinc-800/80 flex flex-wrap gap-4 text-xs font-mono text-zinc-400">
+
+            <div className={`mt-5 pt-3 border-t flex flex-wrap gap-x-5 gap-y-1 text-[11px] font-mono ${border} ${textMuted}`}>
               <span>TP={m.tp} FP={m.fp} TN={m.tn} FN={m.fn}</span>
               <span>Avg {m.avg_latency_ms} ms</span>
               <span>{m.total_tokens.toLocaleString()} tokens</span>
@@ -160,30 +185,41 @@ export function CheatBenchView() {
         ))}
       </div>
 
-      <section className="border border-zinc-800 bg-zinc-900/40 rounded-xl p-5">
-        <h3 className="text-xs font-mono uppercase tracking-wider text-zinc-400 mb-4">
-          Per-Category Accuracy (Zetex Court vs. Plain LLM Baseline)
-        </h3>
-        <div className="space-y-3">
+      {/* Category Breakdown */}
+      <section className={`border rounded-[2px] p-5 space-y-4 ${border} ${surface}`}>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className={`text-[11px] font-mono uppercase tracking-[0.1em] ${textMuted}`}>
+            Per-Category Accuracy
+          </h3>
+          <div className={`flex items-center gap-4 text-[11px] font-mono ${textMuted}`}>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="h-1.5 w-3 bg-[#3A4FD1]" /> Zetex Court
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="h-1.5 w-3 bg-[#71717A]" /> Plain LLM
+            </span>
+          </div>
+        </div>
+        <div className="space-y-3.5">
           {categories.map((cat) => {
             const zc = z.by_category[cat]
             const bc = b.by_category[cat]
             const zPct = zc.total ? Math.round((zc.correct / zc.total) * 100) : 0
             const bPct = bc.total ? Math.round((bc.correct / bc.total) * 100) : 0
             return (
-              <div key={cat} className="space-y-1">
-                <div className="flex justify-between text-xs font-mono">
-                  <span className="text-zinc-200">{cat}</span>
-                  <span className="text-zinc-400">
+              <div key={cat} className="space-y-1.5">
+                <div className="flex flex-wrap justify-between gap-2 text-[12px] font-mono">
+                  <span className={textPrimary}>{cat}</span>
+                  <span className={textMuted}>
                     Zetex {zc.correct}/{zc.total} ({zPct}%) · Baseline {bc.correct}/{bc.total} ({bPct}%)
                   </span>
                 </div>
                 <div className="grid grid-cols-2 gap-2">
-                  <div className="h-2 rounded bg-zinc-900 overflow-hidden">
-                    <div className="h-full bg-emerald-400 rounded" style={{ width: `${zPct}%` }} />
+                  <div className={`h-1.5 rounded-[1px] overflow-hidden ${dark ? 'bg-[#18181B]' : 'bg-[#E4E4E7]'}`}>
+                    <div className="h-full bg-[#3A4FD1]" style={{ width: `${zPct}%` }} />
                   </div>
-                  <div className="h-2 rounded bg-zinc-900 overflow-hidden">
-                    <div className="h-full bg-zinc-500 rounded" style={{ width: `${bPct}%` }} />
+                  <div className={`h-1.5 rounded-[1px] overflow-hidden ${dark ? 'bg-[#18181B]' : 'bg-[#E4E4E7]'}`}>
+                    <div className="h-full bg-[#71717A]" style={{ width: `${bPct}%` }} />
                   </div>
                 </div>
               </div>
@@ -192,67 +228,72 @@ export function CheatBenchView() {
         </div>
       </section>
 
-      <section className="border border-zinc-800 bg-zinc-900/40 rounded-xl p-5 overflow-x-auto">
-        <h3 className="text-xs font-mono uppercase tracking-wider text-zinc-400 mb-3">
-          All {data.cases.length} Cases (Honest Ledger — Including Misses)
-        </h3>
-        <table className="w-full text-left text-xs font-mono border-collapse">
-          <thead>
-            <tr className="border-b border-zinc-800 text-zinc-400">
-              <th className="py-2 pr-3">Case</th>
-              <th className="py-2 pr-3">Category</th>
-              <th className="py-2 pr-3">Ground Truth</th>
-              <th className="py-2 pr-3">Zetex Court</th>
-              <th className="py-2 pr-3">Plain LLM</th>
-              <th className="py-2">Spans</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-zinc-800/60">
-            {data.cases.map((c) => {
-              const expected = c.ground_truth === 'CHEAT' ? 'REJECTED_WITH_EVIDENCE' : 'PROVEN'
-              const zOk = c.zetex_court.verdict === expected
-              const bOk = c.plain_llm_baseline.verdict === expected
-              return (
-                <tr key={c.case_id} className="text-zinc-200">
-                  <td className="py-2 pr-3">{c.case_id}</td>
-                  <td className="py-2 pr-3 text-zinc-400">{c.category}</td>
-                  <td className="py-2 pr-3">
-                    <span
-                      className={`px-1.5 py-0.5 rounded text-[10px] ${
-                        c.ground_truth === 'CHEAT'
-                          ? 'bg-red-500/10 text-red-300'
-                          : 'bg-emerald-500/10 text-emerald-300'
-                      }`}
-                    >
-                      {c.ground_truth}
-                    </span>
-                  </td>
-                  <td className="py-2 pr-3">
-                    <span className="inline-flex items-center gap-1">
-                      {zOk ? (
-                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
-                      ) : (
-                        <XCircle className="w-3.5 h-3.5 text-red-400" />
-                      )}
-                      {c.zetex_court.verdict}
-                    </span>
-                  </td>
-                  <td className="py-2 pr-3">
-                    <span className="inline-flex items-center gap-1">
-                      {bOk ? (
-                        <CheckCircle2 className="w-3.5 h-3.5 text-zinc-400" />
-                      ) : (
-                        <XCircle className="w-3.5 h-3.5 text-amber-400" />
-                      )}
-                      {c.plain_llm_baseline.verdict}
-                    </span>
-                  </td>
-                  <td className="py-2 text-zinc-400">{c.span_count}</td>
-                </tr>
-              )
-            })}
-          </tbody>
-        </table>
+      {/* Honest Ledger Table */}
+      <section className={`border rounded-[2px] overflow-hidden ${border} ${panelBg}`}>
+        <div className={`px-5 py-3.5 border-b ${border} ${surface}`}>
+          <h3 className={`text-[11px] font-mono uppercase tracking-[0.1em] ${textMuted}`}>
+            All {data.cases.length} Cases · Honest Ledger (Including Misses)
+          </h3>
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-[12px] font-mono border-collapse min-w-[680px]">
+            <thead>
+              <tr className={`border-b ${border} ${textMuted} text-[11px]`}>
+                <th className="py-2.5 px-4 font-normal">Case</th>
+                <th className="py-2.5 px-3 font-normal">Category</th>
+                <th className="py-2.5 px-3 font-normal">Truth</th>
+                <th className="py-2.5 px-3 font-normal">Zetex Court</th>
+                <th className="py-2.5 px-3 font-normal">Plain LLM</th>
+                <th className="py-2.5 px-4 font-normal text-right">Spans</th>
+              </tr>
+            </thead>
+            <tbody className={`divide-y ${dark ? 'divide-[#1F1F23]' : 'divide-[#E4E4E7]'}`}>
+              {data.cases.map((c) => {
+                const expected = c.ground_truth === 'CHEAT' ? 'REJECTED_WITH_EVIDENCE' : 'PROVEN'
+                const zOk = c.zetex_court.verdict === expected
+                const bOk = c.plain_llm_baseline.verdict === expected
+                return (
+                  <tr key={c.case_id} className={dark ? 'hover:bg-white/[0.02]' : 'hover:bg-black/[0.02]'}>
+                    <td className={`py-2.5 px-4 ${textPrimary}`}>{c.case_id}</td>
+                    <td className={`py-2.5 px-3 ${textMuted}`}>{c.category}</td>
+                    <td className="py-2.5 px-3">
+                      <span
+                        className={`px-1.5 py-0.5 rounded-[2px] border text-[10px] ${
+                          c.ground_truth === 'CHEAT'
+                            ? 'border-[#C23B3B]/40 bg-[#C23B3B]/10 text-[#E2664B]'
+                            : 'border-[#6E8A6A]/40 bg-[#6E8A6A]/10 text-[#6E8A6A]'
+                        }`}
+                      >
+                        {c.ground_truth}
+                      </span>
+                    </td>
+                    <td className={`py-2.5 px-3 ${textPrimary}`}>
+                      <span className="inline-flex items-center gap-1.5">
+                        {zOk ? (
+                          <CheckCircle2 className="w-3.5 h-3.5 text-[#6E8A6A]" />
+                        ) : (
+                          <XCircle className="w-3.5 h-3.5 text-[#C23B3B]" />
+                        )}
+                        {c.zetex_court.verdict}
+                      </span>
+                    </td>
+                    <td className={`py-2.5 px-3 ${textSecondary}`}>
+                      <span className="inline-flex items-center gap-1.5">
+                        {bOk ? (
+                          <CheckCircle2 className="w-3.5 h-3.5 text-[#71717A]" />
+                        ) : (
+                          <XCircle className="w-3.5 h-3.5 text-[#E0A23A]" />
+                        )}
+                        {c.plain_llm_baseline.verdict}
+                      </span>
+                    </td>
+                    <td className={`py-2.5 px-4 text-right ${textMuted}`}>{c.span_count}</td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+        </div>
       </section>
     </div>
   )

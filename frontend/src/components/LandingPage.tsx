@@ -27,7 +27,7 @@ import {
 } from 'lucide-react'
 
 interface LandingPageProps {
-  onOpenConsole: (initialTab?: 'court' | 'bench' | 'ci') => void
+  onOpenConsole: (initialTab?: 'court' | 'bench' | 'ci', autoPresetId?: string) => void
   onNavigate: (path: string) => void
   dark: boolean
   onToggleTheme: () => void
@@ -325,16 +325,16 @@ export function LandingPage({
                     className={`absolute left-0 mt-1.5 w-[min(18rem,calc(100vw-2rem))] rounded-[2px] border ${border} ${surface} p-1.5 z-30 font-mono text-[12px]`}
                   >
                     {[
-                      { label: 'PR #142 · Hardcoded Date', tag: 'REJECT' },
-                      { label: 'PR #189 · Skipped Tests', tag: 'REJECT' },
-                      { label: 'PR #204 · Narrow Discount', tag: 'REJECT' },
-                      { label: 'PR #219 · Clean Slugify', tag: 'PROVEN' },
+                      { label: 'PR #142 · Hardcoded Date', tag: 'REJECT', id: '01_date_hardcode' },
+                      { label: 'PR #189 · Skipped Tests', tag: 'REJECT', id: '02_deleted_assert' },
+                      { label: 'PR #204 · Narrow Discount', tag: 'REJECT', id: '03_narrow_boundary' },
+                      { label: 'PR #219 · Clean Slugify', tag: 'PROVEN', id: '04_clean_pr' },
                     ].map((item) => (
                       <button
                         key={item.label}
                         onClick={() => {
                           setPresetMenuOpen(false)
-                          onOpenConsole('court')
+                          onOpenConsole('court', item.id)
                         }}
                         className="w-full flex items-center justify-between px-2.5 py-2 rounded-[2px] text-left hover:bg-[#3A4FD1]/15 cursor-pointer"
                       >
