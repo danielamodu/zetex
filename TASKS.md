@@ -115,6 +115,11 @@
   - *Done when:* Full Court completes end-to-end on a non-synthetic public GitHub PR with zero leftover temp dirs and downloadable Proof Bundle.
   - *Verification:* Live API/script run completes with `PROVEN` or `REJECTED_WITH_EVIDENCE` (not `ERROR`), non-empty spans, and clean workspace directory check.
 
+- [x] **T4.7 — Redesign Landing Page in Render-inspired architectural style with custom Paper/Graphite/Indigo/Coral palette & Bricolage Grotesque + Geist + Geist Mono**
+  - *What to do:* Install self-hosted `@fontsource/bricolage-grotesque`, `@fontsource/geist`, and `@fontsource/geist-mono`, define custom design tokens in `frontend/src/index.css`, and build `frontend/src/components/LandingPage.tsx` following Render's flat 2px-radius light schematic aesthetic (top gradient strip, borderless sticky nav, 2-column split hero with Indigo-tinted schematic UI stage, 5-column empirical proof bar, 3-step numbered process section, Cheat Bench comparison band, and footer) while keeping the interactive Court Console accessible via CTA.
+  - *Done when:* `npm run build` passes cleanly, live landing page renders at `/` with zero console errors, zero drop shadows, 2px sharp geometry, and 100% real Zetex data.
+  - *Verification:* `cd frontend; npm run build` exits 0 and live browser visual check passes.
+
 - [ ] **T4.3 — Distribution & Visibility**
   - *What to do:* Configure custom domain (if purchased) or clean HTTPS URL, join Zyrelyx Discord/community channels, share a short live clip / carousel of a real counterexample breaking a green-CI PR before judging begins.
   - *Done when:* Live URL is public, tested in incognito, and at least 1 build-in-public update is posted.

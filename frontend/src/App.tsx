@@ -13,9 +13,11 @@ import {
   Code2,
   Copy,
   Check,
+  ArrowLeft,
 } from 'lucide-react'
 import { TraceWaterfall, type OTelSpan } from './components/TraceWaterfall'
 import { CheatBenchView } from './components/CheatBenchView'
+import { LandingPage } from './components/LandingPage'
 
 interface Preset {
   id: string
@@ -104,6 +106,7 @@ jobs:
             -d '{"mode":"github_pr","pr_url":"\${{ github.event.pull_request.html_url }}"}'`
 
 export default function App() {
+  const [view, setView] = useState<'landing' | 'console'>('landing')
   const [tab, setTab] = useState<'court' | 'bench' | 'ci'>('court')
   const [health, setHealth] = useState<HealthInfo | null>(null)
   const [presets, setPresets] = useState<Preset[]>([])
@@ -202,11 +205,32 @@ export default function App() {
     }
   }
 
+  if (view === 'landing') {
+    return (
+      <LandingPage
+        sandboxDriver={health?.sandbox_driver || 'bwrap'}
+        networkIsolated={health?.network_isolated ?? true}
+        onOpenConsole={(initialTab = 'court') => {
+          setTab(initialTab)
+          setView('console')
+          window.scrollTo({ top: 0, behavior: 'instant' })
+        }}
+      />
+    )
+  }
+
   return (
     <div className="min-h-screen bg-zinc-950 text-zinc-100">
       <header className="border-b border-zinc-800/80 px-6 py-4 sticky top-0 z-20 bg-zinc-950/90 backdrop-blur">
         <div className="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3">
+            <button
+              onClick={() => setView('landing')}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-800 bg-zinc-900 px-2.5 py-1.5 text-xs font-mono text-zinc-300 hover:text-white hover:border-zinc-700 cursor-pointer"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              Home
+            </button>
             <div className="h-8 w-8 rounded-lg border border-zinc-700 bg-zinc-900 flex items-center justify-center">
               <Scale className="w-4 h-4 text-emerald-400" />
             </div>

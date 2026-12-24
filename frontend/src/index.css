@@ -1,19 +1,74 @@
 @import "tailwindcss";
 
+@theme {
+  /* Custom Zetex Palette (from user swatch specimens) */
+  --color-paper: #F3F1EC;
+  --color-paper-white: #FFFFFF;
+  --color-stone-50: #FBF6ED;
+  --color-stone-100: #EFEBE2;
+  --color-stone-200: #DAD6CD;
+  --color-stone-300: #C1BDB5;
+  --color-slate-500: #82868E;
+  --color-slate-600: #6B6F76;
+  --color-slate-700: #4F5359;
+  --color-graphite-800: #3B3A38;
+  --color-graphite-900: #1F1E1C;
+  --color-carbon: #272727;
+
+  /* Chromatic Brand & Semantic Accents */
+  --color-indigo-50: #F4F7FF;
+  --color-indigo-100: #E4EBFE;
+  --color-indigo-600: #3A4FD1;
+  --color-indigo-700: #3245AC;
+  --color-coral-500: #E2664B;
+  --color-crimson-100: #FFE4E1;
+  --color-crimson-600: #C23B3B;
+  --color-crimson-700: #912727;
+  --color-sage-50: #EBFDE8;
+  --color-sage-500: #6E8A6A;
+  --color-sage-700: #445941;
+  --color-amber-50: #FFF5E8;
+  --color-amber-400: #E0A23A;
+  --color-amber-600: #906102;
+  --color-sky-500: #4C93C9;
+
+  /* Typography */
+  --font-display: 'Bricolage Grotesque', ui-sans-serif, system-ui, sans-serif;
+  --font-sans: 'Geist', ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-mono: 'Geist Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
 @layer base {
-  * {
-    scrollbar-width: thin;
-    scrollbar-color: #3f3f46 #09090b;
+  html {
+    font-family: var(--font-sans);
+    background-color: var(--color-paper);
+    color: var(--color-graphite-900);
+    scroll-behavior: smooth;
   }
-  *::-webkit-scrollbar {
-    width: 8px;
-    height: 8px;
+
+  .font-display {
+    font-family: var(--font-display);
   }
-  *::-webkit-scrollbar-track {
-    background: #09090b;
+
+  .zetex-gradient-text {
+    background: linear-gradient(95deg, #3A4FD1 0%, #E2664B 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
   }
-  *::-webkit-scrollbar-thumb {
-    background-color: #3f3f46;
-    border-radius: 9999px;
+
+  .zetex-top-strip {
+    background: linear-gradient(90deg, #3A4FD1 0%, #E2664B 100%);
+  }
+
+  .zetex-stage-wash {
+    background: linear-gradient(130deg, #FFFFFF 14%, #E4EBFE 52%, #F4F7FF 100%);
+  }
+
+  .zetex-grid-bg {
+    background-image:
+      linear-gradient(to right, rgba(31, 30, 28, 0.045) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(31, 30, 28, 0.045) 1px, transparent 1px);
+    background-size: 28px 28px;
   }
 }
