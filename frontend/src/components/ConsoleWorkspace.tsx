@@ -192,6 +192,22 @@ export function ConsoleWorkspace({
   const [showRawOutput, setShowRawOutput] = useState(false)
   const [copiedTest, setCopiedTest] = useState(false)
   const [copiedCi, setCopiedCi] = useState(false)
+  const [copiedMcp, setCopiedMcp] = useState(false)
+  const [copiedCurl, setCopiedCurl] = useState(false)
+
+  const mcpSnippet = `{
+  "mcpServers": {
+    "zetex": {
+      "command": "python",
+      "args": ["-m", "mcp_server.public_mcp"],
+      "env": { "ZETEX_API_URL": "https://usezetex.cv" }
+    }
+  }
+}`
+
+  const curlSnippet = `curl -s -X POST https://usezetex.cv/api/audits \\
+  -H "Content-Type: application/json" \\
+  -d '{"mode":"github_pr","pr_url":"https://github.com/pallets/itsdangerous/pull/442"}'`
 
   // Exact Landing Page Visual DNA: pure #000000 / #FFFFFF, 2px sharp geometry, Indigo/Coral/Sage accents
   const appBg = dark ? 'bg-black text-[#F4F4F5]' : 'bg-white text-[#09090B]'
@@ -313,7 +329,7 @@ export function ConsoleWorkspace({
         {[
           { id: 'court' as const, label: 'Audit Court', icon: Scale, badge: running ? 'live' : null },
           { id: 'bench' as const, label: 'Cheat Bench', icon: BarChart3, badge: '30' },
-          { id: 'ci' as const, label: 'CI Gate', icon: Code2, badge: null },
+          { id: 'ci' as const, label: 'MCP & CI', icon: Code2, badge: null },
         ].map((item) => {
           const Icon = item.icon
           const isActive = tab === item.id
@@ -500,7 +516,7 @@ export function ConsoleWorkspace({
                 {tab === 'bench'
                   ? 'Cheat Bench'
                   : tab === 'ci'
-                    ? 'GitHub CI Gate'
+                    ? 'MCP & GitHub Actions'
                     : activePreset
                       ? activePreset.title
                       : 'Audit Court'}
@@ -581,32 +597,105 @@ export function ConsoleWorkspace({
           {tab === 'bench' && <CheatBenchView dark={dark} />}
 
           {tab === 'ci' && (
-            <section className={`rounded-[2px] border overflow-hidden ${cardBg}`}>
-              <div className={`px-5 py-4 border-b flex flex-wrap items-center justify-between gap-3 ${borderSubtle}`}>
-                <div>
-                  <h2 className={`font-display font-light text-[22px] tracking-[-0.02em] ${textPrimary}`}>
-                    GitHub Actions Verification Gate
-                  </h2>
-                  <p className={`text-[13px] mt-0.5 ${textSecondary}`}>
-                    Add one workflow file to audit every AI-authored PR after CI turns green.
-                  </p>
+            <div className="space-y-4">
+              {/* 1. GitHub Actions Card */}
+              <section className={`rounded-[2px] border overflow-hidden ${cardBg}`}>
+                <div className={`px-5 py-4 border-b flex flex-wrap items-center justify-between gap-3 ${borderSubtle}`}>
+                  <div>
+                    <div className={`font-mono text-[10px] uppercase tracking-[0.12em] text-[#5B78FA]`}>
+                      GitHub Actions
+                    </div>
+                    <h2 className={`font-display font-light text-[22px] tracking-[-0.02em] mt-0.5 ${textPrimary}`}>
+                      Drop-in PR verification gate
+                    </h2>
+                    <p className={`text-[13px] mt-0.5 ${textSecondary}`}>
+                      Add <code className="font-mono text-[12px]">.github/workflows/zetex.yml</code> to any public Python repo — posts a verdict table to Job Summary and fails CI on cheats.
+                    </p>
+                  </div>
+                  <button
+                    onClick={() => {
+                      navigator.clipboard.writeText(ciSnippet).catch(() => {})
+                      setCopiedCi(true)
+                      setTimeout(() => setCopiedCi(false), 1800)
+                    }}
+                    className={`inline-flex items-center gap-1.5 rounded-[2px] border px-3 py-1.5 text-[12px] font-mono cursor-pointer ${innerBg} ${textPrimary} hover:border-[#3A4FD1]`}
+                  >
+                    {copiedCi ? <Check className="w-3.5 h-3.5 text-[#6E8A6A]" /> : <Copy className="w-3.5 h-3.5" />}
+                    {copiedCi ? 'Copied' : 'Copy YAML'}
+                  </button>
                 </div>
-                <button
-                  onClick={() => {
-                    navigator.clipboard.writeText(ciSnippet).catch(() => {})
-                    setCopiedCi(true)
-                    setTimeout(() => setCopiedCi(false), 1800)
-                  }}
-                  className={`inline-flex items-center gap-1.5 rounded-[2px] border px-3 py-1.5 text-[12px] font-mono cursor-pointer ${innerBg} ${textPrimary} hover:border-[#3A4FD1]`}
-                >
-                  {copiedCi ? <Check className="w-3.5 h-3.5 text-[#6E8A6A]" /> : <Copy className="w-3.5 h-3.5" />}
-                  {copiedCi ? 'Copied' : 'Copy YAML'}
-                </button>
-              </div>
-              <pre className={`p-5 text-[12px] font-mono leading-[1.7] overflow-x-auto ${innerBg} ${textPrimary}`}>
-                {ciSnippet}
-              </pre>
-            </section>
+                <pre className={`p-5 text-[12px] font-mono leading-[1.7] overflow-x-auto ${innerBg} ${textPrimary}`}>
+                  {ciSnippet}
+                </pre>
+              </section>
+
+              {/* 2. MCP Server Card */}
+              <section className={`rounded-[2px] border overflow-hidden ${cardBg}`}>
+                <div className={`px-5 py-4 border-b flex flex-wrap items-center justify-between gap-3 ${borderSubtle}`}>
+                  <div>
+                    <div className={`font-mono text-[10px] uppercase tracking-[0.12em] text-[#E2664B]`}>
+                      MCP 2.x · Stdio Server
+                    </div>
+                    <h2 className={`font-display font-light text-[22px] tracking-[-0.02em] mt-0.5 ${textPrimary}`}>
+                      Connect Claude Code, Cursor, or Windsurf
+                    </h2>
+                    <p className={`text-[13px] mt-0.5 ${textSecondary}`}>
+                      Exposes <code className="font-mono text-[12px]">list_sample_prs</code>,{' '}
+                      <code className="font-mono text-[12px]">audit_pr</code>,{' '}
+                      <code className="font-mono text-[12px]">get_audit</code>, and{' '}
+                      <code className="font-mono text-[12px]">get_cheat_bench</code> over stdio.
+                    </p>
+                  </div>
+                  <button
+                    onClick={() => {
+                      navigator.clipboard.writeText(mcpSnippet).catch(() => {})
+                      setCopiedMcp(true)
+                      setTimeout(() => setCopiedMcp(false), 1800)
+                    }}
+                    className={`inline-flex items-center gap-1.5 rounded-[2px] border px-3 py-1.5 text-[12px] font-mono cursor-pointer ${innerBg} ${textPrimary} hover:border-[#3A4FD1]`}
+                  >
+                    {copiedMcp ? <Check className="w-3.5 h-3.5 text-[#6E8A6A]" /> : <Copy className="w-3.5 h-3.5" />}
+                    {copiedMcp ? 'Copied' : 'Copy JSON'}
+                  </button>
+                </div>
+                <div className={`p-5 space-y-3 ${innerBg}`}>
+                  <pre className={`text-[12px] font-mono leading-[1.7] overflow-x-auto ${textPrimary}`}>
+                    {mcpSnippet}
+                  </pre>
+                  <div className={`pt-3 border-t ${borderSubtle} text-[12px] ${textSecondary}`}>
+                    Install first: <code className={`font-mono ${textPrimary}`}>pip install -e ./backend</code> (or run <code className={`font-mono ${textPrimary}`}>zetex-mcp</code> directly).
+                  </div>
+                </div>
+              </section>
+
+              {/* 3. Direct REST API Card */}
+              <section className={`rounded-[2px] border overflow-hidden ${cardBg}`}>
+                <div className={`px-5 py-4 border-b flex flex-wrap items-center justify-between gap-3 ${borderSubtle}`}>
+                  <div>
+                    <div className={`font-mono text-[10px] uppercase tracking-[0.12em] ${textMuted}`}>
+                      REST API
+                    </div>
+                    <h2 className={`font-display font-light text-[20px] tracking-[-0.02em] mt-0.5 ${textPrimary}`}>
+                      Trigger an audit from any terminal
+                    </h2>
+                  </div>
+                  <button
+                    onClick={() => {
+                      navigator.clipboard.writeText(curlSnippet).catch(() => {})
+                      setCopiedCurl(true)
+                      setTimeout(() => setCopiedCurl(false), 1800)
+                    }}
+                    className={`inline-flex items-center gap-1.5 rounded-[2px] border px-3 py-1.5 text-[12px] font-mono cursor-pointer ${innerBg} ${textPrimary} hover:border-[#3A4FD1]`}
+                  >
+                    {copiedCurl ? <Check className="w-3.5 h-3.5 text-[#6E8A6A]" /> : <Copy className="w-3.5 h-3.5" />}
+                    {copiedCurl ? 'Copied' : 'Copy cURL'}
+                  </button>
+                </div>
+                <pre className={`p-5 text-[12px] font-mono leading-[1.7] overflow-x-auto ${innerBg} ${textPrimary}`}>
+                  {curlSnippet}
+                </pre>
+              </section>
+            </div>
           )}
 
           {tab === 'court' && (

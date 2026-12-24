@@ -165,6 +165,12 @@ export function LandingPage({
                 Benchmarks
               </button>
               <button
+                onClick={() => onOpenConsole('ci')}
+                className="hover:text-[#3A4FD1] transition-colors cursor-pointer"
+              >
+                MCP
+              </button>
+              <button
                 onClick={() => onNavigate('/docs')}
                 className="hover:text-[#3A4FD1] transition-colors cursor-pointer"
               >
@@ -251,7 +257,7 @@ export function LandingPage({
               }}
               className={`block w-full text-left py-2 px-2 rounded-[2px] ${textSecondary} hover:text-[#5B78FA] cursor-pointer`}
             >
-              Add to CI
+              MCP &amp; GitHub Actions
             </button>
             <a
               href="https://github.com/danielamodu/zetex"
