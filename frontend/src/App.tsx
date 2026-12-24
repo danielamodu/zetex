@@ -18,6 +18,7 @@ import {
 import { TraceWaterfall, type OTelSpan } from './components/TraceWaterfall'
 import { CheatBenchView } from './components/CheatBenchView'
 import { LandingPage } from './components/LandingPage'
+import { ZetexLogo } from './components/ZetexLogo'
 
 interface Preset {
   id: string
@@ -231,8 +232,8 @@ export default function App() {
               <ArrowLeft className="w-3.5 h-3.5" />
               Home
             </button>
-            <div className="h-8 w-8 rounded-lg border border-zinc-700 bg-zinc-900 flex items-center justify-center">
-              <Scale className="w-4 h-4 text-emerald-400" />
+            <div className="h-8 w-8 rounded-[2px] border border-zinc-700 bg-[#0B0B0B] flex items-center justify-center text-[#F3F1EC]">
+              <ZetexLogo className="w-4 h-4" />
             </div>
             <div>
               <div className="flex items-center gap-2">

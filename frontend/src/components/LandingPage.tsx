@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { ZetexLogo } from './ZetexLogo'
 import {
   ArrowLeft,
   ArrowRight,
@@ -123,16 +124,14 @@ export function LandingPage({ onOpenConsole }: LandingPageProps) {
     <div className={`min-h-[100dvh] ${bg} ${textPrimary} transition-colors duration-200`}>
       {/* 0. Sticky Top Navigation Bar */}
       <header
-        className={`sticky top-0 z-40 h-[60px] border-b ${border} ${
-          dark ? 'bg-[#111110]/92' : 'bg-[#F3F1EC]/92'
+        className={`sticky top-0 z-40 h-[64px] ${
+          dark ? 'bg-[#111110]/88' : 'bg-[#F3F1EC]/88'
         } backdrop-blur-md`}
       >
         <div className="max-w-[1240px] mx-auto px-6 h-full flex items-center justify-between gap-6">
           <div className="flex items-center gap-8">
             <a href="#" className="flex items-center gap-2.5">
-              <span className="h-6 w-6 rounded-[2px] bg-[#3A4FD1] text-white font-mono text-[12px] font-medium flex items-center justify-center">
-                Z
-              </span>
+              <ZetexLogo className="h-5 w-5 shrink-0" />
               <span className="text-[16px] font-medium tracking-[-0.02em]">Zetex</span>
             </a>
 
@@ -271,6 +270,7 @@ export function LandingPage({ onOpenConsole }: LandingPageProps) {
           <div className="mt-12 rounded-[2px] border border-[#2B2D42] zetex-mesh-hero zetex-noise p-4 sm:p-6 text-[#F3F1EC]">
             <div className="flex flex-wrap items-center justify-between gap-2 pb-4 font-mono text-[12px] text-[#C9D6FE]/90">
               <div className="flex items-center gap-2">
+                <ZetexLogo className="h-3.5 w-3.5 text-white shrink-0" />
                 <span className="font-semibold text-white">Zetex</span>
                 <span className="opacity-50">›</span>
                 <span>PR #142</span>
@@ -1135,9 +1135,7 @@ verdict = await judge(adversary, cheats, mutants)`}
           >
             <div className="flex flex-wrap items-center gap-4 text-[13px]">
               <div className="flex items-center gap-2">
-                <span className="h-5 w-5 rounded-[2px] bg-[#3A4FD1] text-white font-mono text-[11px] flex items-center justify-center">
-                  Z
-                </span>
+                <ZetexLogo className="h-4 w-4 shrink-0" />
                 <span className="font-medium">Zetex</span>
               </div>
               <span className={`inline-flex items-center gap-1.5 font-mono text-[12px] ${textSecondary}`}>
