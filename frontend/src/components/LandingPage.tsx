@@ -22,6 +22,8 @@ import {
   Server,
   EyeOff,
   Gauge,
+  Menu,
+  X,
 } from 'lucide-react'
 
 interface LandingPageProps {
@@ -110,6 +112,7 @@ export function LandingPage({
 }: LandingPageProps) {
   const [slideIdx, setSlideIdx] = useState(0)
   const [presetMenuOpen, setPresetMenuOpen] = useState(false)
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
 
   const slide = PROOF_SLIDES[slideIdx]
 
@@ -131,14 +134,14 @@ export function LandingPage({
     slide.verdict === 'PROVEN' ? 'zetex-mesh-card-proven' : 'zetex-mesh-card-reject'
 
   return (
-    <div className={`min-h-[100dvh] ${bg} ${textPrimary} transition-colors duration-200`}>
+    <div className={`min-h-[100dvh] overflow-x-clip ${bg} ${textPrimary} transition-colors duration-200`}>
       {/* 0. Sticky Top Navigation Bar */}
       <header
         className={`sticky top-0 z-40 h-[64px] ${
           dark ? 'bg-black/88' : 'bg-white/88'
         } backdrop-blur-md`}
       >
-        <div className="max-w-[1240px] mx-auto px-6 h-full flex items-center justify-between gap-6">
+        <div className="max-w-[1240px] mx-auto px-4 sm:px-6 h-full flex items-center justify-between gap-4">
           <div className="flex items-center gap-8">
             <a href="#" className="flex items-center gap-2.5">
               <ZetexLogo className="h-5 w-5 shrink-0" />
@@ -178,7 +181,7 @@ export function LandingPage({
             </nav>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 sm:gap-3">
             <button
               onClick={() => onOpenConsole('ci')}
               className={`hidden sm:inline-flex items-center gap-1.5 rounded-[2px] border ${border} px-3 py-1.5 text-[13px] ${textSecondary} hover:${textPrimary} cursor-pointer`}
@@ -188,17 +191,83 @@ export function LandingPage({
             </button>
             <button
               onClick={() => onOpenConsole('court')}
-              className={`inline-flex items-center gap-1 rounded-[2px] px-4 py-1.5 text-[14px] font-medium transition-colors cursor-pointer ${primaryBtn}`}
+              className={`inline-flex items-center gap-1 rounded-[2px] px-3 sm:px-4 py-1.5 text-[13px] sm:text-[14px] font-medium transition-colors cursor-pointer ${primaryBtn}`}
             >
               Try it live <ChevronRight className="w-4 h-4" />
             </button>
+            <button
+              onClick={() => setMobileMenuOpen((o) => !o)}
+              aria-label="Toggle menu"
+              className={`md:hidden p-1.5 rounded-[2px] border ${border} ${textSecondary} cursor-pointer`}
+            >
+              {mobileMenuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
+            </button>
           </div>
         </div>
+
+        {/* Mobile Drawer */}
+        {mobileMenuOpen && (
+          <div
+            className={`md:hidden border-b ${border} ${
+              dark ? 'bg-black' : 'bg-white'
+            } px-4 py-4 space-y-1 text-[14px]`}
+          >
+            {[
+              { label: 'How it works', href: '#how-it-works' },
+              { label: 'Features', href: '#features' },
+              { label: 'Examples', href: '#proof' },
+            ].map((item) => (
+              <a
+                key={item.label}
+                href={item.href}
+                onClick={() => setMobileMenuOpen(false)}
+                className={`block py-2 px-2 rounded-[2px] ${textSecondary} hover:text-[#5B78FA]`}
+              >
+                {item.label}
+              </a>
+            ))}
+            <button
+              onClick={() => {
+                setMobileMenuOpen(false)
+                onOpenConsole('bench')
+              }}
+              className={`block w-full text-left py-2 px-2 rounded-[2px] ${textSecondary} hover:text-[#5B78FA] cursor-pointer`}
+            >
+              Benchmarks
+            </button>
+            <button
+              onClick={() => {
+                setMobileMenuOpen(false)
+                onNavigate('/docs')
+              }}
+              className={`block w-full text-left py-2 px-2 rounded-[2px] ${textSecondary} hover:text-[#5B78FA] cursor-pointer`}
+            >
+              Docs
+            </button>
+            <button
+              onClick={() => {
+                setMobileMenuOpen(false)
+                onOpenConsole('ci')
+              }}
+              className={`block w-full text-left py-2 px-2 rounded-[2px] ${textSecondary} hover:text-[#5B78FA] cursor-pointer`}
+            >
+              Add to CI
+            </button>
+            <a
+              href="https://github.com/danielamodu/zetex"
+              target="_blank"
+              rel="noreferrer"
+              className={`block py-2 px-2 rounded-[2px] ${textSecondary} hover:text-[#5B78FA]`}
+            >
+              GitHub
+            </a>
+          </div>
+        )}
       </header>
 
-      <main className="max-w-[1240px] mx-auto px-6">
+      <main className="max-w-[1240px] mx-auto px-4 sm:px-6">
         {/* 1. HERO + 3x3 TOPOLOGY & LIVE TERMINAL */}
-        <section className="relative pt-16 pb-20 lg:pt-24 lg:pb-28">
+        <section className="relative pt-10 pb-14 sm:pt-16 sm:pb-20 lg:pt-24 lg:pb-28">
           <div
             className={`pointer-events-none absolute top-0 right-0 w-2/3 h-[340px] ${gridClass} opacity-70`}
             style={{
@@ -208,15 +277,15 @@ export function LandingPage({
             }}
           />
 
-          <div className="relative max-w-[780px] space-y-6">
-            <h1 className="font-display font-light text-[48px] sm:text-[64px] lg:text-[78px] leading-[1.01] tracking-[-0.035em]">
+          <div className="relative max-w-[780px] space-y-5 sm:space-y-6">
+            <h1 className="font-display font-light text-[38px] sm:text-[60px] lg:text-[78px] leading-[1.03] tracking-[-0.035em]">
               Catch AI code that{' '}
               <span className={dark ? 'zetex-gradient-text' : 'zetex-gradient-text-light'}>
                 cheats your tests.
               </span>
             </h1>
 
-            <p className={`text-[18px] sm:text-[20px] leading-[1.45] ${textSecondary} max-w-[600px]`}>
+            <p className={`text-[16px] sm:text-[20px] leading-[1.5] ${textSecondary} max-w-[600px]`}>
               AI coding agents love turning CI green with shortcuts. Zetex tests every pull request
               blindly in a sandbox and shows the exact input that breaks it.
             </p>
@@ -241,7 +310,7 @@ export function LandingPage({
                 </button>
                 {presetMenuOpen && (
                   <div
-                    className={`absolute left-0 mt-1.5 w-72 rounded-[2px] border ${border} ${surface} p-1.5 z-30 font-mono text-[12px]`}
+                    className={`absolute left-0 mt-1.5 w-[min(18rem,calc(100vw-2rem))] rounded-[2px] border ${border} ${surface} p-1.5 z-30 font-mono text-[12px]`}
                   >
                     {[
                       { label: 'PR #142 · Hardcoded Date', tag: 'REJECT' },
@@ -680,7 +749,7 @@ export function LandingPage({
         </section>
 
         {/* 4. FULL-BLEED GRADIENT STACK BANNER */}
-        <section className="rounded-[2px] border border-[#2B2D42] zetex-mesh-banner zetex-noise px-8 py-12 lg:px-12 lg:py-14 text-white overflow-hidden">
+        <section className="rounded-[2px] border border-[#2B2D42] zetex-mesh-banner zetex-noise px-5 py-8 sm:px-8 sm:py-12 lg:px-12 lg:py-14 text-white overflow-hidden">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
             <div className="lg:col-span-5 space-y-5">
               <h2 className="font-display font-light text-[34px] sm:text-[42px] leading-[1.06] tracking-[-0.025em]">

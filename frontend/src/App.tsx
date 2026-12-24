@@ -307,30 +307,30 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen bg-zinc-950 text-zinc-100">
-      <header className="border-b border-zinc-800/80 px-6 py-4 sticky top-0 z-20 bg-zinc-950/90 backdrop-blur">
-        <div className="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
+    <div className="min-h-screen overflow-x-clip bg-black text-zinc-100">
+      <header className="border-b border-[#1F1F23] px-4 sm:px-6 py-3.5 sticky top-0 z-20 bg-black/92 backdrop-blur">
+        <div className="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
             <button
-              onClick={() => setView('landing')}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-800 bg-zinc-900 px-2.5 py-1.5 text-xs font-mono text-zinc-300 hover:text-white hover:border-zinc-700 cursor-pointer"
+              onClick={() => navigate('/')}
+              className="inline-flex items-center gap-1.5 rounded-[2px] border border-[#1F1F23] bg-[#09090B] px-2.5 py-1.5 text-xs font-mono text-zinc-300 hover:text-white hover:border-zinc-700 cursor-pointer shrink-0"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
-              Home
+              <span className="hidden sm:inline">Home</span>
             </button>
-            <div className="h-8 w-8 rounded-[2px] border border-zinc-700 bg-[#0B0B0B] flex items-center justify-center text-[#F3F1EC]">
+            <div className="h-7 w-7 rounded-[2px] border border-[#1F1F23] bg-[#09090B] flex items-center justify-center text-[#F4F4F5] shrink-0">
               <ZetexLogo className="w-4 h-4" />
             </div>
-            <div>
+            <div className="min-w-0">
               <div className="flex items-center gap-2">
                 <span className="font-semibold tracking-tight text-zinc-50">Zetex</span>
-                <span className="text-[11px] font-mono text-zinc-400">
+                <span className="hidden sm:inline text-[11px] font-mono text-zinc-400">
                   Adversarial Verification Court
                 </span>
               </div>
               {health && (
-                <div className="flex items-center gap-2 text-[11px] font-mono text-zinc-400">
-                  <Lock className="w-3 h-3 text-emerald-400" />
+                <div className="hidden sm:flex items-center gap-2 text-[11px] font-mono text-zinc-400">
+                  <Lock className="w-3 h-3 text-[#6E8A6A]" />
                   <span>
                     sandbox:{health.sandbox_driver} ·{' '}
                     {health.network_isolated ? '--network=none' : 'local-dev'}
@@ -340,7 +340,7 @@ export default function App() {
             </div>
           </div>
 
-          <nav className="flex items-center gap-1 rounded-lg border border-zinc-800 bg-zinc-900/60 p-1 text-xs font-mono">
+          <nav className="flex items-center gap-1 rounded-[2px] border border-[#1F1F23] bg-[#09090B] p-1 text-xs font-mono overflow-x-auto max-w-full">
             <button
               onClick={() => setTab('court')}
               className={`px-3 py-1.5 rounded-md transition cursor-pointer flex items-center gap-1.5 ${

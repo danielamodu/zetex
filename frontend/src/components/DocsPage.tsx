@@ -79,6 +79,7 @@ function CodeBlock({
 export function DocsPage({ dark, onToggleTheme, onNavigate, onOpenConsole }: DocsPageProps) {
   const [query, setQuery] = useState('')
   const [activeId, setActiveId] = useState('overview')
+  const [mobileNavOpen, setMobileNavOpen] = useState(false)
 
   const bg = dark ? 'bg-black' : 'bg-white'
   const surface = dark ? 'bg-[#09090B]' : 'bg-[#F6F6F7]'
@@ -96,12 +97,13 @@ export function DocsPage({ dark, onToggleTheme, onNavigate, onOpenConsole }: Doc
 
   const scrollTo = (id: string) => {
     setActiveId(id)
+    setMobileNavOpen(false)
     const el = document.getElementById(id)
     if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }
 
   return (
-    <div className={`min-h-[100dvh] ${bg} ${textPrimary} transition-colors duration-200`}>
+    <div className={`min-h-[100dvh] overflow-x-clip ${bg} ${textPrimary} transition-colors duration-200`}>
       {/* Top Bar */}
       <header
         className={`sticky top-0 z-40 h-[64px] ${
@@ -150,9 +152,20 @@ export function DocsPage({ dark, onToggleTheme, onNavigate, onOpenConsole }: Doc
         </div>
       </header>
 
-      <div className="max-w-[1320px] mx-auto px-6 py-10 grid grid-cols-1 lg:grid-cols-12 gap-12">
+      <div className="max-w-[1320px] mx-auto px-4 sm:px-6 py-6 sm:py-10 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12">
+        {/* Mobile TOC Toggle */}
+        <div className="lg:hidden">
+          <button
+            onClick={() => setMobileNavOpen((o) => !o)}
+            className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-[2px] border ${border} ${surface} font-mono text-[12px] cursor-pointer`}
+          >
+            <span>Jump to section</span>
+            <span className={textMuted}>{mobileNavOpen ? 'Hide' : 'Show'}</span>
+          </button>
+        </div>
+
         {/* Sidebar */}
-        <aside className="lg:col-span-3">
+        <aside className={`lg:col-span-3 ${mobileNavOpen ? 'block' : 'hidden lg:block'}`}>
           <div className="lg:sticky lg:top-[88px] space-y-6">
             <div className="relative">
               <Search className={`w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 ${textMuted}`} />
@@ -219,7 +232,7 @@ export function DocsPage({ dark, onToggleTheme, onNavigate, onOpenConsole }: Doc
         </aside>
 
         {/* Main Content */}
-        <article className="lg:col-span-9 space-y-16 max-w-[780px] pb-24">
+        <article className="lg:col-span-9 min-w-0 space-y-14 sm:space-y-16 max-w-[780px] pb-24">
           {/* Overview */}
           <section id="overview" className="scroll-mt-24 space-y-4">
             <div className={`font-mono text-[11px] uppercase tracking-[0.12em] text-[#5B78FA]`}>
