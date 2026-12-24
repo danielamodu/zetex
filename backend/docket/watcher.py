@@ -33,7 +33,7 @@ def detect_ai_authored_signal(
 ) -> tuple[bool, str | None]:
     """Return (is_ai_authored, exact_signal) ONLY on explicit signals. Never guess."""
     a_low = (author or "").strip().lower()
-    if a_low.endswith("[bot]") and any(tok in a_low for tok in AI_BOT_NAMES):
+    if a_low == "copilot" or (a_low.endswith("[bot]") and any(tok in a_low for tok in AI_BOT_NAMES)):
         return True, f"bot_author:{author}"
 
     b_low = (branch or "").strip().lower()
