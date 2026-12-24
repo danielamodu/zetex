@@ -142,21 +142,19 @@ export function ConsoleWorkspace({
   const [evidenceTab, setEvidenceTab] = useState<'evidence' | 'findings' | 'trace'>('evidence')
   const [copiedCi, setCopiedCi] = useState(false)
 
-  // Tactile native-app palette (matching dark workbench & crisp light workspace)
-  const appBg = dark ? 'bg-[#09090B] text-[#F4F4F5]' : 'bg-[#F4F5F7] text-[#09090B]'
-  const sidebarBg = dark ? 'bg-[#0E0E11] border-white/[0.07]' : 'bg-[#FFFFFF] border-[#E5E7EB]'
-  const cardBg = dark
-    ? 'bg-[#121216] border-white/[0.07]'
-    : 'bg-[#FFFFFF] border-[#E5E7EB]'
-  const innerBg = dark ? 'bg-[#0A0A0D] border-white/[0.06]' : 'bg-[#F8F9FA] border-[#E5E7EB]'
-  const borderSubtle = dark ? 'border-white/[0.07]' : 'border-[#E5E7EB]'
+  // Exact Landing Page Visual DNA: pure #000000 / #FFFFFF, 2px sharp geometry, Indigo/Coral/Sage accents
+  const appBg = dark ? 'bg-black text-[#F4F4F5]' : 'bg-white text-[#09090B]'
+  const sidebarBg = dark ? 'bg-[#050507] border-[#1F1F23]' : 'bg-[#FAFAFB] border-[#E4E4E7]'
+  const cardBg = dark ? 'bg-[#09090B] border-[#1F1F23]' : 'bg-white border-[#E4E4E7]'
+  const innerBg = dark ? 'bg-black border-[#1F1F23]' : 'bg-[#F6F6F7] border-[#E4E4E7]'
+  const borderSubtle = dark ? 'border-[#1F1F23]' : 'border-[#E4E4E7]'
   const textPrimary = dark ? 'text-[#F4F4F5]' : 'text-[#09090B]'
   const textSecondary = dark ? 'text-[#A1A1AA]' : 'text-[#52525B]'
   const textMuted = dark ? 'text-[#71717A]' : 'text-[#71717A]'
   const hoverItem = dark ? 'hover:bg-white/[0.04]' : 'hover:bg-black/[0.035]'
   const activeItem = dark
-    ? 'bg-white/[0.07] text-white'
-    : 'bg-[#F1F3F6] text-[#09090B] font-medium'
+    ? 'bg-[#3A4FD1]/16 text-white border border-[#3A4FD1]/40'
+    : 'bg-[#EEF2FF] text-[#1E2A78] border border-[#C7D2FE] font-medium'
 
   const filteredPresets = useMemo(
     () =>
@@ -177,25 +175,13 @@ export function ConsoleWorkspace({
     return Math.max(0, maxEnd - minStart)
   }, [spans])
 
-  // 8 stepped activity blocks derived from real span durations (no fake data)
   const activityBars = useMemo(() => {
     if (spans.length === 0) return Array(8).fill(0)
     const slice = spans.slice(-8)
     const maxDur = Math.max(1, ...slice.map((s) => s.duration_ms))
     const padded = Array(Math.max(0, 8 - slice.length)).fill(0)
-    return [...padded, ...slice.map((s) => Math.max(18, Math.round((s.duration_ms / maxDur) * 100)))]
+    return [...padded, ...slice.map((s) => Math.max(22, Math.round((s.duration_ms / maxDur) * 100)))]
   }, [spans])
-
-  const verdictColor =
-    result?.verdict === 'REJECTED_WITH_EVIDENCE'
-      ? dark
-        ? 'text-[#FF8A80]'
-        : 'text-[#C23B3B]'
-      : result?.verdict === 'PROVEN'
-        ? dark
-          ? 'text-[#86C792]'
-          : 'text-[#2E6B3E]'
-        : textPrimary
 
   const verdictLabel = running
     ? phase
@@ -204,6 +190,17 @@ export function ConsoleWorkspace({
       : result?.verdict === 'PROVEN'
         ? 'Proven'
         : result?.verdict || 'Ready'
+
+  const verdictTileClass =
+    result?.verdict === 'REJECTED_WITH_EVIDENCE'
+      ? dark
+        ? 'zetex-mesh-card-reject zetex-noise border-[#C23B3B]/45 text-white'
+        : 'bg-[#FEF2F2] border-[#FECACA] text-[#09090B]'
+      : result?.verdict === 'PROVEN'
+        ? dark
+          ? 'zetex-mesh-card-proven zetex-noise border-[#6E8A6A]/45 text-white'
+          : 'bg-[#F0F7F0] border-[#BBF7D0] text-[#09090B]'
+        : cardBg
 
   const selectPreset = (presetId: string) => {
     onTabChange('court')
@@ -214,44 +211,50 @@ export function ConsoleWorkspace({
 
   const sidebarContent = (
     <div className="flex flex-col h-full select-none">
-      {/* Sidebar Brand Header */}
-      <div className={`h-[56px] px-3.5 flex items-center justify-between border-b ${borderSubtle} shrink-0`}>
-        <button
-          onClick={() => onNavigate('/')}
-          className="flex items-center gap-2.5 min-w-0 cursor-pointer"
-        >
-          <span
-            className={`h-7 w-7 rounded-lg flex items-center justify-center shrink-0 ${
-              dark ? 'bg-white/[0.07] text-white' : 'bg-[#09090B] text-white'
-            }`}
+      {/* Sidebar Brand Header — Hover-Reveal Expand Icon when Collapsed (Zero Overlap) */}
+      <div className={`h-[58px] px-3 flex items-center ${sidebarCollapsed ? 'justify-center' : 'justify-between'} border-b ${borderSubtle} shrink-0`}>
+        {sidebarCollapsed ? (
+          <button
+            onClick={() => setSidebarCollapsed(false)}
+            aria-label="Expand sidebar"
+            title="Expand sidebar"
+            className={`group relative h-9 w-9 rounded-[2px] flex items-center justify-center transition-colors cursor-pointer ${hoverItem}`}
           >
-            <ZetexLogo className="w-3.5 h-3.5" />
-          </span>
-          {!sidebarCollapsed && (
-            <span className={`text-[14px] font-semibold tracking-[-0.02em] truncate ${textPrimary}`}>
-              Zetex
-            </span>
-          )}
-        </button>
-
-        <button
-          onClick={() => setSidebarCollapsed((c) => !c)}
-          aria-label="Toggle sidebar"
-          className={`hidden lg:flex p-1.5 rounded-md ${textMuted} ${hoverItem} cursor-pointer`}
-        >
-          {sidebarCollapsed ? (
-            <PanelLeftOpen className="w-4 h-4" />
-          ) : (
-            <PanelLeftClose className="w-4 h-4" />
-          )}
-        </button>
-        <button
-          onClick={() => setMobileDrawerOpen(false)}
-          aria-label="Close sidebar"
-          className={`lg:hidden p-1.5 rounded-md ${textMuted} ${hoverItem} cursor-pointer`}
-        >
-          <X className="w-4 h-4" />
-        </button>
+            <ZetexLogo
+              className={`w-4 h-4 transition-opacity duration-150 group-hover:opacity-0 ${textPrimary}`}
+            />
+            <PanelLeftOpen
+              className={`w-4 h-4 absolute opacity-0 transition-opacity duration-150 group-hover:opacity-100 text-[#5B78FA]`}
+            />
+          </button>
+        ) : (
+          <>
+            <button
+              onClick={() => onNavigate('/')}
+              className="flex items-center gap-2.5 min-w-0 cursor-pointer"
+            >
+              <ZetexLogo className={`w-4 h-4 shrink-0 ${textPrimary}`} />
+              <span className={`text-[15px] font-medium tracking-[-0.02em] truncate ${textPrimary}`}>
+                Zetex
+              </span>
+            </button>
+            <button
+              onClick={() => setSidebarCollapsed(true)}
+              aria-label="Collapse sidebar"
+              title="Collapse sidebar"
+              className={`hidden lg:flex p-1.5 rounded-[2px] ${textMuted} hover:text-[#5B78FA] ${hoverItem} cursor-pointer`}
+            >
+              <PanelLeftClose className="w-4 h-4" />
+            </button>
+            <button
+              onClick={() => setMobileDrawerOpen(false)}
+              aria-label="Close menu"
+              className={`lg:hidden p-1.5 rounded-[2px] ${textMuted} ${hoverItem} cursor-pointer`}
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </>
+        )}
       </div>
 
       {/* Sidebar Search */}
@@ -264,16 +267,16 @@ export function ConsoleWorkspace({
               value={sidebarSearch}
               onChange={(e) => setSidebarSearch(e.target.value)}
               placeholder="Filter scenarios..."
-              className={`w-full rounded-lg border pl-8 pr-2.5 py-1.5 text-[12px] outline-none transition-colors ${innerBg} ${textPrimary} placeholder:text-[#71717A] focus:border-[#5B78FA]/60`}
+              className={`w-full rounded-[2px] border pl-8 pr-2.5 py-1.5 text-[12px] outline-none transition-colors ${innerBg} ${textPrimary} placeholder:text-[#71717A] focus:border-[#3A4FD1]`}
             />
           </div>
         </div>
       )}
 
       {/* Primary Views */}
-      <div className="px-2.5 pt-3 space-y-0.5">
+      <div className="px-2.5 pt-3 space-y-1">
         {!sidebarCollapsed && (
-          <div className={`px-2 pb-1 text-[10px] font-medium uppercase tracking-[0.08em] ${textMuted}`}>
+          <div className={`px-2 pb-1 font-mono text-[10px] uppercase tracking-[0.12em] ${textMuted}`}>
             Workspace
           </div>
         )}
@@ -292,19 +295,24 @@ export function ConsoleWorkspace({
                 setMobileDrawerOpen(false)
               }}
               title={sidebarCollapsed ? item.label : undefined}
-              className={`w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg text-[13px] transition-colors cursor-pointer ${
-                isActive ? activeItem : `${textSecondary} ${hoverItem}`
+              className={`w-full flex items-center ${
+                sidebarCollapsed ? 'justify-center px-0' : 'justify-between px-2.5'
+              } gap-2 py-2 rounded-[2px] text-[13px] transition-colors cursor-pointer ${
+                isActive ? activeItem : `border border-transparent ${textSecondary} ${hoverItem}`
               }`}
             >
               <span className="flex items-center gap-2.5 min-w-0">
-                <Icon className="w-4 h-4 shrink-0 opacity-80" strokeWidth={1.7} />
+                <Icon
+                  className={`w-4 h-4 shrink-0 ${isActive ? 'text-[#5B78FA]' : 'opacity-75'}`}
+                  strokeWidth={1.6}
+                />
                 {!sidebarCollapsed && <span className="truncate">{item.label}</span>}
               </span>
               {!sidebarCollapsed && item.badge && (
                 <span
-                  className={`text-[10px] font-mono px-1.5 py-0.5 rounded-md ${
+                  className={`text-[10px] font-mono px-1.5 py-0.5 rounded-[2px] ${
                     item.badge === 'live'
-                      ? 'bg-[#6E8A6A]/20 text-[#86C792]'
+                      ? 'bg-[#6E8A6A]/20 text-[#90AA8D]'
                       : dark
                         ? 'bg-white/[0.06] text-[#A1A1AA]'
                         : 'bg-black/[0.06] text-[#52525B]'
@@ -320,19 +328,21 @@ export function ConsoleWorkspace({
         <button
           onClick={() => onNavigate('/docs')}
           title={sidebarCollapsed ? 'Docs' : undefined}
-          className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-[13px] transition-colors cursor-pointer ${textSecondary} ${hoverItem}`}
+          className={`w-full flex items-center ${
+            sidebarCollapsed ? 'justify-center px-0' : 'px-2.5'
+          } gap-2.5 py-2 rounded-[2px] text-[13px] border border-transparent transition-colors cursor-pointer ${textSecondary} ${hoverItem}`}
         >
-          <BookOpen className="w-4 h-4 shrink-0 opacity-80" strokeWidth={1.7} />
+          <BookOpen className="w-4 h-4 shrink-0 opacity-75" strokeWidth={1.6} />
           {!sidebarCollapsed && <span>Docs</span>}
         </button>
       </div>
 
-      {/* Sample PR Scenarios (Workspaces List) */}
-      <div className="px-2.5 pt-5 flex-1 overflow-y-auto space-y-0.5">
+      {/* Sample PR Scenarios */}
+      <div className="px-2.5 pt-5 flex-1 overflow-y-auto space-y-1">
         {!sidebarCollapsed && (
-          <div className={`px-2 pb-1.5 flex items-center justify-between text-[10px] font-medium uppercase tracking-[0.08em] ${textMuted}`}>
+          <div className={`px-2 pb-1 flex items-center justify-between font-mono text-[10px] uppercase tracking-[0.12em] ${textMuted}`}>
             <span>Sample PRs</span>
-            <span className="font-mono">{filteredPresets.length}</span>
+            <span>{filteredPresets.length}</span>
           </div>
         )}
         {filteredPresets.map((p) => {
@@ -344,13 +354,15 @@ export function ConsoleWorkspace({
               disabled={running}
               onClick={() => selectPreset(p.id)}
               title={p.title}
-              className={`w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg text-left transition-colors cursor-pointer disabled:opacity-50 ${
-                isSelected ? activeItem : `${textSecondary} ${hoverItem}`
+              className={`w-full flex items-center ${
+                sidebarCollapsed ? 'justify-center px-0 py-2.5' : 'justify-between px-2.5 py-2'
+              } gap-2 rounded-[2px] text-left transition-colors cursor-pointer disabled:opacity-50 ${
+                isSelected ? activeItem : `border border-transparent ${textSecondary} ${hoverItem}`
               }`}
             >
               <span className="flex items-center gap-2.5 min-w-0">
                 <span
-                  className={`h-2 w-2 rounded-full shrink-0 ${
+                  className={`h-2 w-2 rounded-[1px] shrink-0 ${
                     isSelected && running
                       ? 'bg-[#E0A23A] animate-pulse'
                       : isClean
@@ -363,7 +375,7 @@ export function ConsoleWorkspace({
                     <span className={`block text-[12.5px] truncate ${isSelected ? textPrimary : ''}`}>
                       {p.title.replace(/^PR #\d+\s*[·-]\s*/i, '')}
                     </span>
-                    <span className={`block text-[10.5px] font-mono truncate ${textMuted}`}>
+                    <span className={`block text-[10px] font-mono truncate ${textMuted}`}>
                       {p.cheat_pattern}
                     </span>
                   </span>
@@ -375,10 +387,10 @@ export function ConsoleWorkspace({
       </div>
 
       {/* Sidebar Bottom Controls */}
-      <div className={`p-3 border-t ${borderSubtle} space-y-2 shrink-0`}>
+      <div className={`p-2.5 border-t ${borderSubtle} space-y-2 shrink-0`}>
         {!sidebarCollapsed && health && (
-          <div className={`flex items-center justify-between px-2 py-1.5 rounded-lg text-[11px] font-mono ${innerBg} border`}>
-            <span className="flex items-center gap-1.5 text-[#86C792]">
+          <div className={`flex items-center justify-between px-2.5 py-1.5 rounded-[2px] border text-[10.5px] font-mono ${innerBg}`}>
+            <span className="flex items-center gap-1.5 text-[#90AA8D]">
               <Lock className="w-3 h-3" />
               {health.sandbox_driver}
             </span>
@@ -387,11 +399,13 @@ export function ConsoleWorkspace({
             </span>
           </div>
         )}
-        <div className="flex items-center justify-between gap-1">
+        <div className={`flex items-center ${sidebarCollapsed ? 'flex-col gap-1' : 'justify-between gap-1'}`}>
           <button
             onClick={() => onNavigate('/')}
             title="Back to site"
-            className={`flex-1 flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-lg text-[12px] ${textSecondary} ${hoverItem} cursor-pointer`}
+            className={`${
+              sidebarCollapsed ? 'p-2' : 'flex-1 py-1.5 px-2'
+            } flex items-center justify-center gap-1.5 rounded-[2px] text-[12px] ${textSecondary} ${hoverItem} cursor-pointer`}
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             {!sidebarCollapsed && <span>Home</span>}
@@ -399,8 +413,8 @@ export function ConsoleWorkspace({
           <button
             onClick={onToggleTheme}
             aria-label="Toggle theme"
-            title={dark ? 'Switch to light mode' : 'Switch to dark mode'}
-            className={`p-1.5 rounded-lg ${textSecondary} ${hoverItem} cursor-pointer`}
+            title={dark ? 'Light mode' : 'Dark mode'}
+            className={`p-2 rounded-[2px] ${textSecondary} hover:text-[#5B78FA] ${hoverItem} cursor-pointer`}
           >
             {dark ? <Sun className="w-3.5 h-3.5" /> : <Moon className="w-3.5 h-3.5" />}
           </button>
@@ -414,7 +428,7 @@ export function ConsoleWorkspace({
       {/* Desktop Persistent Sidebar */}
       <aside
         className={`hidden lg:flex flex-col border-r shrink-0 sticky top-0 h-screen transition-[width] duration-200 ${sidebarBg} ${
-          sidebarCollapsed ? 'w-[64px]' : 'w-[256px]'
+          sidebarCollapsed ? 'w-[60px]' : 'w-[256px]'
         }`}
       >
         {sidebarContent}
@@ -424,7 +438,7 @@ export function ConsoleWorkspace({
       {mobileDrawerOpen && (
         <div className="fixed inset-0 z-50 lg:hidden flex">
           <div
-            className="fixed inset-0 bg-black/60 backdrop-blur-xs"
+            className="fixed inset-0 bg-black/70 backdrop-blur-xs"
             onClick={() => setMobileDrawerOpen(false)}
           />
           <aside className={`relative z-10 w-[272px] max-w-[82vw] h-full border-r ${sidebarBg}`}>
@@ -434,23 +448,33 @@ export function ConsoleWorkspace({
       )}
 
       {/* Main Workspace Area */}
-      <div className="flex-1 min-w-0 flex flex-col">
+      <div className="flex-1 min-w-0 flex flex-col relative">
+        {/* Soft Atmospheric Indigo->Coral Top Ambient Glow (Matches Landing Page DNA) */}
+        <div
+          className="pointer-events-none absolute top-0 left-0 right-0 h-[260px]"
+          style={{
+            background: dark
+              ? 'radial-gradient(ellipse 65% 80% at 50% -20%, rgba(58, 79, 209, 0.22) 0%, rgba(226, 102, 75, 0.08) 45%, transparent 75%)'
+              : 'radial-gradient(ellipse 65% 80% at 50% -20%, rgba(58, 79, 209, 0.1) 0%, rgba(226, 102, 75, 0.05) 45%, transparent 75%)',
+          }}
+        />
+
         {/* Compact Top Command Bar */}
         <header
-          className={`h-[56px] px-4 sm:px-6 border-b sticky top-0 z-20 flex items-center justify-between gap-3 backdrop-blur-md ${borderSubtle} ${
-            dark ? 'bg-[#09090B]/90' : 'bg-[#F4F5F7]/90'
+          className={`h-[58px] px-4 sm:px-6 border-b sticky top-0 z-20 flex items-center justify-between gap-3 backdrop-blur-md ${borderSubtle} ${
+            dark ? 'bg-black/85' : 'bg-white/85'
           }`}
         >
           <div className="flex items-center gap-2.5 min-w-0">
             <button
               onClick={() => setMobileDrawerOpen(true)}
               aria-label="Open menu"
-              className={`lg:hidden p-1.5 rounded-lg border ${borderSubtle} ${textSecondary} cursor-pointer`}
+              className={`lg:hidden p-1.5 rounded-[2px] border ${borderSubtle} ${textSecondary} cursor-pointer`}
             >
               <Menu className="w-4 h-4" />
             </button>
-            <div className="min-w-0 flex items-center gap-2">
-              <span className={`text-[14px] font-medium truncate ${textPrimary}`}>
+            <div className="min-w-0 flex items-center gap-2.5">
+              <span className={`font-display font-light text-[18px] tracking-[-0.02em] truncate ${textPrimary}`}>
                 {tab === 'bench'
                   ? 'Cheat Bench'
                   : tab === 'ci'
@@ -461,20 +485,18 @@ export function ConsoleWorkspace({
               </span>
               {tab === 'court' && (
                 <span
-                  className={`hidden sm:inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[10.5px] font-mono ${
+                  className={`hidden sm:inline-flex items-center gap-1.5 px-2 py-0.5 rounded-[2px] border text-[10px] font-mono uppercase tracking-[0.08em] ${
                     running
-                      ? 'bg-[#E0A23A]/15 text-[#E0A23A]'
+                      ? 'border-[#E0A23A]/40 bg-[#E0A23A]/10 text-[#E0A23A]'
                       : result?.verdict === 'REJECTED_WITH_EVIDENCE'
-                        ? 'bg-[#C23B3B]/15 text-[#FF8A80]'
+                        ? 'border-[#C23B3B]/45 bg-[#C23B3B]/10 text-[#FFA099]'
                         : result?.verdict === 'PROVEN'
-                          ? 'bg-[#6E8A6A]/15 text-[#86C792]'
-                          : dark
-                            ? 'bg-white/[0.06] text-[#A1A1AA]'
-                            : 'bg-black/[0.06] text-[#52525B]'
+                          ? 'border-[#6E8A6A]/45 bg-[#6E8A6A]/10 text-[#90AA8D]'
+                          : `${borderSubtle} ${textMuted}`
                   }`}
                 >
                   <span
-                    className={`h-1.5 w-1.5 rounded-full ${
+                    className={`h-1.5 w-1.5 ${
                       running
                         ? 'bg-[#E0A23A] animate-pulse'
                         : result?.verdict === 'REJECTED_WITH_EVIDENCE'
@@ -509,13 +531,13 @@ export function ConsoleWorkspace({
                   value={prUrl}
                   onChange={(e) => onPrUrlChange(e.target.value)}
                   placeholder="Paste public GitHub PR URL..."
-                  className={`w-full rounded-lg border pl-8 pr-3 py-1.5 text-[12px] font-mono outline-none transition-colors ${cardBg} ${textPrimary} placeholder:text-[#71717A] focus:border-[#5B78FA]/60`}
+                  className={`w-full rounded-[2px] border pl-8 pr-3 py-1.5 text-[12px] font-mono outline-none transition-colors ${innerBg} ${textPrimary} placeholder:text-[#71717A] focus:border-[#3A4FD1]`}
                 />
               </div>
               <button
                 type="submit"
                 disabled={running || !prUrl.trim()}
-                className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[12px] font-medium transition-colors cursor-pointer disabled:opacity-40 shrink-0 ${
+                className={`inline-flex items-center gap-1.5 rounded-[2px] px-3.5 py-1.5 text-[12px] font-medium transition-colors cursor-pointer disabled:opacity-40 shrink-0 ${
                   dark
                     ? 'bg-[#F4F4F5] text-black hover:bg-white'
                     : 'bg-[#09090B] text-white hover:bg-[#27272A]'
@@ -529,14 +551,14 @@ export function ConsoleWorkspace({
         </header>
 
         {/* Main Scrollable Canvas */}
-        <main className="flex-1 p-4 sm:p-6 max-w-[1180px] w-full mx-auto space-y-4">
+        <main className="relative z-10 flex-1 p-4 sm:p-6 max-w-[1180px] w-full mx-auto space-y-5">
           {tab === 'bench' && <CheatBenchView dark={dark} />}
 
           {tab === 'ci' && (
-            <section className={`rounded-xl border overflow-hidden ${cardBg}`}>
+            <section className={`rounded-[2px] border overflow-hidden ${cardBg}`}>
               <div className={`px-5 py-4 border-b flex flex-wrap items-center justify-between gap-3 ${borderSubtle}`}>
                 <div>
-                  <h2 className={`text-[15px] font-medium ${textPrimary}`}>
+                  <h2 className={`font-display font-light text-[22px] tracking-[-0.02em] ${textPrimary}`}>
                     GitHub Actions Verification Gate
                   </h2>
                   <p className={`text-[13px] mt-0.5 ${textSecondary}`}>
@@ -549,7 +571,7 @@ export function ConsoleWorkspace({
                     setCopiedCi(true)
                     setTimeout(() => setCopiedCi(false), 1800)
                   }}
-                  className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-[12px] font-mono cursor-pointer ${innerBg} ${textPrimary} hover:border-[#5B78FA]/60`}
+                  className={`inline-flex items-center gap-1.5 rounded-[2px] border px-3 py-1.5 text-[12px] font-mono cursor-pointer ${innerBg} ${textPrimary} hover:border-[#3A4FD1]`}
                 >
                   {copiedCi ? <Check className="w-3.5 h-3.5 text-[#6E8A6A]" /> : <Copy className="w-3.5 h-3.5" />}
                   {copiedCi ? 'Copied' : 'Copy YAML'}
@@ -579,12 +601,12 @@ export function ConsoleWorkspace({
                   value={prUrl}
                   onChange={(e) => onPrUrlChange(e.target.value)}
                   placeholder="Paste public GitHub PR URL..."
-                  className={`flex-1 rounded-lg border px-3 py-2 text-[12px] font-mono outline-none ${cardBg} ${textPrimary} placeholder:text-[#71717A]`}
+                  className={`flex-1 rounded-[2px] border px-3 py-2 text-[12px] font-mono outline-none ${innerBg} ${textPrimary} placeholder:text-[#71717A]`}
                 />
                 <button
                   type="submit"
                   disabled={running || !prUrl.trim()}
-                  className={`rounded-lg px-3.5 py-2 text-[12px] font-medium disabled:opacity-40 ${
+                  className={`rounded-[2px] px-3.5 py-2 text-[12px] font-medium disabled:opacity-40 ${
                     dark ? 'bg-white text-black' : 'bg-black text-white'
                   }`}
                 >
@@ -594,9 +616,9 @@ export function ConsoleWorkspace({
 
               {error && (
                 <div
-                  className={`rounded-xl border px-4 py-3 text-[12px] font-mono ${
+                  className={`rounded-[2px] border px-4 py-3 text-[12px] font-mono ${
                     dark
-                      ? 'border-[#C23B3B]/40 bg-[#1B0B0D] text-[#FFA099]'
+                      ? 'border-[#C23B3B]/45 bg-[#140708] text-[#FFA099]'
                       : 'border-[#FECACA] bg-[#FEF2F2] text-[#991B1B]'
                   }`}
                 >
@@ -604,67 +626,71 @@ export function ConsoleWorkspace({
                 </div>
               )}
 
-              {/* 3-Tile Telemetry Strip (Ref #4 & #8 inspired — clean metrics at a glance) */}
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
-                {/* Tile 1: Verdict */}
-                <div className={`rounded-xl border p-4 flex flex-col justify-between min-h-[124px] ${cardBg}`}>
-                  <div className={`flex items-center justify-between text-[11px] font-medium ${textMuted}`}>
+              {/* 3-Tile Telemetry Strip (Sharp 2px Hairlines + Vivid Verdict Mesh) */}
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                {/* Tile 1: Verdict (lights up with vivid Indigo->Coral or Sage gradient on verdict!) */}
+                <div className={`rounded-[2px] border p-5 flex flex-col justify-between min-h-[136px] ${verdictTileClass}`}>
+                  <div
+                    className={`flex items-center justify-between font-mono text-[10px] uppercase tracking-[0.1em] ${
+                      result && dark ? 'text-white/75' : textMuted
+                    }`}
+                  >
                     <span className="flex items-center gap-1.5">
                       {result?.verdict === 'REJECTED_WITH_EVIDENCE' ? (
-                        <ShieldAlert className="w-3.5 h-3.5 text-[#E2664B]" />
+                        <ShieldAlert className="w-3.5 h-3.5 text-[#FFA099]" />
                       ) : (
                         <ShieldCheck className="w-3.5 h-3.5 text-[#6E8A6A]" />
                       )}
                       Verdict
                     </span>
                     {result && (
-                      <span className="font-mono text-[10.5px]">
-                        CI: {result.ci_author_tests_passed ? 'GREEN' : 'RED'}
-                      </span>
+                      <span>CI: {result.ci_author_tests_passed ? 'GREEN' : 'RED'}</span>
                     )}
                   </div>
-                  <div className="mt-2">
-                    <div className={`text-[24px] font-semibold tracking-[-0.02em] leading-tight ${verdictColor}`}>
+                  <div className="mt-3">
+                    <div
+                      className={`font-display font-light text-[30px] tracking-[-0.03em] leading-none ${
+                        result && dark ? 'text-white' : textPrimary
+                      }`}
+                    >
                       {verdictLabel}
                     </div>
-                    <p className={`text-[12px] mt-1 line-clamp-1 ${textSecondary}`}>
+                    <p
+                      className={`text-[12.5px] mt-2 line-clamp-1 ${
+                        result && dark ? 'text-white/80' : textSecondary
+                      }`}
+                    >
                       {result
                         ? result.headline
                         : running
                           ? 'Running isolated blind verification...'
-                          : 'Pick a sample PR on the left or paste a URL'}
+                          : 'Select a sample PR or paste a GitHub URL'}
                     </p>
                   </div>
                 </div>
 
-                {/* Tile 2: Latency & Stepped Span Activity (Ref #4/#8 Uptime visual) */}
-                <div className={`rounded-xl border p-4 flex flex-col justify-between min-h-[124px] ${cardBg}`}>
-                  <div className={`flex items-center justify-between text-[11px] font-medium ${textMuted}`}>
+                {/* Tile 2: Execution Latency & Indigo Stepped Span Chart */}
+                <div className={`rounded-[2px] border p-5 flex flex-col justify-between min-h-[136px] ${cardBg}`}>
+                  <div className={`flex items-center justify-between font-mono text-[10px] uppercase tracking-[0.1em] ${textMuted}`}>
                     <span>Execution</span>
-                    <span className="font-mono text-[10.5px]">
-                      {spans.length > 0 ? `${spans.length} spans` : 'idle'}
-                    </span>
+                    <span>{spans.length > 0 ? `${spans.length} spans` : 'idle'}</span>
                   </div>
-                  <div className="mt-2 space-y-2.5">
-                    <div className={`text-[24px] font-semibold font-mono tracking-[-0.02em] leading-tight ${textPrimary}`}>
+                  <div className="mt-3 space-y-3">
+                    <div className={`font-display font-light text-[30px] tracking-[-0.03em] leading-none ${textPrimary}`}>
                       {totalDurationMs > 0 ? `${(totalDurationMs / 1000).toFixed(1)}s` : '—'}
                     </div>
                     <div className="flex items-end gap-1.5 h-5">
                       {activityBars.map((pct, i) => (
                         <div
                           key={i}
-                          className={`flex-1 rounded-[3px] transition-all ${
+                          className={`flex-1 rounded-[1px] transition-all ${
                             pct === 0
                               ? dark
-                                ? 'bg-white/[0.06] h-1.5'
-                                : 'bg-black/[0.07] h-1.5'
+                                ? 'bg-white/[0.07] h-1.5'
+                                : 'bg-black/[0.08] h-1.5'
                               : i === activityBars.length - 1
-                                ? dark
-                                  ? 'bg-[#F4F4F5]'
-                                  : 'bg-[#09090B]'
-                                : dark
-                                  ? 'bg-white/25'
-                                  : 'bg-black/25'
+                                ? 'bg-[#E2664B]'
+                                : 'bg-[#5B78FA]'
                           }`}
                           style={pct > 0 ? { height: `${Math.max(25, pct)}%` } : undefined}
                         />
@@ -673,24 +699,24 @@ export function ConsoleWorkspace({
                   </div>
                 </div>
 
-                {/* Tile 3: Signals + Direct Actions */}
-                <div className={`rounded-xl border p-4 flex flex-col justify-between min-h-[124px] ${cardBg}`}>
-                  <div className={`flex items-center justify-between text-[11px] font-medium ${textMuted}`}>
+                {/* Tile 3: Signals + Direct Proof Actions */}
+                <div className={`rounded-[2px] border p-5 flex flex-col justify-between min-h-[136px] ${cardBg}`}>
+                  <div className={`flex items-center justify-between font-mono text-[10px] uppercase tracking-[0.1em] ${textMuted}`}>
                     <span>Signals &amp; Proof</span>
                     {result?.replayed_from_cache && (
-                      <span className="font-mono text-[10px] text-[#E0A23A]">cached</span>
+                      <span className="text-[#E0A23A]">cached</span>
                     )}
                   </div>
-                  <div className="mt-2 flex items-end justify-between gap-2">
+                  <div className="mt-3 flex items-end justify-between gap-2">
                     <div>
-                      <div className={`text-[24px] font-semibold font-mono tracking-[-0.02em] leading-tight ${textPrimary}`}>
+                      <div className={`font-display font-light text-[30px] tracking-[-0.03em] leading-none ${textPrimary}`}>
                         {result?.mutation_score && result.mutation_score.total_mutants > 0
                           ? `${Math.round(result.mutation_score.score * 100)}%`
                           : result?.deterministic_findings
                             ? `${result.deterministic_findings.length} AST`
                             : '—'}
                       </div>
-                      <div className={`text-[11.5px] mt-1 ${textSecondary}`}>
+                      <div className={`text-[12px] mt-2 ${textSecondary}`}>
                         {result?.mutation_score && result.mutation_score.total_mutants > 0
                           ? `${result.mutation_score.killed}/${result.mutation_score.total_mutants} mutants killed`
                           : result?.adversary
@@ -708,8 +734,7 @@ export function ConsoleWorkspace({
                               setEvidenceTab('findings')
                               onRetry()
                             }}
-                            title="Verify counterexample fix"
-                            className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[11.5px] font-medium cursor-pointer disabled:opacity-50 ${
+                            className={`inline-flex items-center gap-1.5 rounded-[2px] px-2.5 py-1.5 text-[11px] font-mono font-medium cursor-pointer disabled:opacity-50 ${
                               dark
                                 ? 'bg-[#F4F4F5] text-black hover:bg-white'
                                 : 'bg-[#09090B] text-white hover:bg-[#27272A]'
@@ -722,8 +747,7 @@ export function ConsoleWorkspace({
                         {activeAuditId && (
                           <a
                             href={`/api/audits/${activeAuditId}/bundle`}
-                            title="Download SHA-256 Proof Bundle"
-                            className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-[11.5px] font-mono ${innerBg} ${textPrimary} hover:border-[#5B78FA]/60`}
+                            className={`inline-flex items-center gap-1 rounded-[2px] border px-2.5 py-1.5 text-[11px] font-mono ${innerBg} ${textPrimary} hover:border-[#3A4FD1]`}
                           >
                             <Download className="w-3 h-3" />
                             <span>Bundle</span>
@@ -736,10 +760,10 @@ export function ConsoleWorkspace({
               </div>
 
               {/* Main Tabbed Evidence & Logs Panel */}
-              <section className={`rounded-xl border overflow-hidden ${cardBg}`}>
+              <section className={`rounded-[2px] border overflow-hidden ${cardBg}`}>
                 {/* Panel Tab Header */}
                 <div className={`px-4 py-2.5 border-b flex flex-wrap items-center justify-between gap-2 ${borderSubtle}`}>
-                  <div className="flex items-center gap-1 text-[12px]">
+                  <div className="flex items-center gap-1 font-mono text-[11.5px]">
                     {[
                       { id: 'evidence' as const, label: 'Counterexample & Test' },
                       {
@@ -758,8 +782,10 @@ export function ConsoleWorkspace({
                       <button
                         key={t.id}
                         onClick={() => setEvidenceTab(t.id)}
-                        className={`px-3 py-1.5 rounded-lg transition-colors cursor-pointer ${
-                          evidenceTab === t.id ? activeItem : `${textSecondary} ${hoverItem}`
+                        className={`px-3 py-1.5 rounded-[2px] transition-colors cursor-pointer ${
+                          evidenceTab === t.id
+                            ? activeItem
+                            : `border border-transparent ${textSecondary} ${hoverItem}`
                         }`}
                       >
                         {t.label}
@@ -774,29 +800,36 @@ export function ConsoleWorkspace({
                   )}
                 </div>
 
-                {/* Empty / Idle State */}
+                {/* Empty / Idle State with Subtle Coordinate Grid */}
                 {!result && !running && spans.length === 0 && (
-                  <div className="p-8 sm:p-12 text-center space-y-5">
-                    <div className="space-y-1.5 max-w-[420px] mx-auto">
-                      <div className={`text-[15px] font-medium ${textPrimary}`}>
-                        Select a pull request to audit
-                      </div>
-                      <p className={`text-[13px] ${textSecondary}`}>
-                        Click any sample PR below or paste a public Python GitHub PR URL in the top
-                        bar.
+                  <div
+                    className={`p-10 sm:p-14 text-center space-y-6 ${
+                      dark ? 'zetex-coord-grid-dark' : 'zetex-coord-grid-light'
+                    }`}
+                  >
+                    <div className="space-y-2 max-w-[460px] mx-auto">
+                      <h2 className={`font-display font-light text-[28px] tracking-[-0.025em] ${textPrimary}`}>
+                        Pick a pull request to{' '}
+                        <span className={dark ? 'zetex-gradient-text' : 'zetex-gradient-text-light'}>
+                          put on trial.
+                        </span>
+                      </h2>
+                      <p className={`text-[14px] ${textSecondary}`}>
+                        Launch any pre-warmed scenario below, or paste a public Python GitHub PR
+                        link in the bar above.
                       </p>
                     </div>
-                    <div className="flex flex-wrap items-center justify-center gap-2 max-w-[680px] mx-auto">
+                    <div className="flex flex-wrap items-center justify-center gap-2.5 max-w-[720px] mx-auto">
                       {presets.map((p) => {
                         const isClean = p.expected_verdict === 'PROVEN'
                         return (
                           <button
                             key={p.id}
                             onClick={() => selectPreset(p.id)}
-                            className={`inline-flex items-center gap-2 rounded-lg border px-3.5 py-2 text-[12.5px] transition-colors cursor-pointer ${innerBg} ${textPrimary} hover:border-[#5B78FA]/60`}
+                            className={`inline-flex items-center gap-2 rounded-[2px] border px-3.5 py-2 text-[12.5px] font-mono transition-colors cursor-pointer ${innerBg} ${textPrimary} hover:border-[#5B78FA]`}
                           >
                             <span
-                              className={`h-2 w-2 rounded-full ${
+                              className={`h-2 w-2 rounded-[1px] ${
                                 isClean ? 'bg-[#6E8A6A]' : 'bg-[#E2664B]'
                               }`}
                             />
@@ -808,14 +841,14 @@ export function ConsoleWorkspace({
                   </div>
                 )}
 
-                {/* Live Streaming Log State (While Running) */}
+                {/* Live Streaming Log State */}
                 {running && !result && (
                   <div className="p-4 sm:p-5 space-y-3">
                     <div className={`flex items-center gap-2 text-[12px] font-mono ${textSecondary}`}>
-                      <span className="h-2 w-2 rounded-full bg-[#E0A23A] animate-pulse" />
+                      <span className="h-2 w-2 bg-[#E0A23A] animate-pulse" />
                       <span>Phase: {phase}</span>
                     </div>
-                    <div className={`rounded-lg border p-4 font-mono text-[12px] leading-[1.7] space-y-1 max-h-[360px] overflow-y-auto ${innerBg}`}>
+                    <div className={`rounded-[2px] border p-4 font-mono text-[12px] leading-[1.7] space-y-1 max-h-[360px] overflow-y-auto ${innerBg}`}>
                       {spans.length === 0 ? (
                         <div className={textMuted}>Initializing offline sandbox workspace...</div>
                       ) : (
@@ -824,7 +857,7 @@ export function ConsoleWorkspace({
                             <span className={textPrimary}>
                               <span className={textMuted}>[{sp.duration_ms}ms]</span> {sp.name}
                             </span>
-                            <span className={sp.status === 'error' ? 'text-[#E2664B]' : 'text-[#6E8A6A]'}>
+                            <span className={sp.status === 'error' ? 'text-[#E2664B]' : 'text-[#90AA8D]'}>
                               {sp.status}
                             </span>
                           </div>
@@ -839,7 +872,7 @@ export function ConsoleWorkspace({
                   <div className="p-4 sm:p-5">
                     {result.adversary ? (
                       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                        <div className={`rounded-lg border overflow-hidden flex flex-col ${innerBg}`}>
+                        <div className={`rounded-[2px] border overflow-hidden flex flex-col ${innerBg}`}>
                           <div className={`px-3.5 py-2 border-b flex items-center justify-between text-[11px] font-mono ${borderSubtle} ${textMuted}`}>
                             <span className="flex items-center gap-1.5">
                               <Terminal className="w-3.5 h-3.5 text-[#E2664B]" />
@@ -848,7 +881,7 @@ export function ConsoleWorkspace({
                             <span>exit={result.adversary.exit_code}</span>
                           </div>
                           <pre
-                            className={`p-4 text-[12px] font-mono leading-[1.65] whitespace-pre-wrap overflow-x-auto max-h-[400px] ${
+                            className={`p-4 text-[12px] font-mono leading-[1.65] whitespace-pre-wrap overflow-x-auto max-h-[420px] ${
                               result.adversary.broke_patch
                                 ? dark
                                   ? 'text-[#FFA099]'
@@ -856,16 +889,18 @@ export function ConsoleWorkspace({
                                 : textPrimary
                             }`}
                           >
-                            {result.adversary.stdout || result.adversary.stderr || 'All blind adversary tests passed.'}
+                            {result.adversary.stdout ||
+                              result.adversary.stderr ||
+                              'All blind adversary tests passed.'}
                           </pre>
                         </div>
 
-                        <div className={`rounded-lg border overflow-hidden flex flex-col ${innerBg}`}>
+                        <div className={`rounded-[2px] border overflow-hidden flex flex-col ${innerBg}`}>
                           <div className={`px-3.5 py-2 border-b flex items-center justify-between text-[11px] font-mono ${borderSubtle} ${textMuted}`}>
                             <span>Held-Out Blind Test</span>
                             <span>{result.adversary.tokens_used} tok</span>
                           </div>
-                          <pre className={`p-4 text-[12px] font-mono leading-[1.65] whitespace-pre-wrap overflow-x-auto max-h-[400px] ${textPrimary}`}>
+                          <pre className={`p-4 text-[12px] font-mono leading-[1.65] whitespace-pre-wrap overflow-x-auto max-h-[420px] ${textPrimary}`}>
                             {result.adversary.test_code || '# No held-out test generated'}
                           </pre>
                         </div>
@@ -882,15 +917,15 @@ export function ConsoleWorkspace({
                 {result && evidenceTab === 'findings' && (
                   <div className="p-4 sm:p-5 space-y-4">
                     {result.deterministic_findings && result.deterministic_findings.length > 0 ? (
-                      <div className={`rounded-lg border divide-y ${innerBg} ${dark ? 'divide-white/[0.06]' : 'divide-[#E5E7EB]'}`}>
+                      <div className={`rounded-[2px] border divide-y ${innerBg} ${dark ? 'divide-[#1F1F23]' : 'divide-[#E4E4E7]'}`}>
                         {result.deterministic_findings.map((f, i) => (
                           <div key={i} className="p-3.5 flex flex-wrap items-center justify-between gap-2 text-[12px] font-mono">
                             <div className="flex items-center gap-2.5 min-w-0">
                               <span
-                                className={`px-2 py-0.5 rounded-md text-[10px] uppercase ${
+                                className={`px-2 py-0.5 rounded-[2px] border text-[10px] uppercase ${
                                   f.severity === 'hard_fail'
-                                    ? 'bg-[#C23B3B]/15 text-[#FF8A80]'
-                                    : 'bg-[#E0A23A]/15 text-[#E0A23A]'
+                                    ? 'border-[#C23B3B]/45 bg-[#C23B3B]/15 text-[#FFA099]'
+                                    : 'border-[#E0A23A]/45 bg-[#E0A23A]/15 text-[#E0A23A]'
                                 }`}
                               >
                                 {f.rule_id}
@@ -904,15 +939,15 @@ export function ConsoleWorkspace({
                         ))}
                       </div>
                     ) : (
-                      <div className={`rounded-lg border p-4 text-[13px] ${innerBg} ${textSecondary}`}>
+                      <div className={`rounded-[2px] border p-4 text-[13px] ${innerBg} ${textSecondary}`}>
                         Zero deterministic AST anti-cheat flags triggered.
                       </div>
                     )}
 
                     {result.retry_result && (
-                      <div className={`rounded-lg border overflow-hidden ${innerBg}`}>
+                      <div className={`rounded-[2px] border overflow-hidden ${innerBg}`}>
                         <div className={`px-4 py-2.5 border-b flex items-center justify-between text-[11.5px] font-mono ${borderSubtle}`}>
-                          <span className={result.retry_result.fixed ? 'text-[#86C792]' : 'text-[#E0A23A]'}>
+                          <span className={result.retry_result.fixed ? 'text-[#90AA8D]' : 'text-[#E0A23A]'}>
                             Auto-Fix ({result.retry_result.target_file}) ·{' '}
                             {result.retry_result.fixed ? 'VERIFIED FIXED' : 'STILL FAILING'}
                           </span>
@@ -920,7 +955,7 @@ export function ConsoleWorkspace({
                         </div>
                         <div className="p-4 space-y-3">
                           <p className={`text-[13px] ${textSecondary}`}>{result.retry_result.summary}</p>
-                          <pre className={`rounded-lg border p-3.5 text-[12px] font-mono overflow-x-auto max-h-[300px] ${cardBg} ${textPrimary}`}>
+                          <pre className={`rounded-[2px] border p-3.5 text-[12px] font-mono overflow-x-auto max-h-[300px] ${cardBg} ${textPrimary}`}>
                             {result.retry_result.revised_code}
                           </pre>
                         </div>
