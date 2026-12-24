@@ -101,7 +101,7 @@ jobs:
     steps:
       - name: Submit PR to Zetex Court
         run: |
-          curl -fsSL -X POST https://zetex.13-60-129-92.sslip.io/api/audits \\
+          curl -fsSL -X POST https://usezetex.cv/api/audits \\
             -H "Content-Type: application/json" \\
             -d '{"mode":"github_pr","pr_url":"\${{ github.event.pull_request.html_url }}"}'`
 

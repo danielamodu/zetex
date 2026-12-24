@@ -97,7 +97,7 @@ class LLMClient:
         headers = {
             "Authorization": f"Bearer {self.settings.openrouter_api_key}",
             "Content-Type": "application/json",
-            "HTTP-Referer": "https://zetex.13-60-129-92.sslip.io",
+            "HTTP-Referer": "https://usezetex.cv",
             "X-Title": "Zetex Verification Court",
         }
         url = f"{self.settings.llm_base_url.rstrip('/')}/chat/completions"
@@ -184,7 +184,7 @@ class LLMClient:
         headers = {
             "Authorization": f"Bearer {self.settings.openrouter_api_key}",
             "Content-Type": "application/json",
-            "HTTP-Referer": "https://zetex.13-60-129-92.sslip.io",
+            "HTTP-Referer": "https://usezetex.cv",
             "X-Title": "Zetex Verification Court",
         }
         url = f"{self.settings.llm_base_url.rstrip('/')}/chat/completions"

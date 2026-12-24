@@ -121,27 +121,7 @@ export function LandingPage({ onOpenConsole }: LandingPageProps) {
 
   return (
     <div className={`min-h-[100dvh] ${bg} ${textPrimary} transition-colors duration-200`}>
-      {/* 0A. Top Announcement Bar */}
-      <div className="relative border-b border-[#262523] bg-[#16161F] text-[#F3F1EC] overflow-hidden">
-        <div
-          className="h-[2px] w-full"
-          style={{ background: 'linear-gradient(90deg, #3A4FD1 0%, #E2664B 50%, #3A4FD1 100%)' }}
-        />
-        <div className="max-w-[1240px] mx-auto px-6 py-2.5 flex flex-wrap items-center justify-center gap-3 text-[13px]">
-          <span className="text-[#DAD6CD]">
-            Tested on 30 real PRs — <strong className="text-white">90% accuracy</strong> and{' '}
-            <strong className="text-white">8× fewer false alarms</strong> than plain AI review.
-          </span>
-          <button
-            onClick={() => onOpenConsole('bench')}
-            className="rounded-[2px] border border-[#3A4FD1]/70 bg-[#3A4FD1]/15 px-2.5 py-0.5 font-mono text-[11px] text-[#C9D6FE] hover:bg-[#3A4FD1]/30 transition-colors cursor-pointer"
-          >
-            See results →
-          </button>
-        </div>
-      </div>
-
-      {/* 0B. Sticky Top Navigation Bar */}
+      {/* 0. Sticky Top Navigation Bar */}
       <header
         className={`sticky top-0 z-40 h-[60px] border-b ${border} ${
           dark ? 'bg-[#111110]/92' : 'bg-[#F3F1EC]/92'

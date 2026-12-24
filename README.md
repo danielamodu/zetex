@@ -3,7 +3,7 @@
 **AI coding agents routinely game tests to turn CI green — hardcoding inputs, skipping assertions, swallowing exceptions, and shipping narrow boundary fixes.**
 **Zetex** does not compete with coding agents; it **judges them**. Submit any green-CI PR and Zetex's isolated multi-agent court tries to falsify it with a reproducible counterexample, deterministic AST anti-cheat analysis, diff-scoped mutation testing, and a downloadable SHA-256 Proof Bundle.
 
-- **Live Deployment (HTTPS):** https://zetex.13-60-129-92.sslip.io
+- **Live Deployment (HTTPS):** https://usezetex.cv
 - **License:** [MIT](LICENSE)
 - **Built for:** Zyrelyx Global AI Hackathon (Dec 2026)
 
