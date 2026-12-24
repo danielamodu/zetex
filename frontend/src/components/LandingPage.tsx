@@ -266,18 +266,30 @@ export function LandingPage({
       </header>
 
       <main className="max-w-[1240px] mx-auto px-4 sm:px-6">
-        {/* 1. HERO + 3x3 TOPOLOGY & LIVE TERMINAL */}
+        {/* 1. HERO + SOFT AMBIENT RIGHT GLOW + LIVE SHOWCASE */}
         <section className="relative pt-10 pb-14 sm:pt-16 sm:pb-20 lg:pt-24 lg:pb-28">
+          {/* Quiet atmospheric Indigo->Coral glow fading softly across the right half */}
           <div
-            className={`pointer-events-none absolute top-0 right-0 w-2/3 h-[340px] ${gridClass} opacity-70`}
+            className="pointer-events-none absolute -top-12 -right-24 w-[680px] h-[440px]"
             style={{
-              maskImage: 'radial-gradient(ellipse 70% 80% at 75% 35%, black 15%, transparent 75%)',
+              background: dark
+                ? 'radial-gradient(ellipse 60% 55% at 62% 45%, rgba(58, 79, 209, 0.24) 0%, rgba(226, 102, 75, 0.11) 42%, transparent 72%)'
+                : 'radial-gradient(ellipse 60% 55% at 62% 45%, rgba(58, 79, 209, 0.11) 0%, rgba(226, 102, 75, 0.06) 45%, transparent 72%)',
+              filter: 'blur(24px)',
+            }}
+          />
+          <div
+            className={`pointer-events-none absolute top-0 right-0 w-3/4 h-[380px] ${gridClass} ${
+              dark ? 'opacity-90' : 'opacity-75'
+            }`}
+            style={{
+              maskImage: 'radial-gradient(ellipse 68% 72% at 76% 42%, black 18%, transparent 78%)',
               WebkitMaskImage:
-                'radial-gradient(ellipse 70% 80% at 75% 35%, black 15%, transparent 75%)',
+                'radial-gradient(ellipse 68% 72% at 76% 42%, black 18%, transparent 78%)',
             }}
           />
 
-          <div className="relative max-w-[780px] space-y-5 sm:space-y-6">
+          <div className="relative max-w-[820px] space-y-5 sm:space-y-6">
             <h1 className="font-display font-light text-[38px] sm:text-[60px] lg:text-[78px] leading-[1.03] tracking-[-0.035em]">
               Catch AI code that{' '}
               <span className={dark ? 'zetex-gradient-text' : 'zetex-gradient-text-light'}>
