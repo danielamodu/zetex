@@ -135,6 +135,11 @@
   - *Done when:* `npm run build` succeeds, Console/Bench/CI/Trace match the landing page seamlessly in both dark and light modes, zero hardcoded fake metrics exist, and clicking a sample PR in the hero auto-starts that audit.
   - *Verification:* `cd frontend; npm run build` exits 0 and live HTTPS deployment serves updated bundle cleanly.
 
+- [ ] **T4.11 — Rebuild Console as a True Developer Workbench (Sidebar + Telemetry Strip + Tabbed Evidence/Logs Pane)**
+  - *What to do:* Replace the vertical stacked form in `/console` with a real 2-pane developer workbench (`ConsoleWorkspace.tsx`): persistent collapsible left sidebar (views, live PR presets list with status indicators, sandbox status, theme toggle), compact top PR URL command bar, 3-tile high-signal telemetry strip (Verdict, Sandbox & Latency bar chart, AST/Mutation score), and a clean tabbed Evidence/Logs/Trace workspace so developers see verdicts, failing counterexamples, held-out tests, and live OTel traces without endless scrolling.
+  - *Done when:* `npm run build` succeeds, desktop & mobile drawer work cleanly in both Dark and Light modes, all 4 presets + custom PR URL + Retry Fix + Proof Bundle + Cheat Bench + CI Gate work end-to-end.
+  - *Verification:* `cd frontend; npm run build` exits 0 and live deployment verified at `https://usezetex.cv/console`.
+
 - [ ] **T4.3 — Distribution & Visibility**
   - *What to do:* Configure custom domain (if purchased) or clean HTTPS URL, join Zyrelyx Discord/community channels, share a short live clip / carousel of a real counterexample breaking a green-CI PR before judging begins.
   - *Done when:* Live URL is public, tested in incognito, and at least 1 build-in-public update is posted.
