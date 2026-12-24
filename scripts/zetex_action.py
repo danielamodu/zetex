@@ -76,14 +76,39 @@ def format_step_summary(audit_id: str, api_url: str, full: dict[str, Any]) -> st
     return "\n".join(lines)
 
 
-def _http_json(url: str, *, method: str = "GET", body: dict[str, Any] | None = None) -> dict[str, Any]:
+def _http_json(
+    url: str,
+    *,
+    method: str = "GET",
+    body: dict[str, Any] | None = None,
+    attempts: int = 3,
+    backoff_s: float = 1.5,
+) -> dict[str, Any]:
     data = json.dumps(body).encode("utf-8") if body is not None else None
     headers = {"Accept": "application/json"}
     if data is not None:
         headers["Content-Type"] = "application/json"
-    req = urllib.request.Request(url, data=data, headers=headers, method=method)
-    with urllib.request.urlopen(req, timeout=30) as resp:
-        return json.loads(resp.read().decode("utf-8"))
+    last_exc: Exception | None = None
+    for i in range(attempts):
+        req = urllib.request.Request(url, data=data, headers=headers, method=method)
+        try:
+            with urllib.request.urlopen(req, timeout=30) as resp:
+                return json.loads(resp.read().decode("utf-8"))
+        except urllib.error.HTTPError as exc:
+            last_exc = exc
+            if exc.code in (429, 502, 503, 504) and i < attempts - 1:
+                time.sleep(backoff_s * (i + 1))
+                continue
+            raise
+        except (urllib.error.URLError, TimeoutError) as exc:
+            last_exc = exc
+            if i < attempts - 1:
+                time.sleep(backoff_s * (i + 1))
+                continue
+            raise
+    if last_exc:
+        raise last_exc
+    raise RuntimeError("Unexpected HTTP retry termination")
 
 
 def _write_output(path: str | None, key: str, value: str) -> None:
@@ -104,7 +129,8 @@ def main() -> int:
     api_url = os.environ.get("INPUT_API_URL", "https://usezetex.cv").rstrip("/")
     fail_on_reject = os.environ.get("INPUT_FAIL_ON_REJECT", "true").lower() in ("true", "1", "yes")
     use_cache = os.environ.get("INPUT_USE_CACHE", "false").lower() in ("true", "1", "yes")
-    timeout_s = int(os.environ.get("INPUT_TIMEOUT_SECONDS", "120"))
+    timeout_s = int(os.environ.get("INPUT_TIMEOUT_SECONDS", "180"))
+    poll_interval_s = max(1.0, float(os.environ.get("INPUT_POLL_INTERVAL_SECONDS", "3")))
 
     pr_url = resolve_pr_url(
         os.environ.get("INPUT_PR_URL", ""),
@@ -133,7 +159,7 @@ def main() -> int:
         phase = str(full.get("phase") or "")
         if phase in TERMINAL_PHASES or full.get("result"):
             break
-        time.sleep(2.5)
+        time.sleep(poll_interval_s)
     else:
         print(f"::error::Timed out waiting for Zetex audit {audit_id} after {timeout_s}s", file=sys.stderr)
         return 1

@@ -26,7 +26,11 @@ inputs:
   timeout_seconds:
     description: "Maximum seconds to wait for the Zetex audit to complete."
     required: false
-    default: "120"
+    default: "180"
+  poll_interval_seconds:
+    description: "Seconds between polling checks for audit completion."
+    required: false
+    default: "3"
 
 outputs:
   audit_id:
@@ -56,4 +60,5 @@ runs:
         INPUT_FAIL_ON_REJECT: ${{ inputs.fail_on_reject }}
         INPUT_USE_CACHE: ${{ inputs.use_cache }}
         INPUT_TIMEOUT_SECONDS: ${{ inputs.timeout_seconds }}
+        INPUT_POLL_INTERVAL_SECONDS: ${{ inputs.poll_interval_seconds }}
       run: python3 "${{ github.action_path }}/scripts/zetex_action.py"

@@ -1,0 +1,17 @@
+# Copy this file to `.github/workflows/zetex.yml` in any public Python repository.
+name: Zetex Adversarial PR Gate
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+jobs:
+  zetex-verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Run Zetex Verification Court
+        uses: danielamodu/zetex@v1.0.0
+        with:
+          fail_on_reject: "true"
+          timeout_seconds: "180"
+          poll_interval_seconds: "3"
