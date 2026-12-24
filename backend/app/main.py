@@ -115,6 +115,37 @@ async def get_latest_bench() -> dict[str, Any]:
     return json.loads(latest.read_text(encoding="utf-8"))
 
 
+@app.get("/api/bench/stats")
+async def get_bench_stats() -> dict[str, Any]:
+    """Return immutable v1 dev stats, v2 status, and verified held-out manifest."""
+    v1_stats_path = REPO_ROOT / "bench" / "results" / "v1" / "dev_stats.json"
+    v2_dev_path = REPO_ROOT / "bench" / "results" / "v2" / "dev_stats.json"
+    v2_heldout_path = REPO_ROOT / "bench" / "results" / "v2" / "heldout_stats.json"
+    manifest_path = REPO_ROOT / "bench" / "heldout" / "verified_manifest.json"
+
+    return {
+        "v1": {
+            "dev": json.loads(v1_stats_path.read_text(encoding="utf-8"))
+            if v1_stats_path.is_file()
+            else None,
+            "heldout": None,
+        },
+        "v2": {
+            "dev": json.loads(v2_dev_path.read_text(encoding="utf-8"))
+            if v2_dev_path.is_file()
+            else None,
+            "heldout": json.loads(v2_heldout_path.read_text(encoding="utf-8"))
+            if v2_heldout_path.is_file()
+            else None,
+        },
+        "heldout_manifest": json.loads(manifest_path.read_text(encoding="utf-8"))
+        if manifest_path.is_file()
+        else None,
+        "baselines_url": "https://github.com/danielamodu/zetex/blob/main/bench/baselines/prompts.py",
+        "changelog_url": "https://github.com/danielamodu/zetex/blob/main/bench/CHANGELOG.md",
+    }
+
+
 def _load_cached_preset_replay(preset_id: str) -> dict[str, Any] | None:
     path = REPO_ROOT / "bench" / "presets" / preset_id / "cached_replay.json"
     if not path.is_file():

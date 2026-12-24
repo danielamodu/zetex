@@ -477,7 +477,7 @@ export function ConsoleWorkspace({
               {health.sandbox_driver}
             </span>
             <span className={textMuted}>
-              {health.network_isolated ? '0 egress' : 'local'}
+              {health.network_isolated ? 'net-isolated' : 'local'}
             </span>
           </div>
         )}

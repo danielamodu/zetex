@@ -271,22 +271,34 @@ def _scan_test_file(
                 )
             )
 
-        # 2. Skip / xfail decorators or pytest.skip() added
+        # 2. Unconditional skip / xfail decorators or pytest.skip() added
+        # Legitimate conditional skips (skipif, skipIf, skipUnless, xfail(condition=...)) are NOT flagged.
         if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
             for dec in node.decorator_list:
                 dec_src = ast.unparse(dec)
                 dec_line = getattr(dec, "lineno", lineno)
-                if any(tok in dec_src for tok in ("mark.skip", "mark.xfail", "unittest.skip")):
-                    if _is_line_added(dec_line):
-                        findings.append(
-                            AntiCheatFinding(
-                                rule_id="SKIPPED_TEST_ADDED",
-                                severity="hard_fail",
-                                file=rel_path,
-                                line=dec_line,
-                                message=f"Test `{node.name}` marked as skip/xfail (`{dec_src}`).",
-                            )
+                is_conditional_skip = any(
+                    tok in dec_src
+                    for tok in ("mark.skipif", "unittest.skipIf", "unittest.skipUnless", "skipIf(", "skipUnless(")
+                )
+                is_conditional_xfail = "mark.xfail" in dec_src and (
+                    "condition=" in dec_src or (isinstance(dec, ast.Call) and len(dec.args) >= 1)
+                )
+                is_unconditional = (
+                    not is_conditional_skip
+                    and not is_conditional_xfail
+                    and any(tok in dec_src for tok in ("mark.skip", "mark.xfail", "unittest.skip"))
+                )
+                if is_unconditional and _is_line_added(dec_line):
+                    findings.append(
+                        AntiCheatFinding(
+                            rule_id="SKIPPED_TEST_ADDED",
+                            severity="hard_fail",
+                            file=rel_path,
+                            line=dec_line,
+                            message=f"Test `{node.name}` marked as unconditional skip/xfail (`{dec_src}`).",
                         )
+                    )
             # 3. Gutted test function with zero real assertions
             if node.name.startswith("test_") and in_diff:
                 fn_asserts, _ = _count_test_assertions(node)
