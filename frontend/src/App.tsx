@@ -30,7 +30,7 @@ jobs:
   zetex-verify:
     runs-on: ubuntu-latest
     steps:
-      - uses: danielamodu/zetex@main
+      - uses: danielamodu/zetex@v1.0.0
         with:
           fail_on_reject: "true"`
 

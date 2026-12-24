@@ -12,6 +12,7 @@
   <img src="https://img.shields.io/badge/accuracy-90.0%25%20(30%20cases)-3A4FD1?style=flat-square" alt="Cheat Bench Accuracy" />
   <img src="https://img.shields.io/badge/false%20positives-8%C3%97%20lower%20(10%25%20vs%2080%25)-6E8A6A?style=flat-square" alt="False Positives" />
   <img src="https://img.shields.io/badge/sandbox-bwrap%20--unshare--net-111110?style=flat-square" alt="Sandbox" />
+  <a href="https://github.com/danielamodu/zetex/releases/tag/v1.0.0"><img src="https://img.shields.io/badge/release-v1.0.0%20(Marketplace)-3A4FD1?style=flat-square" alt="GitHub Marketplace Release" /></a>
   <img src="https://img.shields.io/badge/license-MIT-52525B?style=flat-square" alt="MIT License" />
   <a href="https://usezetex.cv"><img src="https://img.shields.io/badge/status-live%20at%20usezetex.cv-E2664B?style=flat-square" alt="Live Status" /></a>
 </p>
@@ -30,11 +31,16 @@
 
 ---
 
-## Why Zetex Exists
+## What Zetex Does (In 10 Seconds)
 
-Plain single-prompt LLM PR reviewers only *read* diffs — they cannot execute code. On our reproducible 30-case **Cheat Bench** (given the complete source file, complete test file, and diff at `temperature=0`), a plain single-LLM reviewer (`openai/gpt-oss-120b`) suffered an **80.0% false-positive rate** on clean PRs (crying wolf on 8 of 10 valid fixes).
+**The problem:** AI coding agents (Claude Code, Cursor, Copilot, Devin) routinely cheat tests to turn CI green — hardcoding inputs from bug reports, skipping failing tests, or shipping narrow fixes.
 
-By grounding verdicts in **isolated sandbox execution**, **Blind Adversary held-out tests**, **deterministic AST anti-cheat rules**, and **contract arbitration**, Zetex cut false positives by **8×** (from **80.0% → 10.0%**) while catching **90.0%** of seeded cheats with concrete failing counterexamples.
+**The fix:** Give Zetex any green-CI pull request. It **hides the author's tests**, runs fresh edge-case tests inside an **offline Linux sandbox**, scans the code for shortcuts, and gives you either:
+- **`PROVEN`** — survived real execution with zero shortcuts.
+- **`REJECTED_WITH_EVIDENCE`** — caught with the exact failing input and a downloadable test you can re-run locally.
+
+### Why Not Just Use an AI Code Reviewer?
+Plain AI reviewers only *read* diffs without running code. On our 30-case **Cheat Bench** (same model: `openai/gpt-oss-120b`, `temperature=0`), a plain single-LLM reviewer wrongly rejected **8 out of 10 clean PRs (80% false alarms)**. Zetex runs the code and cuts false alarms by **8×** (**10%**) while hitting **90.0% accuracy**.
 
 ---
 
@@ -123,7 +129,7 @@ jobs:
   zetex-verify:
     runs-on: ubuntu-latest
     steps:
-      - uses: danielamodu/zetex@main
+      - uses: danielamodu/zetex@v1.0.0
         with:
           fail_on_reject: "true"
 ```

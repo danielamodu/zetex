@@ -273,7 +273,7 @@ export function LandingPage({
 
       <main className="max-w-[1240px] mx-auto px-4 sm:px-6">
         {/* 1. HERO + SOFT AMBIENT RIGHT GLOW + LIVE SHOWCASE */}
-        <section className="relative pt-10 pb-14 sm:pt-16 sm:pb-20 lg:pt-24 lg:pb-28">
+        <section className="relative pt-12 pb-16 sm:pt-20 sm:pb-24 lg:pt-28 lg:pb-36">
           {/* Quiet atmospheric Indigo->Coral glow fading softly across the right half */}
           <div
             className="pointer-events-none absolute -top-12 -right-24 w-[680px] h-[440px]"
@@ -575,7 +575,7 @@ export function LandingPage({
         </section>
 
         {/* 2. PROOF STRIP */}
-        <section className={`py-10 border-y ${border}`}>
+        <section className={`py-14 sm:py-16 border-y ${border}`}>
           <div className="flex flex-wrap items-center justify-between gap-2 mb-6">
             <span className={`font-mono text-[11px] uppercase tracking-[0.12em] ${textMuted}`}>
               PROVEN ON 30 REAL BENCHMARK CASES &amp; PUBLIC GITHUB PRS
@@ -607,7 +607,7 @@ export function LandingPage({
         </section>
 
         {/* 3. THREE-STEP FLOW */}
-        <section id="how-it-works" className="py-24 lg:py-32">
+        <section id="how-it-works" className="py-24 sm:py-32 lg:py-40">
           <h2 className="font-display font-light text-[40px] sm:text-[52px] leading-[1.05] tracking-[-0.025em] mb-14">
             Paste, test, prove.
           </h2>
@@ -799,7 +799,7 @@ export function LandingPage({
         </section>
 
         {/* 5. CONTIGUOUS 1PX-HAIRLINE BENTO SHOWCASE (Render-level calm & bottom-bleed visuals) */}
-        <section id="features" className="py-24 lg:py-32">
+        <section id="features" className="py-24 sm:py-32 lg:py-40">
           <h2 className="font-display font-light text-[40px] sm:text-[54px] leading-[1.04] tracking-[-0.03em] max-w-[700px] mb-14">
             Real execution beats guessing from a diff
           </h2>
@@ -1109,7 +1109,7 @@ export function LandingPage({
         </section>
 
         {/* 6. INTERACTIVE 5-SLIDE CASE PROOF CAROUSEL */}
-        <section id="proof" className="py-20 lg:py-24">
+        <section id="proof" className="py-24 sm:py-28 lg:py-36">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
             <div
               className={`lg:col-span-5 aspect-[4/3] lg:aspect-square rounded-[2px] ${slideMesh} zetex-noise p-8 flex flex-col justify-between text-white border ${
@@ -1193,7 +1193,7 @@ export function LandingPage({
         </section>
 
         {/* 7. 4x2 CAPABILITIES GRID */}
-        <section className="py-20 lg:py-24">
+        <section className="py-24 sm:py-28 lg:py-36">
           <div className="max-w-[600px] mb-14 space-y-3">
             <h2 className="font-display font-light text-[40px] sm:text-[48px] leading-[1.06] tracking-[-0.025em]">
               Built for teams shipping AI code
@@ -1269,7 +1269,7 @@ export function LandingPage({
         </section>
 
         {/* 8. 3x2 SECURITY GRID */}
-        <section className={`py-20 lg:py-24 border-t ${border}`}>
+        <section className={`py-24 sm:py-28 lg:py-36 border-t ${border}`}>
           <div className="max-w-[600px] mb-14 space-y-3">
             <h2 className="font-display font-light text-[40px] sm:text-[48px] leading-[1.06] tracking-[-0.025em]">
               Safe on untrusted code by default
@@ -1325,7 +1325,7 @@ export function LandingPage({
         </section>
 
         {/* 9. BOTTOM HORIZON-GLOW CTA BANNER */}
-        <section className="my-12 rounded-[2px] border border-[#2B2D42] zetex-mesh-horizon zetex-noise px-6 py-20 sm:py-28 text-center text-[#F3F1EC] relative overflow-hidden">
+        <section className="my-16 sm:my-24 rounded-[2px] border border-[#2B2D42] zetex-mesh-horizon zetex-noise px-6 py-20 sm:py-28 text-center text-[#F3F1EC] relative overflow-hidden">
           <div className="max-w-[640px] mx-auto space-y-6 relative z-10">
             <h2 className="font-display font-light text-[42px] sm:text-[56px] leading-[1.04] tracking-[-0.03em]">
               Stop merging green lies.
