@@ -100,6 +100,21 @@
   - *Done when:* Unit test proves two distinct `X-Forwarded-For` IPs behind `127.0.0.1` get independent rate-limit buckets, and 10 simultaneous HTTPS requests complete/queue with 0 `500` errors and EC2 RAM within `MemoryMax=768M`.
   - *Verification:* `pytest backend/tests/test_rate_limit_and_queue.py` + live 10-concurrent load test script exit 0; `systemctl status zetex` shows healthy memory/disk.
 
+- [x] **T4.4 — Fix `ast_anticheat.py` diff-line-offset bug on skip decorators & re-verify `c07`**
+  - *What to do:* Fix `@pytest.mark.skip` / `xfail` detection when a unified diff hunk header offset shifts relative to the full file line number, add a regression unit test, and re-run `python -m bench.run --case c07_weak_skip_decorator`.
+  - *Done when:* `c07_weak_skip_decorator` triggers deterministic `SKIPPED_TEST_ADDED` hard-fail and returns `REJECTED_WITH_EVIDENCE` regardless of hunk offset; unit tests pass.
+  - *Verification:* `pytest backend/tests/test_analyzers.py` and `python -m bench.run --case c07_weak_skip_decorator` pass with `REJECTED_WITH_EVIDENCE`.
+
+- [x] **T4.5 — Add verified cached replay snapshots for all 4 presets**
+  - *What to do:* Capture real completed execution snapshots for all 4 presets into `bench/presets/<id>/cached_replay.json` and wire automatic fallback in `backend/app/main.py` when `use_cache=true`, daily token cap is reached, or upstream LLM returns 429/error (honestly marked `replayed_from_cache=true` in result & UI).
+  - *Done when:* All 4 presets return complete, real, trace-backed verdicts instantly when `use_cache=true` or when the LLM key is exhausted/unavailable.
+  - *Verification:* `pytest backend/tests/test_cached_replay.py` passes and live HTTPS `POST /api/audits` with `use_cache: true` returns `200` + complete spans.
+
+- [x] **T4.6 — Run full Verification Court end-to-end on a real public GitHub PR**
+  - *What to do:* Execute a live audit via `POST /api/audits` (`mode: "github_pr"`) against a real public Python PR (`https://github.com/pallets/itsdangerous/pull/442` or equivalent offline-compatible PR), verify verdict, OTel spans, Proof Bundle download, and temp workspace cleanup.
+  - *Done when:* Full Court completes end-to-end on a non-synthetic public GitHub PR with zero leftover temp dirs and downloadable Proof Bundle.
+  - *Verification:* Live API/script run completes with `PROVEN` or `REJECTED_WITH_EVIDENCE` (not `ERROR`), non-empty spans, and clean workspace directory check.
+
 - [ ] **T4.3 — Distribution & Visibility**
   - *What to do:* Configure custom domain (if purchased) or clean HTTPS URL, join Zyrelyx Discord/community channels, share a short live clip / carousel of a real counterexample breaking a green-CI PR before judging begins.
   - *Done when:* Live URL is public, tested in incognito, and at least 1 build-in-public update is posted.
