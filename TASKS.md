@@ -155,6 +155,35 @@
   - *Done when:* MCP server imports cleanly, exposes all 4 tools via `list_tools()`, unit tests pass, and README documents Claude Code / Cursor configuration.
   - *Verification:* `pytest backend/tests/test_action_and_public_mcp.py` exits 0.
 
+---
+
+## Milestone 6 — Autonomous Docket Mode & Per-Repo Policy (`zetex.yml`)
+
+- [x] **T6.1 — Persistent Docket Queue, Migrations, Regression Corpus & Heartbeat**
+  - *What to do:* Add idempotent SQLite WAL tables (`docket_jobs`, `regression_corpus`, `worker_state`, `watcher_etags`, `chaos_events`, `personal_repos`) in `backend/docket/store.py` with states (`queued`, `running`, `done`, `inconclusive`, `skipped`, `dead`), job key `repo+pr+head_sha`, exponential backoff + jitter, circuit breaker, dead-letter queue, manual verification field (`confirmed`/`not_confirmed`/`unreviewed`), and regression corpus replay.
+  - *Done when:* Unit tests verify idempotency, worker-crash recovery, circuit breaker, DLQ, manual confirmation counts, and corpus recording.
+  - *Verification:* `pytest backend/tests/test_docket_and_policy.py` exits 0 (`8 passed`).
+
+- [x] **T6.2 — Autonomous GitHub PR Watcher, Explicit `ai_authored` Signals & Chaos Endpoint**
+  - *What to do:* Implement `backend/docket/watcher.py` (authenticated GitHub polling with ETags/conditional requests, rate-limit backoff, explicit `ai_authored` signal detection only — bot author, `copilot/`|`claude/`|`codex/`|`devin/` branch prefix, `Co-Authored-By` AI trailer, `"Generated with"` body text — storing exact signal and logged `SKIPPED` reasons) and admin-token-protected chaos injection endpoint (`POST /api/chaos`).
+  - *Done when:* Watcher detects explicit signals without guessing, handles simulated `429` without duplicate audits, and records traces.
+  - *Verification:* `pytest backend/tests/test_docket_and_policy.py` exits 0.
+
+- [x] **T6.3 — Strict `zetex.yml` Policy Schema, Base-Branch Enforcement, Safety Guards & Self-Host Compose**
+  - *What to do:* Add `backend/policy/zetex_policy.schema.json`, `backend/policy/loader.py` (strict schema rejecting unknown fields, blocking sandbox disable / network egress / path traversal / shell injection, defaulting to `shadow` mode, reading strictly from base branch never PR head), and `docker-compose.yml` for self-hosting with zero calls to `usezetex.cv`.
+  - *Done when:* Unit tests prove PR head cannot override `zetex.yml`, unknown fields are rejected, and all 4 safety violations fail closed.
+  - *Verification:* `pytest backend/tests/test_docket_and_policy.py` exits 0.
+
+- [x] **T6.4 — Docket & Heartbeat API + UI + Live Rolling Deploy**
+  - *What to do:* Mount `/api/docket`, `/api/docket/{job_key}/verify`, `/api/heartbeat`, `/api/chaos`, and `/api/repos` in `backend/app/main.py`; wire **Docket** & **Heartbeat** view into Console (`DocketView.tsx` in `ConsoleWorkspace.tsx` + `App.tsx`); deploy with rolling restart to `https://usezetex.cv` without interrupting existing services.
+  - *Done when:* Live HTTPS endpoints return computed record counts (`N/A` where unpopulated), UI renders Docket + Heartbeat cleanly, and all tests pass.
+  - *Verification:* `pytest backend/tests/test_docket_and_policy.py backend/tests/test_bench_stats.py backend/tests/test_analyzers.py` + `cd frontend; npm run build` + live HTTPS checks exit 0.
+
+- [ ] **T6.5 — Follow-Up: Scheduled Watcher Loop, `zetex calibrate` CLI & Seeded Arena Runner**
+  - *What to do:* Add background watcher worker loop (`backend/docket/worker.py`) for unattended 10–15 min polling with `GITHUB_TOKEN`, implement `backend/policy/calibrate.py` (`zetex calibrate --repo <url> --n 50`), and add the 20-bug seeded Arena repo + `/api/arena` multi-model leaderboard.
+  - *Done when:* First 3 autonomous runs appear on `/api/docket` with timestamps, `zetex calibrate` outputs a Wilson-CI report, and Arena leaderboard reports CIs from real stored runs.
+  - *Verification:* Live `/api/docket` returns ≥3 autonomous records with timestamps and `pytest` covers `calibrate.py`.
+
 - [ ] **T4.3 — Distribution & Visibility**
   - *What to do:* Configure custom domain (if purchased) or clean HTTPS URL, join Zyrelyx Discord/community channels, share a short live clip / carousel of a real counterexample breaking a green-CI PR before judging begins.
   - *Done when:* Live URL is public, tested in incognito, and at least 1 build-in-public update is posted.
