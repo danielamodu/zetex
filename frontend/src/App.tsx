@@ -53,6 +53,7 @@ interface AuditResult {
   ci_author_stdout: string
   sandbox_driver: string
   network_isolated: boolean
+  replayed_from_cache?: boolean
   pr_diff: string
   arbitration_reason?: string
   deterministic_findings?: Array<{
@@ -370,6 +371,7 @@ export default function App() {
                       <div className="font-mono text-[11px] uppercase tracking-widest text-zinc-400">
                         Author CI: {result.ci_author_tests_passed ? 'GREEN' : 'RED'} · Sandbox:{' '}
                         {result.sandbox_driver} ({result.network_isolated ? '--network=none' : 'local'})
+                        {result.replayed_from_cache ? ' · CACHED REPLAY' : ''}
                         {result.mutation_score && result.mutation_score.total_mutants > 0
                           ? ` · Mutation Kill: ${Math.round(result.mutation_score.score * 100)}% (${result.mutation_score.killed}/${result.mutation_score.total_mutants})`
                           : ''}

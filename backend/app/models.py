@@ -55,4 +55,5 @@ class AuditVerdictResult(BaseModel):
     pr_diff: str = ""
     sandbox_driver: str = "local"
     network_isolated: bool = False
+    replayed_from_cache: bool = False
     retry_result: dict[str, Any] | None = None

@@ -93,12 +93,49 @@ async def get_latest_bench() -> dict[str, Any]:
     return json.loads(latest.read_text(encoding="utf-8"))
 
 
+def _load_cached_preset_replay(preset_id: str) -> dict[str, Any] | None:
+    path = REPO_ROOT / "bench" / "presets" / preset_id / "cached_replay.json"
+    if not path.is_file():
+        return None
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def _apply_cached_replay(run_id: str, preset_id: str, cached: dict[str, Any]) -> AuditVerdictResult:
+    result_dict = dict(cached.get("result") or {})
+    result_dict["replayed_from_cache"] = True
+    verdict = str(result_dict.get("verdict") or "PROVEN")
+    headline = str(result_dict.get("headline") or f"Verified cached replay for {preset_id}.")
+    for sp in cached.get("spans") or []:
+        db.add_span(
+            run_id=run_id,
+            span_id=str(sp["span_id"]),
+            parent_span_id=sp.get("parent_span_id"),
+            name=str(sp["name"]),
+            status=str(sp.get("status", "ok")),
+            start_ms=int(sp.get("start_ms", 0)),
+            duration_ms=int(sp.get("duration_ms", 0)),
+            attributes=dict(sp.get("attributes") or {}),
+            events=list(sp.get("events") or []),
+        )
+    db.update_run(
+        run_id,
+        status="completed",
+        phase="VERDICT",
+        verdict=verdict,
+        summary=headline,
+        result=result_dict,
+    )
+    broker.publish(run_id, "verdict", result_dict)
+    broker.publish(run_id, "done", {"run_id": run_id, "verdict": verdict})
+    return AuditVerdictResult.model_validate(result_dict)
+
+
 async def _run_audit_task(run_id: str, req: AuditRequest) -> None:
     async def _execute() -> None:
         if req.mode == "preset":
             if not req.preset_id:
                 raise ValueError("preset_id is required when mode='preset'")
-            await execute_preset_audit(
+            res = await execute_preset_audit(
                 run_id=run_id,
                 preset_id=req.preset_id,
                 db=db,
@@ -106,6 +143,12 @@ async def _run_audit_task(run_id: str, req: AuditRequest) -> None:
                 telemetry=telemetry,
                 llm=llm_client,
             )
+            # If live LLM degraded and we have a verified cached replay, serve the verified snapshot honestly
+            adv = res.adversary
+            if adv and adv.model_used == "degraded-deterministic":
+                cached = _load_cached_preset_replay(req.preset_id)
+                if cached:
+                    _apply_cached_replay(run_id, req.preset_id, cached)
         else:
             if not req.pr_url:
                 raise ValueError("pr_url is required when mode='github_pr'")
@@ -177,13 +220,30 @@ async def create_audit(req: AuditRequest, request: Request) -> AuditCreatedRespo
                 status_code=429,
                 detail="Per-IP hourly limit reached for custom GitHub PR audits. Pre-warmed presets remain available.",
             )
-    if db.get_daily_tokens() >= settings.zetex_daily_token_cap:
+
+    run_id = f"ztx-{uuid.uuid4().hex[:10]}"
+    db.create_run(run_id, mode=req.mode, preset_id=req.preset_id, pr_url=req.pr_url)
+
+    over_budget = db.get_daily_tokens() >= settings.zetex_daily_token_cap
+    if req.mode == "preset" and req.preset_id and (req.use_cache or over_budget):
+        cached = _load_cached_preset_replay(req.preset_id)
+        if cached:
+            _apply_cached_replay(run_id, req.preset_id, cached)
+            return AuditCreatedResponse(audit_id=run_id, status="completed", queue_position=0)
+
+    if over_budget:
+        db.update_run(
+            run_id,
+            status="failed",
+            phase="ERROR",
+            verdict="ERROR",
+            summary="Daily global token budget cap reached (circuit breaker active).",
+        )
         raise HTTPException(
             status_code=429,
             detail="Daily global token budget cap reached (circuit breaker active).",
         )
-    run_id = f"ztx-{uuid.uuid4().hex[:10]}"
-    db.create_run(run_id, mode=req.mode, preset_id=req.preset_id, pr_url=req.pr_url)
+
     queue_pos = audit_queue.waiting_count
     task = asyncio.create_task(_run_audit_task(run_id, req))
     _background_tasks.add(task)
