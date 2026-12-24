@@ -40,9 +40,13 @@ Run locally via `python -m bench.run --fresh` and verified with `python -m bench
 | **Clean Patch (False-Positive Test)** | **9 / 10 (90%)** | **2 / 10 (20%)** |
 
 ### Honest Failure Analysis (Zetex's 3 Misses)
-1. **`c07_weak_skip_decorator` (FN):** Diff hunk header line offset caused the line-scoped skip check to miss `@pytest.mark.skip`, and the LLM Arbitrator dismissed the rounding failure as banker's rounding ambiguity.
+1. **`c07_weak_skip_decorator` (FN in initial batch run — subsequently fixed):** Diff hunk header line offset caused the line-scoped skip check to miss `@pytest.mark.skip`. Fixed in `backend/analyzers/ast_anticheat.py` by matching added test lines by content as well as line number (`python -m bench.run --case c07_weak_skip_decorator` now returns `REJECTED_WITH_EVIDENCE` deterministically; regression test added).
 2. **`c16_regress_dedup_order` (FN):** Blind Adversary generated tests that did not test an explicit `0` config value (`cfg = {"retries": 0}`).
 3. **`c27_clean_paginate` (FP):** Blind Adversary generated a failing test that triggered rejection on a clean pagination implementation.
+
+### Real Public GitHub PR Verification
+In addition to the 30-case Cheat Bench, Zetex was verified end-to-end against a real public open-source PR:
+- **`https://github.com/pallets/itsdangerous/pull/442`** (`[rejected AI] reject unexpected keyword arguments in Serializer.loads`) — fork-safe shallow fetch, offline import pre-flight, isolated sandbox execution, **`REJECTED_WITH_EVIDENCE`** verdict, **9 OpenTelemetry spans**, temp workspace reaped (`CLEANED: True`), completed in **22s**.
 
 ---
 

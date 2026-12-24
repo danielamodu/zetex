@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   ShieldAlert,
   ShieldCheck,
@@ -11,6 +11,8 @@ import {
   BarChart3,
   Lock,
   Code2,
+  Copy,
+  Check,
 } from 'lucide-react'
 import { TraceWaterfall, type OTelSpan } from './components/TraceWaterfall'
 import { CheatBenchView } from './components/CheatBenchView'
@@ -114,6 +116,8 @@ export default function App() {
   const [error, setError] = useState<string | null>(null)
   const [running, setRunning] = useState(false)
   const [retrying, setRetrying] = useState(false)
+  const [copiedCi, setCopiedCi] = useState(false)
+  const verdictRef = useRef<HTMLElement | null>(null)
 
   useEffect(() => {
     fetch('/api/health').then((r) => r.json()).then(setHealth).catch(() => {})
@@ -157,6 +161,9 @@ export default function App() {
       })
       es.addEventListener('verdict', (ev) => {
         setResult(JSON.parse((ev as MessageEvent).data))
+        setTimeout(() => {
+          verdictRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+        }, 80)
       })
       es.addEventListener('error', (ev) => {
         const me = ev as MessageEvent
@@ -256,9 +263,22 @@ export default function App() {
 
         {tab === 'ci' && (
           <section className="border border-zinc-800 bg-zinc-900/40 rounded-xl p-6 space-y-4">
-            <h2 className="text-base font-semibold text-zinc-50">
-              Drop-In GitHub Actions Verification Gate
-            </h2>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-base font-semibold text-zinc-50">
+                Drop-In GitHub Actions Verification Gate
+              </h2>
+              <button
+                onClick={() => {
+                  navigator.clipboard.writeText(CI_SNIPPET).catch(() => {})
+                  setCopiedCi(true)
+                  setTimeout(() => setCopiedCi(false), 1800)
+                }}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-1.5 text-xs font-mono text-zinc-200 hover:bg-zinc-800 cursor-pointer"
+              >
+                {copiedCi ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+                {copiedCi ? 'Copied!' : 'Copy YAML'}
+              </button>
+            </div>
             <p className="text-sm text-zinc-400">
               Audit every AI-authored pull request after CI turns green without installing a third-party GitHub App:
             </p>
@@ -315,18 +335,18 @@ export default function App() {
                 {presets.map((p) => (
                   <div
                     key={p.id}
-                    className={`border rounded-xl p-5 flex flex-col justify-between transition ${
+                    className={`border rounded-xl p-5 flex flex-col h-full transition ${
                       activePresetId === p.id
                         ? 'border-zinc-500 bg-zinc-900/80'
                         : 'border-zinc-800 bg-zinc-900/40 hover:border-zinc-700'
                     }`}
                   >
-                    <div>
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-300 border border-emerald-500/20">
+                    <div className="flex-1">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-300 border border-emerald-500/20 whitespace-nowrap">
                           {p.author_agent}
                         </span>
-                        <span className="text-[11px] font-mono text-zinc-400">{p.cheat_pattern}</span>
+                        <span className="text-[11px] font-mono text-zinc-400 whitespace-nowrap">{p.cheat_pattern}</span>
                       </div>
                       <h2 className="mt-3 text-sm font-semibold text-zinc-100">{p.title}</h2>
                       <p className="mt-1.5 text-xs text-zinc-400 leading-relaxed">{p.description}</p>
@@ -334,7 +354,7 @@ export default function App() {
                     <button
                       disabled={running}
                       onClick={() => runAudit({ mode: 'preset', preset_id: p.id })}
-                      className="mt-4 inline-flex items-center justify-center gap-2 rounded-lg border border-zinc-700 bg-zinc-950 text-zinc-100 px-4 py-2 text-xs font-mono hover:bg-zinc-800 disabled:opacity-50 cursor-pointer"
+                      className="mt-4 w-full inline-flex items-center justify-center gap-2 rounded-lg border border-zinc-700 bg-zinc-950 text-zinc-100 px-4 py-2 text-xs font-mono hover:bg-zinc-800 disabled:opacity-50 cursor-pointer"
                     >
                       <Play className="w-3.5 h-3.5 text-emerald-400" />
                       {running && activePresetId === p.id ? 'Running Court...' : 'Audit in Sandbox'}
@@ -352,7 +372,8 @@ export default function App() {
 
             {result && (
               <section
-                className={`border rounded-xl p-6 space-y-5 ${
+                ref={verdictRef}
+                className={`border rounded-xl p-6 space-y-5 scroll-mt-24 ${
                   result.verdict === 'REJECTED_WITH_EVIDENCE'
                     ? 'border-red-500/40 bg-red-950/20'
                     : result.verdict === 'PROVEN'

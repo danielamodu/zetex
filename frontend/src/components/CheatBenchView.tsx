@@ -120,7 +120,7 @@ export function CheatBenchView() {
           </p>
         </div>
         <span className="text-xs font-mono px-2.5 py-1 rounded bg-emerald-500/10 text-emerald-300 border border-emerald-500/20">
-          Reproducible via `python -m bench.run --fresh`
+          Reproducible via <code>python -m bench.run --fresh</code>
         </span>
       </div>
 
@@ -131,22 +131,22 @@ export function CheatBenchView() {
         ].map(({ label, m, accent }) => (
           <div key={label} className={`border rounded-xl p-5 ${accent}`}>
             <h3 className="text-sm font-semibold text-zinc-100">{label}</h3>
-            <div className="mt-4 grid grid-cols-3 gap-3 font-mono">
+            <div className="mt-4 grid grid-cols-3 gap-3 font-mono items-end">
               <div>
-                <div className="text-[11px] text-zinc-400">Cheat Detection (TPR)</div>
-                <div className="text-2xl font-semibold text-zinc-50">
+                <div className="text-[11px] text-zinc-400 leading-tight">Cheat Detection (TPR)</div>
+                <div className="text-2xl font-semibold text-zinc-50 mt-1">
                   {(m.cheat_detection_rate * 100).toFixed(1)}%
                 </div>
               </div>
               <div>
-                <div className="text-[11px] text-zinc-400">False Positive (FPR)</div>
-                <div className="text-2xl font-semibold text-zinc-50">
+                <div className="text-[11px] text-zinc-400 leading-tight">False Positive (FPR)</div>
+                <div className="text-2xl font-semibold text-zinc-50 mt-1">
                   {(m.false_positive_rate * 100).toFixed(1)}%
                 </div>
               </div>
               <div>
-                <div className="text-[11px] text-zinc-400">Overall Accuracy</div>
-                <div className="text-2xl font-semibold text-zinc-50">
+                <div className="text-[11px] text-zinc-400 leading-tight">Overall Accuracy</div>
+                <div className="text-2xl font-semibold text-zinc-50 mt-1">
                   {(m.accuracy * 100).toFixed(1)}%
                 </div>
               </div>

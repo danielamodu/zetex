@@ -65,11 +65,11 @@ export function TraceWaterfall({ spans }: { spans: OTelSpan[] }) {
               className="rounded-lg border border-zinc-800/80 bg-zinc-950/70 px-3 py-2.5"
             >
               <div className="grid grid-cols-1 md:grid-cols-12 gap-2 items-center text-xs font-mono">
-                <div className="md:col-span-4 flex items-center gap-2 truncate">
+                <div className="md:col-span-4 flex items-center gap-2 min-w-0">
                   <span className={`h-2 w-2 shrink-0 rounded-full ${spanColor(sp.name, sp.status)}`} />
                   <span className="text-zinc-100 truncate">{sp.name}</span>
                 </div>
-                <div className="md:col-span-5">
+                <div className="md:col-span-4">
                   <div className="h-2 w-full rounded bg-zinc-900 overflow-hidden relative">
                     <div
                       className={`h-full rounded ${spanColor(sp.name, sp.status)}`}
@@ -80,7 +80,7 @@ export function TraceWaterfall({ spans }: { spans: OTelSpan[] }) {
                     />
                   </div>
                 </div>
-                <div className="md:col-span-3 text-right text-[11px] text-zinc-400 truncate">
+                <div className="md:col-span-4 text-right text-[11px] text-zinc-400 whitespace-nowrap">
                   {sp.duration_ms} ms
                   {model ? ` · ${String(model).split('/').pop()}` : ''}
                   {inTok !== undefined && outTok !== undefined
