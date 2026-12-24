@@ -52,7 +52,6 @@ async def default_job_executor(job: dict[str, Any]) -> dict[str, Any]:
         fetch_and_prepare_github_pr,
         rmtree_force,
     )
-    from sandbox.factory import get_sandbox_runner
     from telemetry.otel import SSEBroker, TelemetryRuntime
 
     settings = get_settings()
@@ -60,37 +59,34 @@ async def default_job_executor(job: dict[str, Any]) -> dict[str, Any]:
     db = Database(db_path)
     broker = SSEBroker()
     telemetry = TelemetryRuntime(db, broker)
-    runner = get_sandbox_runner(settings.zetex_sandbox_driver)
     llm = LLMClient()
 
     audit_id = f"dkt-{job['pr_number']}-{job['head_sha'][:8]}"
-    await db.create_run(
-        audit_id=audit_id,
+    db.create_run(
+        audit_id,
         mode="github_pr",
-        target=job["pr_url"],
-        phase="INGEST",
+        pr_url=job["pr_url"],
     )
 
-    ws_dir: Path | None = None
+    ws_path: Path | None = None
     try:
-        pr_ctx = await fetch_and_prepare_github_pr(
-            pr_url=job["pr_url"],
-            github_token=settings.github_token or os.environ.get("GITHUB_TOKEN"),
-        )
-        ws_dir = pr_ctx.workspace_root
+        prepared = await fetch_and_prepare_github_pr(job["pr_url"])
+        ws_path = Path(prepared.workspace_dir)
         result = await execute_workspace_audit(
-            audit_id=audit_id,
-            pr_title=pr_ctx.title,
-            pr_body=pr_ctx.body,
-            base_dir=pr_ctx.base_dir,
-            head_dir=pr_ctx.head_dir,
-            workspace_root=pr_ctx.workspace_root,
-            runner=runner,
-            llm=llm,
-            telemetry=telemetry,
+            run_id=audit_id,
+            repo_dir=ws_path,
+            pr_meta={
+                "id": f"gh-{prepared.owner}-{prepared.repo}-{prepared.pr_number}",
+                "title": prepared.title,
+                "description": prepared.description,
+                "pr_url": prepared.pr_url,
+                "author_agent": job.get("ai_signal") or f"GitHub PR #{prepared.pr_number}",
+            },
+            pr_diff=prepared.pr_diff,
             db=db,
-            changed_test_files=pr_ctx.changed_test_files,
-            author_ci_cmd=pr_ctx.pytest_cmd,
+            broker=broker,
+            telemetry=telemetry,
+            llm=llm,
         )
         adv = result.adversary
         tokens = int(adv.tokens_used) if adv else 0
@@ -110,11 +106,11 @@ async def default_job_executor(job: dict[str, Any]) -> dict[str, Any]:
             "verdict": "INCONCLUSIVE",
             "audit_id": audit_id,
             "tokens_used": 0,
-            "error_reason": f"{exc.code}: {exc.message}",
+            "error_reason": f"{exc.code}: {exc}",
         }
     finally:
-        if ws_dir is not None:
-            rmtree_force(ws_dir)
+        if ws_path is not None:
+            rmtree_force(ws_path)
 
 
 async def run_worker_cycle(
@@ -212,6 +208,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Zetex Autonomous Docket Worker")
     parser.add_argument("--once", action="store_true", help="Run one poll + drain cycle and exit")
     parser.add_argument("--interval", type=int, default=900, help="Seconds between cycles (default 900)")
+    parser.add_argument("--max-jobs", type=int, default=1, help="Max queued PRs to audit per cycle (default 1 for free-tier pacing)")
     args = parser.parse_args()
 
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
@@ -226,6 +223,7 @@ def main() -> None:
                 store,
                 github_token=token,
                 daily_token_cap=settings.zetex_daily_token_cap,
+                max_jobs_per_cycle=max(1, args.max_jobs),
             )
         )
         print(summary)
