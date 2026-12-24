@@ -140,6 +140,11 @@
   - *Done when:* `npm run build` succeeds, desktop & mobile drawer work cleanly in both Dark and Light modes, all 4 presets + custom PR URL + Retry Fix + Proof Bundle + Cheat Bench + CI Gate work end-to-end.
   - *Verification:* `cd frontend; npm run build` exits 0 and live deployment verified at `https://usezetex.cv/console`.
 
+- [x] **T4.12 — Engineering 10/10 Hardening (Runnable Proof Bundles, Bwrap Reaper, Full Import Preflight, Scheduled Reaper, 429 Backoff, Falsy-Boundary Prompt)**
+  - *What to do:* (1) Populate runnable `repro_test.py` + `reverify.sh` AST-check script when a rejection is deterministic hard-fail with empty `adversary.test_code`. (2) Use `start_new_session=True` + `os.killpg` timeout reaper in `bwrap_runner.py`; scan all modified Python files (not `[:10]`) in `_check_offline_imports`; schedule periodic `reap_stale_workspaces()` in FastAPI lifespan. (3) Add short exponential backoff retry on HTTP `429` in `llm_client.py` (with clear note that funded API balance is required for sustained multi-judge concurrency). (4) Add falsy/zero boundary test instruction in `adversary.py` and cleaner pagination contract wording in `judge.py`.
+  - *Done when:* Targeted pytest suite passes (including deterministic bundle test), code pushes cleanly, and EC2 `zetex.service` restarts `active`.
+  - *Verification:* `pytest backend/tests/test_analyzers.py backend/tests/test_sandbox_and_mcp.py backend/tests/test_rate_limit_and_queue.py backend/tests/test_github_ingest.py backend/tests/test_cached_replay.py backend/tests/test_otel_sse.py` exits 0.
+
 - [ ] **T4.3 — Distribution & Visibility**
   - *What to do:* Configure custom domain (if purchased) or clean HTTPS URL, join Zyrelyx Discord/community channels, share a short live clip / carousel of a real counterexample breaking a green-CI PR before judging begins.
   - *Done when:* Live URL is public, tested in incognito, and at least 1 build-in-public update is posted.

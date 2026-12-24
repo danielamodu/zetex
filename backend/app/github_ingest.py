@@ -97,7 +97,7 @@ def _check_offline_imports(repo_dir: Path, python_files: list[str]) -> list[str]
 
     stdlib = getattr(sys, "stdlib_module_names", set())
     missing: set[str] = set()
-    for rel in python_files[:10]:
+    for rel in python_files:
         fpath = repo_dir / rel
         if not fpath.is_file():
             continue

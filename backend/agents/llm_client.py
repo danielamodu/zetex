@@ -122,6 +122,11 @@ class LLMClient:
                         resp = await client.post(url, headers=headers, json=payload)
                         latency_ms = int((time.perf_counter() - started) * 1000)
 
+                        if resp.status_code == 429 and attempt == 0:
+                            errors.append(f"{model} (HTTP 429): backing off 1.5s")
+                            await asyncio.sleep(1.5)
+                            continue
+
                         if resp.status_code in (429, 502, 503, 504):
                             errors.append(f"{model} (HTTP {resp.status_code}): {resp.text[:160]}")
                             break

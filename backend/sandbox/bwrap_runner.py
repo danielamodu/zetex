@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import asyncio
+import os
+import signal
 import sys
 import time
 from pathlib import Path
@@ -77,6 +79,7 @@ class BwrapSandboxRunner:
             *bwrap_cmd,
             stdout=asyncio.subprocess.PIPE,
             stderr=asyncio.subprocess.PIPE,
+            start_new_session=(os.name == "posix"),
         )
         try:
             stdout_b, stderr_b = await asyncio.wait_for(proc.communicate(), timeout=timeout_s)
@@ -92,10 +95,17 @@ class BwrapSandboxRunner:
             )
         except asyncio.TimeoutError:
             try:
-                proc.kill()
+                if os.name == "posix":
+                    os.killpg(os.getpgid(proc.pid), signal.SIGKILL)
+                else:
+                    proc.kill()
                 await proc.wait()
-            except ProcessLookupError:
-                pass
+            except (ProcessLookupError, PermissionError, OSError):
+                try:
+                    proc.kill()
+                    await proc.wait()
+                except ProcessLookupError:
+                    pass
             duration_ms = int((time.perf_counter() - started) * 1000)
             return SandboxResult(
                 exit_code=124,
