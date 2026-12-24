@@ -120,10 +120,15 @@ async def run_worker_cycle(
     executor: JobExecutor | None = None,
     daily_token_cap: int = 500_000,
     daily_tokens_used: int = 0,
+    docket_budget_fraction: float = 0.33,
     max_jobs_per_cycle: int = 5,
     watch_repos: list[str] | None = None,
 ) -> dict[str, Any]:
-    """Execute one poll + queue-drain cycle. Safe to invoke from cron, CLI, or tests."""
+    """Execute one poll + queue-drain cycle. Safe to invoke from cron, CLI, or tests.
+
+    Reserves (1 - docket_budget_fraction) of daily_token_cap strictly for
+    interactive judge audits so autonomous polling never starves the live demo.
+    """
     reclaimed = store.reclaim_stale_running()
     repos = watch_repos if watch_repos is not None else _parse_watch_repos(store)
     poll_results: list[dict[str, Any]] = []
@@ -135,20 +140,22 @@ async def run_worker_cycle(
         except Exception as exc:  # noqa: BLE001
             poll_results.append({"repo": repo, "status": "error", "error": str(exc)[:200]})
 
+    docket_cap = int(daily_token_cap * max(0.05, min(1.0, docket_budget_fraction)))
     processed: list[dict[str, Any]] = []
-    if daily_tokens_used >= daily_token_cap:
+    if daily_tokens_used >= docket_cap:
         return {
             "reclaimed": reclaimed,
             "polled": poll_results,
             "processed": processed,
-            "halted_reason": "daily_token_cap_reached",
+            "halted_reason": "docket_budget_lane_reached",
+            "docket_budget_cap": docket_cap,
         }
 
     run_exec = executor or default_job_executor
     tokens_spent = 0
 
     for _ in range(max_jobs_per_cycle):
-        if daily_tokens_used + tokens_spent >= daily_token_cap:
+        if daily_tokens_used + tokens_spent >= docket_cap:
             break
         job = store.claim_next_job()
         if not job:

@@ -73,7 +73,7 @@ def test_worker_handles_token_cap_halt(tmp_path: Path) -> None:
             daily_token_cap=500,
         )
     )
-    assert summary["halted_reason"] == "daily_token_cap_reached"
+    assert summary["halted_reason"] == "docket_budget_lane_reached"
     assert summary["processed"] == []
 
 
