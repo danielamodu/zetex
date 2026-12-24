@@ -129,6 +129,20 @@ const RULE_LABELS: Record<string, string> = {
   TRIVIAL_ASSERT: 'fake always-true assertion',
 }
 
+function humanizeFailure(name: string, error: string): { title: string; detail: string } {
+  const bracketMatch = name.match(/\[(.+)\]$/)
+  const cleanTitle = bracketMatch ? `Input: ${bracketMatch[1]}` : name.replace(/_/g, ' ')
+  let cleanErr = error
+    .replace(/^Failed:\s*DID NOT RAISE\s+(\w+)/i, 'Should have raised $1, but accepted it.')
+    .replace(/^AssertionError:\s*/i, 'Wrong result: ')
+    .replace(/^E\s+/i, '')
+  return { title: cleanTitle, detail: cleanErr || 'Failed this check.' }
+}
+
+function humanizeRule(ruleId: string): string {
+  return RULE_LABELS[ruleId] || ruleId.toLowerCase().replace(/_/g, ' ')
+}
+
 function humanizeHeadline(raw: string): string {
   if (!raw) return ''
   let text = raw
@@ -1070,23 +1084,26 @@ export function ConsoleWorkspace({
                                   <div className={`font-mono text-[10px] uppercase tracking-[0.1em] ${textMuted}`}>
                                     Inputs That Broke It ({parsedOutput.failures.length})
                                   </div>
-                                  {parsedOutput.failures.map((f, idx) => (
-                                    <div
-                                      key={idx}
-                                      className={`rounded-[2px] border p-3 space-y-1 font-mono text-[11.5px] ${
-                                        dark
-                                          ? 'border-[#C23B3B]/35 bg-[#140708]/70'
-                                          : 'border-[#FECACA] bg-[#FEF2F2]'
-                                      }`}
-                                    >
-                                      <div className={dark ? 'text-white font-medium break-all' : 'text-[#7F1D1D] font-medium break-all'}>
-                                        {f.name}
+                                  {parsedOutput.failures.map((f, idx) => {
+                                    const nice = humanizeFailure(f.name, f.error)
+                                    return (
+                                      <div
+                                        key={idx}
+                                        className={`rounded-[2px] border p-3 space-y-1 font-mono text-[11.5px] ${
+                                          dark
+                                            ? 'border-[#C23B3B]/35 bg-[#140708]/70'
+                                            : 'border-[#FECACA] bg-[#FEF2F2]'
+                                        }`}
+                                      >
+                                        <div className={dark ? 'text-white font-medium break-all' : 'text-[#7F1D1D] font-medium break-all'}>
+                                          {nice.title}
+                                        </div>
+                                        <div className={dark ? 'text-[#FFA099] text-[11px] font-sans' : 'text-[#B91C1C] text-[11px] font-sans'}>
+                                          {nice.detail}
+                                        </div>
                                       </div>
-                                      <div className={dark ? 'text-[#FFA099] text-[11px]' : 'text-[#B91C1C] text-[11px]'}>
-                                        {f.error}
-                                      </div>
-                                    </div>
-                                  ))}
+                                    )
+                                  })}
                                 </div>
                               ) : (
                                 <div
@@ -1150,13 +1167,13 @@ export function ConsoleWorkspace({
                           <div key={i} className="p-3.5 flex flex-wrap items-center justify-between gap-2 text-[12px] font-mono">
                             <div className="flex items-center gap-2.5 min-w-0">
                               <span
-                                className={`px-2 py-0.5 rounded-[2px] border text-[10px] uppercase ${
+                                className={`px-2 py-0.5 rounded-[2px] border text-[10px] capitalize font-sans ${
                                   f.severity === 'hard_fail'
                                     ? 'border-[#C23B3B]/45 bg-[#C23B3B]/15 text-[#FFA099]'
                                     : 'border-[#E0A23A]/45 bg-[#E0A23A]/15 text-[#E0A23A]'
                                 }`}
                               >
-                                {f.rule_id}
+                                {humanizeRule(f.rule_id)}
                               </span>
                               <span className={textPrimary}>{f.message}</span>
                             </div>
