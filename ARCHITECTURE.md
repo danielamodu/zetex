@@ -73,14 +73,14 @@ class SandboxRunner(Protocol):
 - **Fallback Linux Driver (`BwrapSandboxRunner`):** If Docker is unavailable or disk-constrained on EC2, uses `bwrap --unshare-net --die-with-parent --ro-bind /usr /usr --ro-bind <target_dir> /work --tmpfs /tmp ...` with `prlimit` memory/CPU/PID caps.
 - **Local Windows Dev Driver (`SubprocessSandboxRunner`):** Isolated temp workspace with stripped environment variables, UTF-8 `LF` (`newline="\n"`) normalization, `PYTHONPATH` injection, and full process-tree termination (`taskkill /F /T /PID` on timeout so child `pytest` processes never lock temp folders on Windows); explicitly tagged `network_isolated=False` in OTel traces so telemetry stays 100% honest.
 
-### 3.2 MCP Sandbox Tool Server (`backend/mcp_server/`)
-Exposes repository inspection, isolated test authoring, and test execution as strict, allowlisted **Model Context Protocol (MCP)** tools with deep role-based redaction:
+### 3.2 MCP-Compatible Sandbox Tool Layer (`backend/mcp_server/`)
+Exposes repository inspection, isolated test authoring, and test execution as strict, allowlisted tools (`SandboxMCPWorkspace`, also exportable as an official `MCPServer("zetex-sandbox")` via `build_mcp_server()`) with deep role-based redaction. In-process agents invoke `SandboxMCPWorkspace` directly to avoid stdio overhead on low-RAM EC2:
 - **Adversary Redaction Policy:** For `role == "adversary"`, any path matching `tests/**`, `test/**`, `testing/**`, `**/tests/**`, `**/test/**`, `test_*.py`, `*_test.py`, `conftest.py`, `pytest.ini`, `tox.ini`, `fixtures/**`, or `[tool.pytest*]` config sections is hidden across directory listings, file reads, and unified diffs.
 - `list_files(role)` — lists repo files with Adversary redaction applied.
 - `read_file(path, role)` — reads file content (max 20 KB); enforces symlink/path traversal checks (`Path.resolve()` strictly inside workspace) and Adversary redaction.
 - `get_pr_diff(role)` — returns unified diff; strips all hunks touching redacted test/config paths when `role == "adversary"`.
-- `write_scratch_test(filename, content, role)` — validates `filename` matches `^test_[a-zA-Z0-9_]+\.py$`, parses `content` with `ast.parse` (returning immediate syntax feedback without wasting a container boot if invalid), and writes strictly to the caller's isolated scratch directory (`scratch_repro/` or `scratch_adv/`), never modifying `base/` or `head/`.
-- `run_pytest(target_path, workspace_variant)` — executes `pytest` inside `SandboxRunner` with fixed flags (`-q --tb=short --maxfail=3 -o cache_dir=/tmp/pytest_cache`) and mandatory deterministic Hypothesis settings (`max_examples=40, deadline=None, database=None, derandomize=True` so `--cpus=0.5` throttling never triggers flaky `DeadlineExceeded` failures). No arbitrary shell strings accepted.
+- `write_adversary_test(filename, content)` — validates `filename` matches `test_*.py`, blocks path traversal, and writes strictly into `.zetex_adversary/` inside the run's temp workspace copy (never modifying the original repo).
+- `run_pytest(target_path)` — executes `pytest` inside `SandboxRunner` with fixed flags (`-q --tb=short --maxfail=3`) and a bootstrapped deterministic Hypothesis profile (`max_examples=40, deadline=None, database=None, derandomize=True` so `--cpus=0.5` throttling never triggers flaky `DeadlineExceeded` failures). No arbitrary shell strings accepted.
 - `run_ast_audit()` — runs deterministic AST anti-cheat scanner over `base/` vs. `head/`.
 - `run_mutation_check()` — mutates changed Python lines (up to 8 high-signal mutants, fail-fast `-x`, 3–5s per-mutant timeout, 12s total wall-clock cap) and computes real `killed / total` mutation score.
 
@@ -132,7 +132,7 @@ Zero LLM calls — 100% reproducible Python `ast` + `difflib` checks separating 
 - Outputs `bench/results/latest.json` (served directly to the UI's Cheat Bench tab — zero hardcoded numbers).
 
 ### 3.7 Queue, Rate Limiting & Degraded Mode (`backend/app/queue.py`)
-- Single-worker or 2-worker `asyncio.Queue` (configurable `MAX_CONCURRENT_SANDBOXES=2`) + `systemd` `MemoryMax=768M` / `Restart=always` so 20 concurrent judges cannot OOM the shared EC2 server or disturb `postgresql@16-main` / `fuse.service`.
+- Single-worker (`MAX_CONCURRENT_SANDBOXES=1` on 909 MiB EC2 with `bwrap` and `MemoryMax=300M`) or 2-worker default (`ZETEX_MAX_CONCURRENT_SANDBOXES=2` in local dev) bounded `asyncio.Semaphore` queue so 20 concurrent judges cannot OOM the shared EC2 server or disturb `postgresql@16-main` / `fuse.service`.
 - **Reverse-Proxy-Aware Per-IP Rate Limiter:** Because FastAPI binds strictly to `127.0.0.1:8800` behind Caddy, `request.client.host` is `127.0.0.1` for all traffic; the rate limiter extracts the client IP from Caddy's `X-Forwarded-For` header *only* when `request.client.host == "127.0.0.1"` (preventing a shared `127.0.0.1` lockout across all judges!) and enforces 5 custom GitHub PR runs/hour per real IP with unlimited instant access to cached preset replays.
 - **Global Daily Budget & Upstream Failure Circuit Breaker:** If daily token budget is reached or the upstream LLM provider returns persistent `429`/`5xx` during the Jan 1–8 unattended judging week, presets seamlessly serve verified pre-recorded execution traces & Proof Bundles with an honest telemetry banner, while custom runs return `BUDGET_CAP_REACHED`.
 

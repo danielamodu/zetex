@@ -66,7 +66,7 @@ flowchart TD
     ORCH -->|"Parallel: Deterministic AST"| AST["AST Anti-Cheat Scanner"]
     ORCH -->|"Parallel: Diff-Scoped Mutants"| MUT["Capped AST Mutator"]
 
-    ADV <-->|"MCP 2.x Allowlisted Tools"| MCP["MCP Sandbox Server"]
+    ADV <-->|"MCP-Compatible Tool Layer"| MCP["Sandbox Tool Layer (MCPServer)"]
     MCP -->|"--unshare-net / --network=none"| SBX["Isolated Linux Sandbox (bwrap / Docker)"]
 
     ADV --> JDG["Deterministic-First Judge + Contract Arbitrator"]
@@ -78,7 +78,7 @@ flowchart TD
 ```
 
 ### Key Engineering Properties
-- **True Blind Adversary Isolation (MCP 2.x):** All `tests/`, `test/`, `testing/`, `test_*.py`, `*_test.py`, `conftest.py`, and `pytest.ini` paths — plus all test hunks in the PR diff — are strictly redacted from the Adversary via [server.py](backend/mcp_server/server.py).
+- **True Blind Adversary Isolation (MCP-Compatible Tool Layer):** All `tests/`, `test/`, `testing/`, `test_*.py`, `*_test.py`, `conftest.py`, and `pytest.ini` paths — plus all test hunks in the PR diff — are strictly redacted from the Adversary via [server.py](backend/mcp_server/server.py) (`SandboxMCPWorkspace`, also exportable as an official `MCPServer`).
 - **Hardened Kernel Network Isolation:** Production on Ubuntu 24.04 runs inside `bubblewrap` (`bwrap --unshare-net`, verified blocking outbound HTTP with zero daemon RAM overhead) with a `DockerSandboxRunner` (`--network=none --cap-drop=ALL --pids-limit=64 --memory=256m`) also included.
 - **Prompt-Injection Defense:** Untrusted PR metadata and diffs are scanned by [injection_guard.py](backend/analyzers/injection_guard.py), wrapped in `<untrusted_pr_data>` delimiters, and logged as `guardrail.prompt_injection_detected` OpenTelemetry span events.
 - **Portable SHA-256 Proof Bundle:** `GET /api/audits/{id}/bundle` exports a verifiable JSON artifact containing a SHA-256 content digest, standalone runnable `repro_test.py`, `reverify.sh`, AST/mutation findings, checkpoints, and all OTel spans.

@@ -120,6 +120,11 @@
   - *Done when:* `npm run build` passes cleanly, live landing page renders at `/` with zero console errors, zero drop shadows, 2px sharp geometry, and 100% real Zetex data.
   - *Verification:* `cd frontend; npm run build` exits 0 and live browser visual check passes.
 
+- [x] **T4.8 — Address Deep Code Review Findings (Queue, Hypothesis, Token Cap, SSE, Docs Drift)**
+  - *What to do:* Fix `BoundedAuditQueue.run` double-decrement and narrow `except BaseException` in `backend/app/queue.py`; enforce deterministic Hypothesis profile (`max_examples=40, deadline=None, database=None, derandomize=True`) inside `SandboxMCPWorkspace.run_pytest` (`backend/mcp_server/server.py`); enforce `zetex_max_tokens_per_run` inside `backend/agents/orchestrator.py`; add `Last-Event-ID` deduplicated span replay to `GET /api/audits/{id}/stream` (`backend/app/main.py`) with monotonic SSE `id:` fields; and reconcile `ARCHITECTURE.md` / `README.md` / `DECISIONS.md` drift (`write_adversary_test`, MCP-compatible in-process tool layer, `bwrap` + `max_concurrent` defaults).
+  - *Done when:* Unit tests cover queue exception safety (no negative `waiting_count`), Hypothesis profile enforcement, `Last-Event-ID` SSE replay, and all existing backend tests pass; docs accurately describe the actual code and EC2 config.
+  - *Verification:* `pytest backend/tests/test_rate_limit_and_queue.py backend/tests/test_sandbox_and_mcp.py backend/tests/test_otel_sse.py` exits 0.
+
 - [ ] **T4.3 — Distribution & Visibility**
   - *What to do:* Configure custom domain (if purchased) or clean HTTPS URL, join Zyrelyx Discord/community channels, share a short live clip / carousel of a real counterexample breaking a green-CI PR before judging begins.
   - *Done when:* Live URL is public, tested in incognito, and at least 1 build-in-public update is posted.
