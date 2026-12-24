@@ -24,6 +24,10 @@
   <a href="ARCHITECTURE.md">Architecture</a>
 </p>
 
+<p align="center">
+  <img src="docs/assets/console-proven.jpg" alt="Zetex Audit Console — Live Verification Workbench" width="100%" />
+</p>
+
 ---
 
 ## Why Zetex Exists
@@ -68,6 +72,10 @@ In addition to the 30-case Cheat Bench, Zetex was verified end-to-end against a 
 ---
 
 ## System Architecture
+
+<p align="center">
+  <img src="docs/assets/workflow-hero.jpg" alt="Zetex 3-Stage Blind Verification Flow" width="100%" />
+</p>
 
 ```mermaid
 flowchart TD
