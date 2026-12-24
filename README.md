@@ -1,11 +1,28 @@
-# Zetex — Adversarial Verification Court for AI-Authored PRs
+<p align="center">
+  <img src="frontend/public/favicon.svg" alt="Zetex logo" width="64" height="64" />
+</p>
 
-**AI coding agents routinely game tests to turn CI green — hardcoding inputs, skipping assertions, swallowing exceptions, and shipping narrow boundary fixes.**
-**Zetex** does not compete with coding agents; it **judges them**. Submit any green-CI PR and Zetex's isolated multi-agent court tries to falsify it with a reproducible counterexample, deterministic AST anti-cheat analysis, diff-scoped mutation testing, and a downloadable SHA-256 Proof Bundle.
+<h1 align="center">ZETEX</h1>
 
-- **Live Deployment (HTTPS):** https://usezetex.cv
-- **License:** [MIT](LICENSE)
-- **Built for:** Zyrelyx Global AI Hackathon (Dec 2026)
+<p align="center">
+  <strong>Adversarial verification court for AI-authored pull requests — catches test-gaming shortcuts with reproducible counterexamples in an offline sandbox.</strong>
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/accuracy-90.0%25%20(30%20cases)-3A4FD1?style=flat-square" alt="Cheat Bench Accuracy" />
+  <img src="https://img.shields.io/badge/false%20positives-8%C3%97%20lower%20(10%25%20vs%2080%25)-6E8A6A?style=flat-square" alt="False Positives" />
+  <img src="https://img.shields.io/badge/sandbox-bwrap%20--unshare--net-111110?style=flat-square" alt="Sandbox" />
+  <img src="https://img.shields.io/badge/license-MIT-52525B?style=flat-square" alt="MIT License" />
+  <a href="https://usezetex.cv"><img src="https://img.shields.io/badge/status-live%20at%20usezetex.cv-E2664B?style=flat-square" alt="Live Status" /></a>
+</p>
+
+<p align="center">
+  <a href="https://usezetex.cv">Live App</a> ·
+  <a href="https://usezetex.cv/console">Audit Console (No Login)</a> ·
+  <a href="https://docs.usezetex.cv">Docs</a> ·
+  <a href="bench/results/latest.json">Cheat Bench JSON</a> ·
+  <a href="ARCHITECTURE.md">Architecture</a>
+</p>
 
 ---
 
