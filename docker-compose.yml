@@ -1,0 +1,24 @@
+# Self-hosted Zetex stack (zero calls to usezetex.cv)
+services:
+  zetex-app:
+    build:
+      context: .
+      dockerfile: docker/sandbox.Dockerfile
+    container_name: zetex-app
+    ports:
+      - "8800:8800"
+    environment:
+      - LLM_BASE_URL=${LLM_BASE_URL:-https://api.groq.com/openai/v1}
+      - OPENROUTER_API_KEY=${OPENROUTER_API_KEY}
+      - LLM_PRIMARY_MODEL=${LLM_PRIMARY_MODEL:-openai/gpt-oss-120b}
+      - GITHUB_TOKEN=${GITHUB_TOKEN:-}
+      - ZETEX_SANDBOX_DRIVER=${ZETEX_SANDBOX_DRIVER:-bwrap}
+      - ZETEX_DB_PATH=/data/zetex.db
+      - ZETEX_ADMIN_TOKEN=${ZETEX_ADMIN_TOKEN:-change-me}
+    volumes:
+      - zetex-data:/data
+    restart: unless-stopped
+    command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8800"]
+
+volumes:
+  zetex-data:

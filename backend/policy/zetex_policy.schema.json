@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://usezetex.cv/schemas/zetex-policy.v1.json",
+  "title": "Zetex Repo Policy (zetex.yml)",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "test_command": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "language": {
+      "type": "string",
+      "enum": ["python"]
+    },
+    "protected_paths": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "allowed_skip_patterns": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "custom_rules": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "description", "severity"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[A-Z0-9_]+$" },
+          "description": { "type": "string", "minLength": 3, "maxLength": 300 },
+          "severity": { "type": "string", "enum": ["hard_fail", "warning"] },
+          "engine": { "type": "string", "enum": ["ast", "semgrep", "llm_judged"] },
+          "pattern": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "thresholds": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "min_mutation_score": { "type": "number", "minimum": 0, "maximum": 1 },
+        "max_diff_lines": { "type": "integer", "minimum": 1, "maximum": 5000 }
+      }
+    },
+    "on_inconclusive": {
+      "type": "string",
+      "enum": ["pass", "fail", "warn"]
+    },
+    "mode": {
+      "type": "string",
+      "enum": ["shadow", "enforce"]
+    }
+  }
+}
