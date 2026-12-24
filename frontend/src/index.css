@@ -35,6 +35,30 @@
   .font-display {
     font-family: var(--font-display);
   }
+
+  /* Sleek thin scrollbars (kills harsh white Windows scrollbars) */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(113, 113, 122, 0.35) transparent;
+  }
+
+  *::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  *::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  *::-webkit-scrollbar-thumb {
+    background-color: rgba(113, 113, 122, 0.32);
+    border-radius: 3px;
+  }
+
+  *::-webkit-scrollbar-thumb:hover {
+    background-color: rgba(113, 113, 122, 0.55);
+  }
 }
 
 /* Atmospheric mesh gradients (outside @layer base so nothing overrides them) */

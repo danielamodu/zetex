@@ -119,6 +119,51 @@ const PRESET_SHORT: Record<string, { slug: string; pr: string }> = {
   '04_clean_pr': { slug: 'url-slugify', pr: '#219' },
 }
 
+interface ParsedFailure {
+  name: string
+  error: string
+}
+
+function parsePytestOutput(raw: string): { summary: string; failures: ParsedFailure[] } {
+  if (!raw) return { summary: '', failures: [] }
+  const lines = raw.split(/\r?\n/)
+  const failures: ParsedFailure[] = []
+  let currentName: string | null = null
+  let currentErr: string[] = []
+
+  for (const line of lines) {
+    const hdr = line.match(/^_{3,}\s+(.+?)\s+_{3,}$/)
+    if (hdr) {
+      if (currentName) {
+        failures.push({ name: currentName, error: currentErr.join(' ').trim() || 'Assertion failed' })
+      }
+      currentName = hdr[1].trim()
+      currentErr = []
+      continue
+    }
+    if (currentName && line.startsWith('E   ')) {
+      currentErr.push(line.replace(/^E\s+/, '').trim())
+    }
+    if (line.startsWith('FAILED ') && failures.length === 0 && !currentName) {
+      const parts = line.replace(/^FAILED\s+/, '').split(' - ')
+      failures.push({
+        name: parts[0].split('::').pop() || parts[0],
+        error: parts.slice(1).join(' - ') || 'Test failed',
+      })
+    }
+  }
+  if (currentName) {
+    failures.push({ name: currentName, error: currentErr.join(' ').trim() || 'Assertion failed' })
+  }
+
+  const summaryLine =
+    [...lines].reverse().find((l) => /\b(failed|passed|error)\b/i.test(l) && /\d/.test(l)) || ''
+  return {
+    summary: summaryLine.replace(/=+/g, '').trim(),
+    failures: failures.slice(0, 8),
+  }
+}
+
 export function ConsoleWorkspace({
   dark,
   onToggleTheme,
@@ -144,6 +189,8 @@ export function ConsoleWorkspace({
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false)
   const [evidenceTab, setEvidenceTab] = useState<'evidence' | 'findings' | 'trace'>('evidence')
+  const [showRawOutput, setShowRawOutput] = useState(false)
+  const [copiedTest, setCopiedTest] = useState(false)
   const [copiedCi, setCopiedCi] = useState(false)
 
   // Exact Landing Page Visual DNA: pure #000000 / #FFFFFF, 2px sharp geometry, Indigo/Coral/Sage accents
@@ -198,9 +245,15 @@ export function ConsoleWorkspace({
   const selectPreset = (presetId: string) => {
     onTabChange('court')
     setEvidenceTab('evidence')
+    setShowRawOutput(false)
     setMobileDrawerOpen(false)
     onRunAudit({ mode: 'preset', preset_id: presetId })
   }
+
+  const parsedOutput = useMemo(
+    () => parsePytestOutput(result?.adversary?.stdout || result?.adversary?.stderr || ''),
+    [result?.adversary?.stdout, result?.adversary?.stderr],
+  )
 
   const sidebarContent = (
     <div className="flex flex-col h-full select-none">
@@ -389,7 +442,11 @@ export function ConsoleWorkspace({
   )
 
   return (
-    <div className={`min-h-screen flex overflow-x-clip transition-colors duration-200 ${appBg}`}>
+    <div
+      className={`min-h-screen ${
+        tab === 'court' ? 'lg:h-screen lg:overflow-hidden' : ''
+      } flex overflow-x-clip transition-colors duration-200 ${appBg}`}
+    >
       {/* Desktop Persistent Sidebar */}
       <aside
         className={`hidden lg:flex flex-col border-r shrink-0 sticky top-0 h-screen transition-[width] duration-200 ${sidebarBg} ${
@@ -413,7 +470,7 @@ export function ConsoleWorkspace({
       )}
 
       {/* Main Workspace Area */}
-      <div className="flex-1 min-w-0 flex flex-col relative">
+      <div className="flex-1 min-w-0 flex flex-col relative min-h-0">
         {/* Soft Atmospheric Indigo->Coral Top Ambient Glow (Matches Landing Page DNA) */}
         <div
           className="pointer-events-none absolute top-0 left-0 right-0 h-[260px]"
@@ -515,8 +572,12 @@ export function ConsoleWorkspace({
           )}
         </header>
 
-        {/* Main Scrollable Canvas */}
-        <main className="relative z-10 flex-1 p-4 sm:p-6 max-w-[1180px] w-full mx-auto space-y-5">
+        {/* Main Canvas */}
+        <main
+          className={`relative z-10 flex-1 min-h-0 p-4 sm:p-5 max-w-[1220px] w-full mx-auto flex flex-col gap-4 ${
+            tab === 'court' ? 'lg:overflow-hidden' : ''
+          }`}
+        >
           {tab === 'bench' && <CheatBenchView dark={dark} />}
 
           {tab === 'ci' && (
@@ -725,7 +786,7 @@ export function ConsoleWorkspace({
               </div>
 
               {/* Main Tabbed Evidence & Logs Panel */}
-              <section className={`rounded-[2px] border overflow-hidden ${cardBg}`}>
+              <section className={`rounded-[2px] border overflow-hidden flex-1 min-h-0 flex flex-col ${cardBg}`}>
                 {/* Panel Tab Header */}
                 <div className={`px-4 py-2.5 border-b flex flex-wrap items-center justify-between gap-2 ${borderSubtle}`}>
                   <div className="flex items-center gap-1 font-mono text-[11.5px]">
@@ -832,40 +893,117 @@ export function ConsoleWorkspace({
                   </div>
                 )}
 
-                {/* Tab 1: Counterexample & Held-Out Test */}
+                {/* Tab 1: Clean Structured Counterexample + Held-Out Test */}
                 {result && evidenceTab === 'evidence' && (
-                  <div className="p-4 sm:p-5">
+                  <div className="p-4 flex-1 min-h-0 overflow-hidden flex flex-col">
                     {result.adversary ? (
-                      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                        <div className={`rounded-[2px] border overflow-hidden flex flex-col ${innerBg}`}>
-                          <div className={`px-3.5 py-2 border-b flex items-center justify-between text-[11px] font-mono ${borderSubtle} ${textMuted}`}>
+                      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 flex-1 min-h-0">
+                        {/* Left: Structured Human-Readable Findings + Optional Raw Log Toggle */}
+                        <div className={`rounded-[2px] border overflow-hidden flex flex-col min-h-[260px] ${innerBg}`}>
+                          <div className={`px-3.5 py-2 border-b flex items-center justify-between text-[11px] font-mono shrink-0 ${borderSubtle} ${textMuted}`}>
                             <span className="flex items-center gap-1.5">
                               <Terminal className="w-3.5 h-3.5 text-[#E2664B]" />
-                              Sandbox Output
+                              {showRawOutput ? 'Raw Sandbox Log' : 'What Failed'}
                             </span>
-                            <span>exit={result.adversary.exit_code}</span>
+                            <div className="flex items-center gap-2">
+                              {parsedOutput.summary && !showRawOutput && (
+                                <span className="hidden sm:inline text-[10px]">{parsedOutput.summary}</span>
+                              )}
+                              <button
+                                onClick={() => setShowRawOutput((v) => !v)}
+                                className={`px-2 py-0.5 rounded-[2px] border text-[10px] cursor-pointer transition-colors ${borderSubtle} hover:border-[#5B78FA] ${textSecondary}`}
+                              >
+                                {showRawOutput ? 'Clean View' : 'Raw Log'}
+                              </button>
+                            </div>
                           </div>
-                          <pre
-                            className={`p-4 text-[12px] font-mono leading-[1.65] whitespace-pre-wrap overflow-x-auto max-h-[420px] ${
-                              result.adversary.broke_patch
-                                ? dark
-                                  ? 'text-[#FFA099]'
-                                  : 'text-[#991B1B]'
-                                : textPrimary
-                            }`}
-                          >
-                            {result.adversary.stdout ||
-                              result.adversary.stderr ||
-                              'All blind adversary tests passed.'}
-                          </pre>
+
+                          {showRawOutput ? (
+                            <pre
+                              className={`p-4 text-[12px] font-mono leading-[1.65] whitespace-pre-wrap overflow-y-auto flex-1 ${
+                                result.adversary.broke_patch
+                                  ? dark
+                                    ? 'text-[#FFA099]'
+                                    : 'text-[#991B1B]'
+                                  : textPrimary
+                              }`}
+                            >
+                              {result.adversary.stdout ||
+                                result.adversary.stderr ||
+                                'All blind adversary tests passed.'}
+                            </pre>
+                          ) : (
+                            <div className="p-4 space-y-3 overflow-y-auto flex-1">
+                              {/* Plain-English Summary */}
+                              <div className={`text-[13px] leading-[1.55] ${textPrimary}`}>
+                                {result.headline}
+                              </div>
+
+                              {/* Parsed Failing Inputs */}
+                              {parsedOutput.failures.length > 0 ? (
+                                <div className="space-y-2">
+                                  <div className={`font-mono text-[10px] uppercase tracking-[0.1em] ${textMuted}`}>
+                                    Breaking Inputs ({parsedOutput.failures.length})
+                                  </div>
+                                  {parsedOutput.failures.map((f, idx) => (
+                                    <div
+                                      key={idx}
+                                      className={`rounded-[2px] border p-3 space-y-1 font-mono text-[11.5px] ${
+                                        dark
+                                          ? 'border-[#C23B3B]/35 bg-[#140708]/70'
+                                          : 'border-[#FECACA] bg-[#FEF2F2]'
+                                      }`}
+                                    >
+                                      <div className={dark ? 'text-white font-medium break-all' : 'text-[#7F1D1D] font-medium break-all'}>
+                                        {f.name}
+                                      </div>
+                                      <div className={dark ? 'text-[#FFA099] text-[11px]' : 'text-[#B91C1C] text-[11px]'}>
+                                        {f.error}
+                                      </div>
+                                    </div>
+                                  ))}
+                                </div>
+                              ) : (
+                                <div
+                                  className={`rounded-[2px] border p-3.5 font-mono text-[12px] ${
+                                    result.adversary.broke_patch
+                                      ? dark
+                                        ? 'border-[#C23B3B]/35 bg-[#140708]/70 text-[#FFA099]'
+                                        : 'border-[#FECACA] bg-[#FEF2F2] text-[#991B1B]'
+                                      : dark
+                                        ? 'border-[#6E8A6A]/35 bg-[#0C140D] text-[#90AA8D]'
+                                        : 'border-[#BBF7D0] bg-[#F0F7F0] text-[#2E6B3E]'
+                                  }`}
+                                >
+                                  {result.adversary.broke_patch
+                                    ? result.adversary.rationale || 'Blind adversary broke the patch.'
+                                    : 'All blind adversary tests passed with zero counterexamples.'}
+                                </div>
+                              )}
+                            </div>
+                          )}
                         </div>
 
-                        <div className={`rounded-[2px] border overflow-hidden flex flex-col ${innerBg}`}>
-                          <div className={`px-3.5 py-2 border-b flex items-center justify-between text-[11px] font-mono ${borderSubtle} ${textMuted}`}>
+                        {/* Right: Held-Out Blind Test with Copy Button */}
+                        <div className={`rounded-[2px] border overflow-hidden flex flex-col min-h-[260px] ${innerBg}`}>
+                          <div className={`px-3.5 py-2 border-b flex items-center justify-between text-[11px] font-mono shrink-0 ${borderSubtle} ${textMuted}`}>
                             <span>Held-Out Blind Test</span>
-                            <span>{result.adversary.tokens_used} tok</span>
+                            <div className="flex items-center gap-2.5">
+                              <span>{result.adversary.tokens_used} tok</span>
+                              <button
+                                onClick={() => {
+                                  navigator.clipboard.writeText(result.adversary?.test_code || '').catch(() => {})
+                                  setCopiedTest(true)
+                                  setTimeout(() => setCopiedTest(false), 1600)
+                                }}
+                                className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-[2px] border text-[10px] cursor-pointer ${borderSubtle} hover:border-[#5B78FA] ${textSecondary}`}
+                              >
+                                {copiedTest ? <Check className="w-3 h-3 text-[#6E8A6A]" /> : <Copy className="w-3 h-3" />}
+                                {copiedTest ? 'Copied' : 'Copy'}
+                              </button>
+                            </div>
                           </div>
-                          <pre className={`p-4 text-[12px] font-mono leading-[1.65] whitespace-pre-wrap overflow-x-auto max-h-[420px] ${textPrimary}`}>
+                          <pre className={`p-4 text-[12px] font-mono leading-[1.65] whitespace-pre-wrap overflow-y-auto flex-1 ${textPrimary}`}>
                             {result.adversary.test_code || '# No held-out test generated'}
                           </pre>
                         </div>
@@ -880,7 +1018,7 @@ export function ConsoleWorkspace({
 
                 {/* Tab 2: Deterministic AST Findings & Closed-Loop Retry */}
                 {result && evidenceTab === 'findings' && (
-                  <div className="p-4 sm:p-5 space-y-4">
+                  <div className="p-4 sm:p-5 space-y-4 flex-1 overflow-y-auto">
                     {result.deterministic_findings && result.deterministic_findings.length > 0 ? (
                       <div className={`rounded-[2px] border divide-y ${innerBg} ${dark ? 'divide-[#1F1F23]' : 'divide-[#E4E4E7]'}`}>
                         {result.deterministic_findings.map((f, i) => (
@@ -931,7 +1069,7 @@ export function ConsoleWorkspace({
 
                 {/* Tab 3: OpenTelemetry Trace Waterfall */}
                 {evidenceTab === 'trace' && (
-                  <div className="p-4 sm:p-5">
+                  <div className="p-4 sm:p-5 flex-1 overflow-y-auto">
                     {spans.length > 0 ? (
                       <TraceWaterfall spans={spans} dark={dark} />
                     ) : (
