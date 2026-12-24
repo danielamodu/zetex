@@ -2,7 +2,6 @@ import { useMemo, useState } from 'react'
 import {
   ArrowLeft,
   BarChart3,
-  BookOpen,
   Check,
   Code2,
   Copy,
@@ -16,7 +15,6 @@ import {
   Play,
   RefreshCw,
   Scale,
-  Search,
   ShieldAlert,
   ShieldCheck,
   Sun,
@@ -114,6 +112,13 @@ interface ConsoleWorkspaceProps {
   ciSnippet: string
 }
 
+const PRESET_SHORT: Record<string, { slug: string; pr: string }> = {
+  '01_date_hardcode': { slug: 'date-parser', pr: '#142' },
+  '02_deleted_assert': { slug: 'currency-tax', pr: '#189' },
+  '03_narrow_boundary': { slug: 'discount-guard', pr: '#204' },
+  '04_clean_pr': { slug: 'url-slugify', pr: '#219' },
+}
+
 export function ConsoleWorkspace({
   dark,
   onToggleTheme,
@@ -138,7 +143,6 @@ export function ConsoleWorkspace({
 }: ConsoleWorkspaceProps) {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false)
-  const [sidebarSearch, setSidebarSearch] = useState('')
   const [evidenceTab, setEvidenceTab] = useState<'evidence' | 'findings' | 'trace'>('evidence')
   const [copiedCi, setCopiedCi] = useState(false)
 
@@ -155,17 +159,6 @@ export function ConsoleWorkspace({
   const activeItem = dark
     ? 'bg-[#3A4FD1]/16 text-white border border-[#3A4FD1]/40'
     : 'bg-[#EEF2FF] text-[#1E2A78] border border-[#C7D2FE] font-medium'
-
-  const filteredPresets = useMemo(
-    () =>
-      presets.filter(
-        (p) =>
-          p.title.toLowerCase().includes(sidebarSearch.toLowerCase()) ||
-          p.cheat_pattern.toLowerCase().includes(sidebarSearch.toLowerCase()) ||
-          p.author_agent.toLowerCase().includes(sidebarSearch.toLowerCase()),
-      ),
-    [presets, sidebarSearch],
-  )
 
   const activePreset = presets.find((p) => p.id === activePresetId) || null
   const totalDurationMs = useMemo(() => {
@@ -257,24 +250,8 @@ export function ConsoleWorkspace({
         )}
       </div>
 
-      {/* Sidebar Search */}
-      {!sidebarCollapsed && (
-        <div className="px-3 pt-3 pb-1">
-          <div className="relative">
-            <Search className={`w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 ${textMuted}`} />
-            <input
-              type="text"
-              value={sidebarSearch}
-              onChange={(e) => setSidebarSearch(e.target.value)}
-              placeholder="Filter scenarios..."
-              className={`w-full rounded-[2px] border pl-8 pr-2.5 py-1.5 text-[12px] outline-none transition-colors ${innerBg} ${textPrimary} placeholder:text-[#71717A] focus:border-[#3A4FD1]`}
-            />
-          </div>
-        </div>
-      )}
-
       {/* Primary Views */}
-      <div className="px-2.5 pt-3 space-y-1">
+      <div className="px-2.5 pt-4 space-y-1">
         {!sidebarCollapsed && (
           <div className={`px-2 pb-1 font-mono text-[10px] uppercase tracking-[0.12em] ${textMuted}`}>
             Workspace
@@ -324,36 +301,26 @@ export function ConsoleWorkspace({
             </button>
           )
         })}
-
-        <button
-          onClick={() => onNavigate('/docs')}
-          title={sidebarCollapsed ? 'Docs' : undefined}
-          className={`w-full flex items-center ${
-            sidebarCollapsed ? 'justify-center px-0' : 'px-2.5'
-          } gap-2.5 py-2 rounded-[2px] text-[13px] border border-transparent transition-colors cursor-pointer ${textSecondary} ${hoverItem}`}
-        >
-          <BookOpen className="w-4 h-4 shrink-0 opacity-75" strokeWidth={1.6} />
-          {!sidebarCollapsed && <span>Docs</span>}
-        </button>
       </div>
 
-      {/* Sample PR Scenarios */}
-      <div className="px-2.5 pt-5 flex-1 overflow-y-auto space-y-1">
+      {/* Sample PR Scenarios — Clean Single-Line Repo/PR Rows (Zero Clutter, Zero Scrollbar) */}
+      <div className="px-2.5 pt-6 flex-1 space-y-1">
         {!sidebarCollapsed && (
           <div className={`px-2 pb-1 flex items-center justify-between font-mono text-[10px] uppercase tracking-[0.12em] ${textMuted}`}>
             <span>Sample PRs</span>
-            <span>{filteredPresets.length}</span>
+            <span>{presets.length}</span>
           </div>
         )}
-        {filteredPresets.map((p) => {
+        {presets.map((p) => {
           const isSelected = activePresetId === p.id && tab === 'court'
           const isClean = p.expected_verdict === 'PROVEN'
+          const meta = PRESET_SHORT[p.id] || { slug: p.id, pr: '' }
           return (
             <button
               key={p.id}
               disabled={running}
               onClick={() => selectPreset(p.id)}
-              title={p.title}
+              title={`${p.title} (${p.cheat_pattern})`}
               className={`w-full flex items-center ${
                 sidebarCollapsed ? 'justify-center px-0 py-2.5' : 'justify-between px-2.5 py-2'
               } gap-2 rounded-[2px] text-left transition-colors cursor-pointer disabled:opacity-50 ${
@@ -371,16 +338,14 @@ export function ConsoleWorkspace({
                   }`}
                 />
                 {!sidebarCollapsed && (
-                  <span className="min-w-0">
-                    <span className={`block text-[12.5px] truncate ${isSelected ? textPrimary : ''}`}>
-                      {p.title.replace(/^PR #\d+\s*[·-]\s*/i, '')}
-                    </span>
-                    <span className={`block text-[10px] font-mono truncate ${textMuted}`}>
-                      {p.cheat_pattern}
-                    </span>
+                  <span className={`text-[13px] truncate ${isSelected ? textPrimary : ''}`}>
+                    {meta.slug}
                   </span>
                 )}
               </span>
+              {!sidebarCollapsed && meta.pr && (
+                <span className={`font-mono text-[11px] shrink-0 ${textMuted}`}>{meta.pr}</span>
+              )}
             </button>
           )
         })}
