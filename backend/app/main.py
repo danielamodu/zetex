@@ -11,7 +11,7 @@ from typing import Any, AsyncIterator
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse, StreamingResponse
+from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 
 from agents.llm_client import LLMClient
@@ -374,4 +374,14 @@ async def download_bundle(audit_id: str) -> JSONResponse:
 
 
 if FRONTEND_DIST.is_dir():
+    _index_html = FRONTEND_DIST / "index.html"
+
+    @app.get("/docs", include_in_schema=False)
+    @app.get("/docs/", include_in_schema=False)
+    @app.get("/privacy", include_in_schema=False)
+    @app.get("/terms", include_in_schema=False)
+    @app.get("/console", include_in_schema=False)
+    async def serve_spa_route() -> FileResponse:
+        return FileResponse(_index_html)
+
     app.mount("/", StaticFiles(directory=str(FRONTEND_DIST), html=True), name="static")
