@@ -44,7 +44,7 @@ export default function App() {
       return true
     }
   })
-  const [tab, setTab] = useState<'court' | 'bench' | 'ci'>('court')
+  const [tab, setTab] = useState<'court' | 'docket' | 'bench' | 'ci'>('court')
   const [health, setHealth] = useState<HealthInfo | null>(null)
   const [presets, setPresets] = useState<Preset[]>([])
   const [prUrl, setPrUrl] = useState('')

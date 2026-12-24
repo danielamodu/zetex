@@ -27,7 +27,7 @@ import {
 } from 'lucide-react'
 
 interface LandingPageProps {
-  onOpenConsole: (initialTab?: 'court' | 'bench' | 'ci', autoPresetId?: string) => void
+  onOpenConsole: (initialTab?: 'court' | 'docket' | 'bench' | 'ci', autoPresetId?: string) => void
   onNavigate: (path: string) => void
   dark: boolean
   onToggleTheme: () => void

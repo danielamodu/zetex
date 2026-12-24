@@ -6,7 +6,7 @@ interface DocsPageProps {
   dark: boolean
   onToggleTheme: () => void
   onNavigate: (path: string) => void
-  onOpenConsole: (tab?: 'court' | 'bench' | 'ci') => void
+  onOpenConsole: (tab?: 'court' | 'docket' | 'bench' | 'ci') => void
 }
 
 interface DocSection {

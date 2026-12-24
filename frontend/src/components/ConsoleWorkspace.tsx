@@ -13,6 +13,7 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   Play,
+  Radio,
   RefreshCw,
   Scale,
   ShieldAlert,
@@ -23,6 +24,7 @@ import {
 } from 'lucide-react'
 import { ZetexLogo } from './ZetexLogo'
 import { CheatBenchView } from './CheatBenchView'
+import { DocketView } from './DocketView'
 import { TraceWaterfall, type OTelSpan } from './TraceWaterfall'
 
 export interface Preset {
@@ -93,8 +95,8 @@ interface ConsoleWorkspaceProps {
   dark: boolean
   onToggleTheme: () => void
   onNavigate: (path: string) => void
-  tab: 'court' | 'bench' | 'ci'
-  onTabChange: (tab: 'court' | 'bench' | 'ci') => void
+  tab: 'court' | 'docket' | 'bench' | 'ci'
+  onTabChange: (tab: 'court' | 'docket' | 'bench' | 'ci') => void
   health: HealthInfo | null
   presets: Preset[]
   prUrl: string
@@ -376,6 +378,7 @@ export function ConsoleWorkspace({
         )}
         {[
           { id: 'court' as const, label: 'Audit Court', icon: Scale, badge: running ? 'live' : null },
+          { id: 'docket' as const, label: 'Docket', icon: Radio, badge: null },
           { id: 'bench' as const, label: 'Cheat Bench', icon: BarChart3, badge: '30' },
           { id: 'ci' as const, label: 'MCP & CI', icon: Code2, badge: null },
         ].map((item) => {
@@ -561,13 +564,15 @@ export function ConsoleWorkspace({
             </button>
             <div className="min-w-0 flex items-center gap-2.5">
               <span className={`font-display font-light text-[18px] tracking-[-0.02em] truncate ${textPrimary}`}>
-                {tab === 'bench'
-                  ? 'Cheat Bench'
-                  : tab === 'ci'
-                    ? 'MCP & GitHub Actions'
-                    : activePreset
-                      ? activePreset.title
-                      : 'Audit Court'}
+                {tab === 'docket'
+                  ? 'Autonomous Docket'
+                  : tab === 'bench'
+                    ? 'Cheat Bench'
+                    : tab === 'ci'
+                      ? 'MCP & GitHub Actions'
+                      : activePreset
+                        ? activePreset.title
+                        : 'Audit Court'}
               </span>
               {tab === 'court' && (
                 <span
@@ -642,6 +647,8 @@ export function ConsoleWorkspace({
             tab === 'court' ? 'lg:overflow-hidden' : ''
           }`}
         >
+          {tab === 'docket' && <DocketView dark={dark} />}
+
           {tab === 'bench' && <CheatBenchView dark={dark} />}
 
           {tab === 'ci' && (
