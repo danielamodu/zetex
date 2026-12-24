@@ -109,7 +109,9 @@ export default function App() {
       const resp = await fetch('/api/audits', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
+        body: JSON.stringify(
+          payload.mode === 'preset' ? { ...payload, use_cache: true } : payload,
+        ),
       })
       if (!resp.ok) {
         const errBody = await resp.json().catch(() => ({}))
