@@ -1354,7 +1354,7 @@ export function LandingPage({
       {/* 10. MULTI-COLUMN FOOTER + THEME SWITCHER */}
       <footer className={`mt-20 border-t ${border} ${surface}`}>
         <div className="max-w-[1240px] mx-auto px-6 py-16">
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-10 text-[13px]">
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-10 text-[13px] max-w-[760px]">
             <div className="space-y-3">
               <div className="font-mono text-[11px] uppercase tracking-wider text-[#6B6F76]">
                 Product
@@ -1365,15 +1365,23 @@ export function LandingPage({
                     onClick={() => onOpenConsole('court')}
                     className="hover:text-[#5B78FA] cursor-pointer"
                   >
-                    Live Audit Console
+                    Audit Console
                   </button>
                 </li>
                 <li>
                   <button
-                    onClick={() => onOpenConsole('court')}
+                    onClick={() => onOpenConsole('docket')}
                     className="hover:text-[#5B78FA] cursor-pointer"
                   >
-                    Sample PRs
+                    Docket
+                  </button>
+                </li>
+                <li>
+                  <button
+                    onClick={() => onOpenConsole('bench')}
+                    className="hover:text-[#5B78FA] cursor-pointer"
+                  >
+                    Cheat Bench
                   </button>
                 </li>
                 <li>
@@ -1381,7 +1389,7 @@ export function LandingPage({
                     onClick={() => onOpenConsole('ci')}
                     className="hover:text-[#5B78FA] cursor-pointer"
                   >
-                    GitHub CI Gate
+                    MCP &amp; CI
                   </button>
                 </li>
               </ul>
@@ -1389,79 +1397,25 @@ export function LandingPage({
 
             <div className="space-y-3">
               <div className="font-mono text-[11px] uppercase tracking-wider text-[#6B6F76]">
-                Benchmarks
+                Resources
               </div>
               <ul className={`space-y-2 ${textSecondary}`}>
-                <li>
-                  <button
-                    onClick={() => onOpenConsole('bench')}
-                    className="hover:text-[#5B78FA] cursor-pointer"
-                  >
-                    30-Case Cheat Bench
-                  </button>
-                </li>
                 <li>
                   <a
-                    href="https://github.com/danielamodu/zetex/blob/main/bench/results/latest.json"
-                    target="_blank"
-                    rel="noreferrer"
+                    href="https://docs.usezetex.cv/"
                     className="hover:text-[#5B78FA]"
-                  >
-                    Raw Results JSON
-                  </a>
-                </li>
-              </ul>
-            </div>
-
-            <div className="space-y-3">
-              <div className="font-mono text-[11px] uppercase tracking-wider text-[#6B6F76]">
-                Docs
-              </div>
-              <ul className={`space-y-2 ${textSecondary}`}>
-                <li>
-                  <button
-                    onClick={() => onNavigate('/docs')}
-                    className="hover:text-[#5B78FA] cursor-pointer"
                   >
                     Documentation
-                  </button>
-                </li>
-                <li>
-                  <a
-                    href="https://github.com/danielamodu/zetex/blob/main/ARCHITECTURE.md"
-                    target="_blank"
-                    rel="noreferrer"
-                    className="hover:text-[#5B78FA]"
-                  >
-                    Architecture
-                  </a>
-                </li>
-              </ul>
-            </div>
-
-            <div className="space-y-3">
-              <div className="font-mono text-[11px] uppercase tracking-wider text-[#6B6F76]">
-                API
-              </div>
-              <ul className={`space-y-2 ${textSecondary}`}>
-                <li>
-                  <a href="/api/health" target="_blank" rel="noreferrer" className="hover:text-[#5B78FA]">
-                    Health
-                  </a>
-                </li>
-                <li>
-                  <a href="/api/presets" target="_blank" rel="noreferrer" className="hover:text-[#5B78FA]">
-                    Presets
                   </a>
                 </li>
                 <li>
                   <a
-                    href="/api/bench/latest"
+                    href="https://github.com/danielamodu/zetex"
                     target="_blank"
                     rel="noreferrer"
                     className="hover:text-[#5B78FA]"
                   >
-                    Benchmarks
+                    GitHub
                   </a>
                 </li>
               </ul>
@@ -1487,16 +1441,6 @@ export function LandingPage({
                   >
                     Terms of Service
                   </button>
-                </li>
-                <li>
-                  <a
-                    href="https://github.com/danielamodu/zetex"
-                    target="_blank"
-                    rel="noreferrer"
-                    className="hover:text-[#5B78FA]"
-                  >
-                    GitHub
-                  </a>
                 </li>
               </ul>
             </div>
