@@ -119,7 +119,18 @@ class SandboxMCPWorkspace:
         return dest.relative_to(self.workspace_dir).as_posix()
 
     async def run_pytest(self, target_path: str | None = None) -> SandboxResult:
-        cmd = ["python", "-m", "pytest", "-q", "--tb=short", "--maxfail=3"]
+        bootstrap = (
+            "import sys, pytest\n"
+            "try:\n"
+            "    import hypothesis\n"
+            "    hypothesis.settings.register_profile("
+            "'zetex', max_examples=40, deadline=None, database=None, derandomize=True)\n"
+            "    hypothesis.settings.load_profile('zetex')\n"
+            "except ImportError:\n"
+            "    pass\n"
+            "sys.exit(pytest.main(sys.argv[1:]))\n"
+        )
+        cmd = ["python", "-c", bootstrap, "-q", "--tb=short", "--maxfail=3"]
         if target_path:
             resolved = self._safe_resolve(target_path)
             rel = resolved.relative_to(self.workspace_dir).as_posix()

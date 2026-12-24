@@ -15,6 +15,7 @@ from agents.reviser import RetryVerificationResult, run_counterexample_retry
 from analyzers.ast_anticheat import scan_workspace_anticheat
 from analyzers.injection_guard import record_injection_events, scan_prompt_injection
 from analyzers.mutator import run_capped_mutation_check
+from app.config import get_settings
 from app.db import Database
 from app.models import AdversaryFinding, AuditVerdictResult, PresetSummary
 from mcp_server.server import SandboxMCPWorkspace
@@ -157,9 +158,18 @@ async def execute_workspace_audit(
         )
         db.update_run(run_id, add_tokens=adv_finding.tokens_used)
 
-        # Step 4: Deterministic-First Judge + Contract Arbitration
+        # Step 4: Deterministic-First Judge + Contract Arbitration (enforcing per-run token cap)
         db.update_run(run_id, phase="JUDGE")
         broker.publish(run_id, "phase_change", {"phase": "JUDGE"})
+
+        max_run_tokens = get_settings().zetex_max_tokens_per_run
+        run_tokens_so_far = adv_finding.tokens_used
+        judge_llm: LLMClient | None = llm
+        if max_run_tokens > 0 and run_tokens_so_far >= max_run_tokens:
+            with telemetry.span(run_id, "guardrail.run_token_cap_reached") as cap_sp:
+                cap_sp.set_attribute("zetex.tokens.used", run_tokens_so_far)
+                cap_sp.set_attribute("zetex.tokens.cap", max_run_tokens)
+            judge_llm = None
 
         judge_verdict = await adjudicate_pr(
             run_id=run_id,
@@ -171,7 +181,7 @@ async def execute_workspace_audit(
             anticheat_findings=anticheat_findings,
             mutation_report=mutation_report,
             injection_findings=injection_findings,
-            llm=llm,
+            llm=judge_llm,
             telemetry=telemetry,
         )
         if judge_verdict.tokens_used > 0:

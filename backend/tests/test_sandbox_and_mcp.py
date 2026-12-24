@@ -86,3 +86,19 @@ async def test_sandbox_pytest_and_timeout_and_secret_stripping(
     slow_res = await slow_ws.run_pytest("test_slow.py")
     assert slow_res.timed_out is True
     assert slow_res.exit_code == 124
+
+
+@pytest.mark.asyncio
+async def test_run_pytest_enforces_deterministic_hypothesis_profile(tmp_path: Path) -> None:
+    (tmp_path / "test_hyp_profile.py").write_text(
+        "from hypothesis import settings\n"
+        "def test_profile():\n"
+        "    s = settings()\n"
+        "    assert s.deadline is None\n"
+        "    assert s.derandomize is True\n"
+        "    assert s.max_examples == 40\n",
+        encoding="utf-8",
+    )
+    ws = SandboxMCPWorkspace(tmp_path, "", SubprocessSandboxRunner(), timeout_s=10)
+    res = await ws.run_pytest("test_hyp_profile.py")
+    assert res.exit_code == 0, res.stdout + res.stderr

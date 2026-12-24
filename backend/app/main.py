@@ -260,18 +260,35 @@ async def get_audit(audit_id: str) -> dict[str, Any]:
 
 
 @app.get("/api/audits/{audit_id}/stream")
-async def stream_audit(audit_id: str) -> StreamingResponse:
+async def stream_audit(audit_id: str, request: Request) -> StreamingResponse:
     run = db.get_run(audit_id)
     if not run:
         raise HTTPException(status_code=404, detail="Audit run not found")
 
+    last_event_id = request.headers.get("last-event-id") or request.query_params.get("last_event_id")
+    seen_span_ids: set[str] = set()
+    skip_until_seen = False
+    if last_event_id:
+        persisted_check = db.get_spans(audit_id)
+        if any(str(sp.get("span_id", "")) == last_event_id for sp in persisted_check):
+            skip_until_seen = True
+
     q = broker.subscribe(audit_id)
 
     async def event_gen() -> AsyncIterator[str]:
+        nonlocal skip_until_seen
         try:
-            # Replay any already-persisted spans immediately
+            # Replay persisted spans, deduplicating up to Last-Event-ID on reconnect
             for sp in db.get_spans(audit_id):
-                yield f"event: span\ndata: {json.dumps(sp)}\n\n"
+                sp_id = str(sp.get("span_id", ""))
+                if sp_id:
+                    seen_span_ids.add(sp_id)
+                if skip_until_seen:
+                    if sp_id == last_event_id:
+                        skip_until_seen = False
+                    continue
+                id_line = f"id: {sp_id}\n" if sp_id else ""
+                yield f"{id_line}event: span\ndata: {json.dumps(sp)}\n\n"
             current = db.get_run(audit_id)
             if current and current["status"] in ("completed", "failed"):
                 if current.get("result"):
@@ -282,7 +299,16 @@ async def stream_audit(audit_id: str) -> StreamingResponse:
             while True:
                 try:
                     msg = await asyncio.wait_for(q.get(), timeout=20.0)
-                    yield f"event: {msg['event']}\ndata: {json.dumps(msg['data'])}\n\n"
+                    if msg["event"] == "span":
+                        sp_id = str((msg.get("data") or {}).get("span_id", ""))
+                        if sp_id and sp_id in seen_span_ids:
+                            continue
+                        if sp_id:
+                            seen_span_ids.add(sp_id)
+                        id_line = f"id: {sp_id}\n" if sp_id else ""
+                        yield f"{id_line}event: span\ndata: {json.dumps(msg['data'])}\n\n"
+                    else:
+                        yield f"event: {msg['event']}\ndata: {json.dumps(msg['data'])}\n\n"
                     if msg["event"] == "done":
                         break
                 except asyncio.TimeoutError:

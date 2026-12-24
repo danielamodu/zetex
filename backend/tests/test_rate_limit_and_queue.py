@@ -51,3 +51,24 @@ async def test_bounded_audit_queue_enforces_concurrency() -> None:
     assert peak <= 2
     assert q.active_count == 0
     assert q.waiting_count == 0
+
+
+@pytest.mark.asyncio
+async def test_bounded_audit_queue_no_double_decrement_on_error() -> None:
+    q = BoundedAuditQueue(max_concurrent=1)
+
+    async def failing() -> None:
+        raise RuntimeError("boom")
+
+    with pytest.raises(RuntimeError, match="boom"):
+        await q.run(failing)
+
+    assert q.active_count == 0
+    assert q.waiting_count == 0
+
+    # A second run should still keep waiting_count accurate (never negative)
+    async def ok() -> str:
+        return "ok"
+
+    assert await q.run(ok) == "ok"
+    assert q.waiting_count == 0

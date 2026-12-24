@@ -64,15 +64,16 @@ class BoundedAuditQueue:
 
     async def run(self, coro_factory: Callable[[], Awaitable[Any]]) -> Any:
         self._waiting += 1
+        dequeued = False
         try:
             async with self._sem:
                 self._waiting -= 1
+                dequeued = True
                 self._active += 1
                 try:
                     return await coro_factory()
                 finally:
                     self._active -= 1
-        except BaseException:
-            if self._waiting > 0:
+        finally:
+            if not dequeued:
                 self._waiting -= 1
-            raise
