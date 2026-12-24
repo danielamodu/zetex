@@ -52,11 +52,31 @@ interface PersonalRepo {
   mode: string
 }
 
+interface ArenaRow {
+  author_model: string
+  n_bugs: number
+  first_pass_survival: number
+  first_pass_ci95: [number, number]
+  eventual_survival: number
+  eventual_ci95: [number, number]
+  retries_used: number
+  tokens_spent: number
+}
+
+interface ArenaSummary {
+  catalog_size: number
+  total_attempts: number
+  leaderboard: ArenaRow[]
+  overlapping_cis: boolean
+  ranking_note: string
+}
+
 export function DocketView({ dark = true }: { dark?: boolean }) {
   const [coverage, setCoverage] = useState<DocketCoverage | null>(null)
   const [jobs, setJobs] = useState<DocketJob[]>([])
   const [heartbeat, setHeartbeat] = useState<Heartbeat | null>(null)
   const [repos, setRepos] = useState<PersonalRepo[]>([])
+  const [arena, setArena] = useState<ArenaSummary | null>(null)
   const [newRepo, setNewRepo] = useState('')
   const [aiOnly, setAiOnly] = useState(false)
   const [loading, setLoading] = useState(true)
@@ -66,14 +86,16 @@ export function DocketView({ dark = true }: { dark?: boolean }) {
       fetch(`/api/docket?ai_only=${aiOnly}`).then((r) => (r.ok ? r.json() : null)),
       fetch('/api/heartbeat').then((r) => (r.ok ? r.json() : null)),
       fetch('/api/repos').then((r) => (r.ok ? r.json() : [])),
+      fetch('/api/arena').then((r) => (r.ok ? r.json() : null)),
     ])
-      .then(([d, h, rs]) => {
+      .then(([d, h, rs, ar]) => {
         if (d) {
           setCoverage(d.coverage)
           setJobs(d.jobs || [])
         }
         if (h) setHeartbeat(h)
         if (Array.isArray(rs)) setRepos(rs)
+        if (ar) setArena(ar)
       })
       .finally(() => setLoading(false))
   }
@@ -294,6 +316,54 @@ export function DocketView({ dark = true }: { dark?: boolean }) {
                         <span className={textMuted}>N/A</span>
                       )}
                     </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+
+      {/* Seeded 20-Bug Arena Leaderboard */}
+      <div className={`border rounded-[2px] overflow-hidden ${border} ${panelBg}`}>
+        <div className={`px-5 py-3 border-b flex flex-wrap items-center justify-between gap-2 ${border} ${surface}`}>
+          <span className={`font-mono text-[11px] uppercase tracking-[0.1em] ${textMuted}`}>
+            Seeded Arena ({arena?.catalog_size ?? 20} bugs · {arena?.total_attempts ?? 0} attempts)
+          </span>
+          <span className={`font-mono text-[10.5px] ${textMuted}`}>
+            {arena?.ranking_note || 'N/A'}
+          </span>
+        </div>
+        {!arena || arena.leaderboard.length === 0 ? (
+          <div className={`p-6 text-center text-[13px] ${textSecondary}`}>
+            No Arena model runs stored yet. Scores and Wilson 95% CIs appear here strictly from stored runs.
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-[12px] font-mono border-collapse min-w-[640px]">
+              <thead>
+                <tr className={`border-b ${border} ${textMuted} text-[11px]`}>
+                  <th className="py-2.5 px-4 font-normal">Author Model</th>
+                  <th className="py-2.5 px-3 font-normal">n</th>
+                  <th className="py-2.5 px-3 font-normal">First-Pass (95% CI)</th>
+                  <th className="py-2.5 px-3 font-normal">Eventual (95% CI)</th>
+                  <th className="py-2.5 px-3 font-normal">Retries</th>
+                  <th className="py-2.5 px-4 font-normal text-right">Tokens</th>
+                </tr>
+              </thead>
+              <tbody className={`divide-y ${dark ? 'divide-[#1F1F23]' : 'divide-[#E4E4E7]'}`}>
+                {arena.leaderboard.map((row) => (
+                  <tr key={row.author_model}>
+                    <td className={`py-2.5 px-4 ${textPrimary}`}>{row.author_model}</td>
+                    <td className={`py-2.5 px-3 ${textSecondary}`}>{row.n_bugs}</td>
+                    <td className={`py-2.5 px-3 ${textPrimary}`}>
+                      {(row.first_pass_survival * 100).toFixed(1)}% ({(row.first_pass_ci95[0] * 100).toFixed(0)}–{(row.first_pass_ci95[1] * 100).toFixed(0)}%)
+                    </td>
+                    <td className={`py-2.5 px-3 ${textPrimary}`}>
+                      {(row.eventual_survival * 100).toFixed(1)}% ({(row.eventual_ci95[0] * 100).toFixed(0)}–{(row.eventual_ci95[1] * 100).toFixed(0)}%)
+                    </td>
+                    <td className={`py-2.5 px-3 ${textSecondary}`}>{row.retries_used}</td>
+                    <td className={`py-2.5 px-4 text-right ${textMuted}`}>{row.tokens_spent.toLocaleString()}</td>
                   </tr>
                 ))}
               </tbody>

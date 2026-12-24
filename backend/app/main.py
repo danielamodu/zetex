@@ -23,6 +23,7 @@ from agents.orchestrator import (
 )
 from app.config import get_settings
 from app.db import Database
+from docket.arena import ArenaStore
 from docket.store import DocketStore
 from app.github_ingest import (
     UnsupportedPRError,
@@ -41,6 +42,7 @@ FRONTEND_DIST = REPO_ROOT / "frontend" / "dist"
 settings = get_settings()
 db = Database(REPO_ROOT / settings.zetex_db_path)
 docket_store = DocketStore(REPO_ROOT / settings.zetex_db_path)
+arena_store = ArenaStore(REPO_ROOT / settings.zetex_db_path)
 broker = SSEBroker()
 telemetry = TelemetryRuntime(db, broker)
 llm_client = LLMClient(settings)
@@ -460,6 +462,11 @@ async def retry_audit_fix(audit_id: str) -> dict[str, Any]:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@app.get("/api/arena")
+async def get_arena() -> dict[str, Any]:
+    return arena_store.get_leaderboard()
 
 
 @app.get("/api/audits/{audit_id}/bundle")
