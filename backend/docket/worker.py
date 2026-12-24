@@ -61,7 +61,7 @@ async def default_job_executor(job: dict[str, Any]) -> dict[str, Any]:
     telemetry = TelemetryRuntime(db, broker)
     llm = LLMClient()
 
-    audit_id = f"dkt-{job['pr_number']}-{job['head_sha'][:8]}"
+    audit_id = f"dkt-{job['pr_number']}-{job['head_sha'][:8]}-a{job.get('attempt_count', 1)}"
     db.create_run(
         audit_id,
         mode="github_pr",
