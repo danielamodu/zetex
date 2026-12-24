@@ -35,84 +35,108 @@
   .font-display {
     font-family: var(--font-display);
   }
+}
 
-  /* Atmospheric gradients for Dark Mode (anchored on pure #000000) */
-  .zetex-mesh-hero {
-    background:
-      radial-gradient(ellipse 75% 70% at 12% 18%, rgba(58, 79, 209, 0.52) 0%, transparent 62%),
-      radial-gradient(ellipse 70% 80% at 88% 85%, rgba(226, 102, 75, 0.36) 0%, transparent 65%),
-      radial-gradient(ellipse 50% 55% at 50% 45%, rgba(91, 120, 250, 0.16) 0%, transparent 72%),
-      #050507;
-  }
+/* Atmospheric mesh gradients (outside @layer base so nothing overrides them) */
+.zetex-mesh-hero {
+  background:
+    radial-gradient(ellipse 75% 70% at 12% 18%, rgba(58, 79, 209, 0.58) 0%, transparent 62%),
+    radial-gradient(ellipse 70% 80% at 88% 85%, rgba(226, 102, 75, 0.42) 0%, transparent 65%),
+    radial-gradient(ellipse 55% 60% at 50% 45%, rgba(91, 120, 250, 0.22) 0%, transparent 72%),
+    #06070D;
+}
 
-  .zetex-mesh-banner {
-    background:
-      radial-gradient(ellipse 65% 100% at 82% 50%, rgba(58, 79, 209, 0.58) 0%, transparent 68%),
-      radial-gradient(ellipse 45% 85% at 96% 85%, rgba(226, 102, 75, 0.38) 0%, transparent 65%),
-      #050507;
-  }
+.zetex-mesh-banner {
+  background:
+    radial-gradient(ellipse 65% 100% at 82% 50%, rgba(58, 79, 209, 0.65) 0%, transparent 68%),
+    radial-gradient(ellipse 45% 85% at 96% 85%, rgba(226, 102, 75, 0.45) 0%, transparent 65%),
+    #050507;
+}
 
-  .zetex-mesh-card-reject {
-    background:
-      radial-gradient(ellipse 95% 85% at 18% 12%, rgba(58, 79, 209, 0.72) 0%, transparent 62%),
-      radial-gradient(ellipse 85% 90% at 86% 88%, rgba(194, 59, 59, 0.72) 0%, transparent 62%),
-      radial-gradient(ellipse 60% 60% at 62% 38%, rgba(226, 102, 75, 0.35) 0%, transparent 68%),
-      #0B0912;
-  }
+/* Vivid atmospheric gradient for PR showcase carousel cards */
+.zetex-mesh-card-reject {
+  background:
+    radial-gradient(circle at 15% 12%, #4B5DF5 0%, transparent 56%),
+    radial-gradient(circle at 86% 82%, #E25845 0%, transparent 58%),
+    radial-gradient(circle at 72% 18%, #7C3AED 0%, transparent 52%),
+    linear-gradient(145deg, #161840 0%, #2B1732 55%, #3B1218 100%);
+}
 
-  .zetex-mesh-card-proven {
-    background:
-      radial-gradient(ellipse 95% 85% at 18% 12%, rgba(58, 79, 209, 0.65) 0%, transparent 62%),
-      radial-gradient(ellipse 85% 90% at 86% 88%, rgba(110, 138, 106, 0.72) 0%, transparent 62%),
-      radial-gradient(ellipse 60% 60% at 62% 38%, rgba(76, 147, 201, 0.32) 0%, transparent 68%),
-      #080E0C;
-  }
+.zetex-mesh-card-proven {
+  background:
+    radial-gradient(circle at 15% 12%, #3A4FD1 0%, transparent 56%),
+    radial-gradient(circle at 86% 82%, #4A8F6B 0%, transparent 58%),
+    radial-gradient(circle at 72% 18%, #38BDF8 0%, transparent 52%),
+    linear-gradient(145deg, #0D1B2A 0%, #102B28 55%, #0B1F16 100%);
+}
 
-  .zetex-mesh-horizon {
-    background:
-      radial-gradient(ellipse 75% 60% at 50% 100%, rgba(58, 79, 209, 0.58) 0%, transparent 70%),
-      radial-gradient(ellipse 50% 45% at 68% 100%, rgba(226, 102, 75, 0.4) 0%, transparent 68%),
-      #000000;
-  }
+.zetex-mesh-horizon {
+  background:
+    radial-gradient(ellipse 75% 65% at 50% 100%, rgba(58, 79, 209, 0.68) 0%, transparent 70%),
+    radial-gradient(ellipse 55% 48% at 68% 100%, rgba(226, 102, 75, 0.5) 0%, transparent 68%),
+    #000000;
+}
 
-  /* Crisp Light Mode atmospheric hero surface */
-  .zetex-mesh-hero-light {
-    background:
-      radial-gradient(ellipse 80% 70% at 12% 15%, rgba(58, 79, 209, 0.14) 0%, transparent 60%),
-      radial-gradient(ellipse 70% 80% at 88% 85%, rgba(226, 102, 75, 0.12) 0%, transparent 62%),
-      #F6F6F9;
-  }
+.zetex-mesh-hero-light {
+  background:
+    radial-gradient(ellipse 80% 70% at 12% 15%, rgba(58, 79, 209, 0.16) 0%, transparent 60%),
+    radial-gradient(ellipse 70% 80% at 88% 85%, rgba(226, 102, 75, 0.14) 0%, transparent 62%),
+    #F6F6F9;
+}
 
-  .zetex-coord-grid-dark {
-    background-image:
-      linear-gradient(to right, rgba(255, 255, 255, 0.04) 1px, transparent 1px),
-      linear-gradient(to bottom, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
-    background-size: 40px 40px;
-  }
+/* Soft subtle glow for Bento Cell 3 */
+.zetex-bento-glow {
+  background:
+    radial-gradient(ellipse 90% 65% at 70% 100%, rgba(58, 79, 209, 0.28) 0%, transparent 68%),
+    radial-gradient(ellipse 60% 45% at 30% 100%, rgba(226, 102, 75, 0.14) 0%, transparent 65%),
+    transparent;
+}
 
-  .zetex-coord-grid-light {
-    background-image:
-      linear-gradient(to right, rgba(9, 9, 11, 0.055) 1px, transparent 1px),
-      linear-gradient(to bottom, rgba(9, 9, 11, 0.055) 1px, transparent 1px);
-    background-size: 40px 40px;
-  }
+/* Safe pseudo-element noise overlay that NEVER overwrites background gradients */
+.zetex-noise {
+  position: relative;
+  overflow: hidden;
+}
 
-  .zetex-gradient-text {
-    background: linear-gradient(95deg, #7E9AFF 0%, #E2664B 100%);
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
-  }
+.zetex-noise::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.045) 0.75px, transparent 0.75px);
+  background-size: 6px 6px;
+  z-index: 0;
+}
 
-  .zetex-gradient-text-light {
-    background: linear-gradient(95deg, #3A4FD1 0%, #C23B3B 100%);
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
-  }
+.zetex-noise > * {
+  position: relative;
+  z-index: 1;
+}
 
-  .zetex-noise {
-    background-image: radial-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 0);
-    background-size: 6px 6px;
-  }
+.zetex-coord-grid-dark {
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+
+.zetex-coord-grid-light {
+  background-image:
+    linear-gradient(to right, rgba(9, 9, 11, 0.055) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(9, 9, 11, 0.055) 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+
+.zetex-gradient-text {
+  background: linear-gradient(95deg, #7E9AFF 0%, #E2664B 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.zetex-gradient-text-light {
+  background: linear-gradient(95deg, #3A4FD1 0%, #C23B3B 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
 }

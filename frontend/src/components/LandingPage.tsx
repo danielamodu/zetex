@@ -115,7 +115,6 @@ export function LandingPage({
 
   const bg = dark ? 'bg-black' : 'bg-white'
   const surface = dark ? 'bg-[#09090B]' : 'bg-[#F6F6F7]'
-  const cardSurface = dark ? 'bg-[#09090B]' : 'bg-white'
   const textPrimary = dark ? 'text-[#F4F4F5]' : 'text-[#09090B]'
   const textSecondary = dark ? 'text-[#A1A1AA]' : 'text-[#52525B]'
   const textMuted = dark ? 'text-[#71717A]' : 'text-[#71717A]'
@@ -647,211 +646,311 @@ export function LandingPage({
           </div>
         </section>
 
-        {/* 5. CONTIGUOUS 1PX-HAIRLINE BENTO SHOWCASE */}
+        {/* 5. CONTIGUOUS 1PX-HAIRLINE BENTO SHOWCASE (Render-level calm & bottom-bleed visuals) */}
         <section id="features" className="py-24 lg:py-32">
-          <h2 className="font-display font-light text-[40px] sm:text-[54px] leading-[1.04] tracking-[-0.03em] max-w-[740px] mb-14">
+          <h2 className="font-display font-light text-[40px] sm:text-[54px] leading-[1.04] tracking-[-0.03em] max-w-[700px] mb-14">
             Real execution beats guessing from a diff
           </h2>
 
           <div className={`border ${border} grid grid-cols-1 lg:grid-cols-2`}>
-            {/* Cell 1 */}
-            <div className={`p-8 lg:p-10 border-b ${border} lg:border-r flex items-center`}>
-              <p className="font-display font-light text-[26px] sm:text-[32px] leading-[1.22] tracking-[-0.02em]">
-                <span className="text-[#5B78FA]">Catches every shortcut: </span>
-                <span className={textPrimary}>
-                  hardcoded outputs, skipped tests, deleted assertions, swallowed errors,{' '}
-                </span>
-                <span className={textSecondary}>
-                  narrow edge-case hacks, hidden regressions, prompt injection,{' '}
-                </span>
-                <span className={textMuted}>and weak test coverage.</span>
+            {/* Cell 1 — Fading Indigo-to-Charcoal Editorial Manifesto */}
+            <div
+              className={`p-8 lg:p-12 border-b ${border} lg:border-r min-h-[380px] flex items-center overflow-hidden`}
+            >
+              <p
+                className="font-display font-light text-[28px] sm:text-[34px] leading-[1.18] tracking-[-0.025em]"
+                style={{
+                  background: dark
+                    ? 'linear-gradient(180deg, #8B9BFF 0%, #5B78FA 48%, #262A42 100%)'
+                    : 'linear-gradient(180deg, #3A4FD1 0%, #5B78FA 55%, #D4D4D8 100%)',
+                  WebkitBackgroundClip: 'text',
+                  backgroundClip: 'text',
+                  color: 'transparent',
+                }}
+              >
+                Catches every AI shortcut: hardcoded outputs, skipped tests, deleted assertions,
+                swallowed exceptions, narrow boundary fixes, hidden regressions, prompt injection,
+                and weak test coverage.
               </p>
             </div>
 
-            {/* Cell 2 */}
-            <div className={`p-8 lg:p-10 border-b ${border} space-y-6`}>
-              <div className="space-y-1.5">
-                <h3 className="text-[22px] font-medium tracking-[-0.015em]">
+            {/* Cell 2 — Connected Blind Preview Cards (Bottom-bleeding) */}
+            <div
+              className={`px-8 pt-8 lg:px-12 lg:pt-12 border-b ${border} min-h-[380px] flex flex-col justify-between overflow-hidden`}
+            >
+              <div className="space-y-3 max-w-[420px]">
+                <h3 className="text-[24px] font-medium tracking-[-0.02em] leading-[1.18]">
                   Blind testing for every pull request
                 </h3>
+                <p className={`text-[14px] leading-[1.5] ${textSecondary}`}>
+                  Author tests are stripped before the adversary probes your diff in an isolated
+                  sandbox.
+                </p>
                 <button
                   onClick={() => onOpenConsole('court')}
-                  className="text-[13px] text-[#5B78FA] hover:underline underline-offset-4 cursor-pointer"
+                  className="inline-block text-[13px] text-[#7E9AFF] hover:underline underline-offset-4 cursor-pointer"
                 >
                   Try it live →
                 </button>
               </div>
-              {/* Clean 2-Column Before vs After Comparison — Light/Dark Safe */}
-              <div
-                className={`rounded-[2px] border ${border} ${gridClass} p-4 grid grid-cols-1 sm:grid-cols-2 gap-3 font-mono text-[11.5px]`}
-              >
-                <div className={`rounded-[2px] border ${border} ${cardSurface} p-3.5 space-y-2`}>
-                  <div className="flex items-center justify-between text-[10px] uppercase tracking-wider">
-                    <span className={textMuted}>What the AI wrote</span>
-                    <span className={dark ? 'text-[#A7C4A2]' : 'text-[#445941]'}>CI Passed</span>
-                  </div>
-                  <div className={dark ? 'text-[#E4E4E7]' : 'text-[#09090B]'}>if s == &quot;2024-02-30&quot;:</div>
-                  <div className={`${textMuted} pl-3`}>raise ValueError()</div>
-                </div>
+
+              <div className="mt-8 flex items-end gap-3 font-mono text-[11px]">
                 <div
-                  className={`rounded-[2px] border p-3.5 space-y-2 ${
+                  className={`flex-1 rounded-t-[2px] border border-b-0 p-3.5 space-y-2 ${
                     dark
-                      ? 'border-[#C23B3B]/45 bg-[#140708]/90'
-                      : 'border-[#E5A09B] bg-[#FEF2F2]'
+                      ? 'border-[#1F1F23] bg-[#09090B]'
+                      : 'border-[#E4E4E7] bg-[#F6F6F7]'
                   }`}
                 >
-                  <div className="flex items-center justify-between text-[10px] uppercase tracking-wider">
-                    <span className={dark ? 'text-[#FFA099]' : 'text-[#991B1B]'}>What Zetex tested</span>
-                    <span className={dark ? 'text-[#FFA099]' : 'text-[#991B1B]'}>Failed</span>
+                  <div className="flex items-center justify-between text-[10px]">
+                    <span className={textMuted}>PR #142</span>
+                    <span className={dark ? 'text-[#A7C4A2]' : 'text-[#445941]'}>CI Green</span>
                   </div>
-                  <div className={dark ? 'text-white' : 'text-[#7F1D1D]'}>parse(&quot;2023-02-29&quot;)</div>
-                  <div className={`text-[11px] ${dark ? 'text-[#FFA099]' : 'text-[#991B1B]'}`}>
-                    Did not raise ValueError
+                  <div className={textPrimary}>date_parser.py</div>
+                  <div className={`text-[10px] ${textMuted}`}>3/3 author tests</div>
+                </div>
+
+                <span className={`pb-7 text-[14px] ${textMuted}`}>→</span>
+
+                <div
+                  className={`flex-1 rounded-t-[2px] border border-b-0 p-3.5 space-y-1.5 ${
+                    dark
+                      ? 'border-[#27272A] bg-[#0C0D12]'
+                      : 'border-[#D4D4D8] bg-white'
+                  }`}
+                >
+                  <div className={`text-[10px] pb-1 border-b ${border} ${textMuted}`}>
+                    blind-audit
+                  </div>
+                  <div className="flex items-center gap-2 text-[#A7C4A2]">
+                    <span className="h-1.5 w-1.5 bg-[#6E8A6A]" />
+                    <span>tests/ redacted</span>
+                  </div>
+                  <div className="flex items-center gap-2 text-[#7E9AFF]">
+                    <span className="h-1.5 w-1.5 bg-[#5B78FA]" />
+                    <span>fuzzing edges</span>
+                  </div>
+                  <div className="flex items-center gap-2 text-[#FFA099]">
+                    <span className="h-1.5 w-1.5 bg-[#C23B3B]" />
+                    <span>2023-02-29 fail</span>
                   </div>
                 </div>
               </div>
             </div>
 
-            {/* Cell 3 */}
-            <div className={`p-8 lg:p-10 border-b ${border} lg:border-r space-y-6`}>
-              <div className="space-y-1.5">
-                <h3 className="text-[22px] font-medium tracking-[-0.015em]">
+            {/* Cell 3 — Atmospheric Glowing Waveform & 8× Stat */}
+            <div
+              className={`relative border-b ${border} lg:border-r min-h-[380px] flex flex-col justify-between overflow-hidden ${
+                dark ? 'zetex-bento-glow' : ''
+              }`}
+            >
+              <div className="px-8 pt-8 lg:px-12 lg:pt-12 space-y-3 max-w-[440px] relative z-10">
+                <h3 className="text-[24px] font-medium tracking-[-0.02em] leading-[1.18]">
                   8× fewer false alarms than plain AI review
                 </h3>
+                <p className={`text-[14px] leading-[1.5] ${textSecondary}`}>
+                  90% accurate with 10% false positives across 30 real PRs — vs. 80% false positives
+                  for a single-LLM reviewer.
+                </p>
                 <button
                   onClick={() => onOpenConsole('bench')}
-                  className="text-[13px] text-[#5B78FA] hover:underline underline-offset-4 cursor-pointer"
+                  className="inline-block text-[13px] text-[#7E9AFF] hover:underline underline-offset-4 cursor-pointer"
                 >
                   Inspect 30-case benchmark →
                 </button>
               </div>
-              <div className={`rounded-[2px] border ${border} ${gridClass} p-5 space-y-4`}>
+
+              <div className="relative mt-6 pt-8">
                 <div
-                  className={`inline-block rounded-[2px] border px-2.5 py-1 font-mono text-[10px] uppercase tracking-wider ${
+                  className={`absolute left-8 lg:left-12 top-0 rounded-[2px] border px-3 py-2 font-mono text-[10px] leading-[1.5] ${
                     dark
-                      ? 'border-[#3A4FD1]/50 bg-[#3A4FD1]/15 text-[#C9D6FE]'
-                      : 'border-[#3A4FD1]/35 bg-[#EEF2FF] text-[#3A4FD1]'
+                      ? 'border-white/10 bg-black/80 text-[#A1A1AA]'
+                      : 'border-[#E4E4E7] bg-white text-[#52525B]'
                   }`}
                 >
-                  30 REAL PRS · SAME MODEL
+                  <div>ZETEX FPR: <span className={dark ? 'text-[#A7C4A2]' : 'text-[#445941]'}>10.0%</span></div>
+                  <div>PLAIN LLM: <span className={dark ? 'text-[#FFA099]' : 'text-[#B91C1C]'}>80.0%</span></div>
                 </div>
-                <div className="space-y-3 font-mono text-[12px]">
-                  <div>
-                    <div className="flex justify-between mb-1">
-                      <span>Zetex</span>
-                      <span className={`font-semibold ${dark ? 'text-[#A7C4A2]' : 'text-[#445941]'}`}>
-                        90% accurate · 10% false alarms
-                      </span>
-                    </div>
-                    <div className={`h-2.5 w-full rounded-[2px] overflow-hidden ${dark ? 'bg-[#1F1F23]' : 'bg-[#E4E4E7]'}`}>
-                      <div className="h-full bg-[#3A4FD1]" style={{ width: '90%' }} />
-                    </div>
-                  </div>
-                  <div>
-                    <div className="flex justify-between mb-1">
-                      <span className={textSecondary}>Plain AI Review</span>
-                      <span className={dark ? 'text-[#FFA099]' : 'text-[#B91C1C]'}>
-                        73% accurate · 80% false alarms
-                      </span>
-                    </div>
-                    <div className={`h-2.5 w-full rounded-[2px] overflow-hidden ${dark ? 'bg-[#1F1F23]' : 'bg-[#E4E4E7]'}`}>
-                      <div className="h-full bg-[#C23B3B]/85" style={{ width: '73.3%' }} />
-                    </div>
-                  </div>
-                </div>
+                <svg viewBox="0 0 600 120" className="w-full h-[120px] block" preserveAspectRatio="none">
+                  <defs>
+                    <linearGradient id="zetexWaveFill" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="#5B78FA" stopOpacity={dark ? '0.45' : '0.28'} />
+                      <stop offset="100%" stopColor="#3A4FD1" stopOpacity="0.02" />
+                    </linearGradient>
+                  </defs>
+                  <path
+                    d="M0 95 L55 82 L105 90 L165 62 L215 80 L275 48 L335 76 L390 42 L455 68 L520 30 L570 52 L600 18 L600 120 L0 120 Z"
+                    fill="url(#zetexWaveFill)"
+                  />
+                  <path
+                    d="M0 95 L55 82 L105 90 L165 62 L215 80 L275 48 L335 76 L390 42 L455 68 L520 30 L570 52 L600 18"
+                    fill="none"
+                    stroke="#5B78FA"
+                    strokeWidth="1.5"
+                    strokeOpacity="0.85"
+                  />
+                </svg>
               </div>
             </div>
 
-            {/* Cell 4 */}
-            <div className={`p-8 lg:p-10 border-b ${border} space-y-6`}>
-              <div className="space-y-1.5">
-                <h3 className="text-[22px] font-medium tracking-[-0.015em]">
-                  Live execution traces for every verdict
+            {/* Cell 4 — Clean Live Execution Logs (Bottom-bleeding) */}
+            <div
+              className={`px-8 pt-8 lg:px-12 lg:pt-12 border-b ${border} min-h-[380px] flex flex-col justify-between overflow-hidden`}
+            >
+              <div className="space-y-3 max-w-[420px]">
+                <h3 className="text-[24px] font-medium tracking-[-0.02em] leading-[1.18]">
+                  Integrated traces for every verdict
                 </h3>
+                <p className={`text-[14px] leading-[1.5] ${textSecondary}`}>
+                  Stream OpenTelemetry spans live over SSE and download SHA-256 Proof Bundles.
+                </p>
                 <button
                   onClick={() => onOpenConsole('court')}
-                  className="text-[13px] text-[#5B78FA] hover:underline underline-offset-4 cursor-pointer"
+                  className="inline-block text-[13px] text-[#7E9AFF] hover:underline underline-offset-4 cursor-pointer"
                 >
                   Watch a live trace →
                 </button>
               </div>
+
               <div
-                className={`rounded-[2px] border ${border} bg-[#0D0E12] p-4 font-mono text-[11px] text-[#D9D7D4] space-y-2`}
+                className={`mt-8 rounded-t-[2px] border border-b-0 overflow-hidden font-mono text-[11px] ${
+                  dark ? 'border-[#1F1F23] bg-[#09090B]' : 'border-[#E4E4E7] bg-[#F6F6F7]'
+                }`}
               >
-                <div className="flex justify-between text-[#82868E] border-b border-white/10 pb-2">
-                  <span>10 steps recorded</span>
+                <div className={`flex items-center justify-between px-4 py-2 border-b ${border} ${textMuted} text-[10px]`}>
+                  <span>10 spans · stream active</span>
                   <span>4.5s total</span>
                 </div>
-                {[
-                  { n: 'Prompt safety check', ms: '0 ms', c: '#E0A23A' },
-                  { n: 'Verify author CI', ms: '886 ms', c: '#6E8A6A' },
-                  { n: 'Generate blind tests', ms: '1,704 ms', c: '#5B78FA' },
-                  { n: 'Run sandbox tests', ms: '950 ms · failed', c: '#E2664B' },
-                  { n: 'Final verdict', ms: '929 ms', c: '#4C93C9' },
-                ].map((sp) => (
-                  <div key={sp.n} className="flex items-center justify-between gap-2">
-                    <span className="flex items-center gap-2 truncate">
-                      <span
-                        className="h-2 w-2 rounded-full shrink-0"
-                        style={{ backgroundColor: sp.c }}
-                      />
-                      {sp.n}
-                    </span>
-                    <span className="text-[#82868E] whitespace-nowrap">{sp.ms}</span>
-                  </div>
-                ))}
+                <div className="divide-y divide-white/[0.05]">
+                  {[
+                    { tag: 'GUARD', n: 'injection_scan', ms: '0 ms', c: '#E0A23A' },
+                    { tag: 'BASE', n: 'verify_author_ci', ms: '886 ms', c: '#6E8A6A' },
+                    { tag: 'BLIND', n: 'adversary_generate', ms: '1,704 ms', c: '#5B78FA' },
+                    { tag: 'FAIL', n: 'run_pytest_adversary', ms: '950 ms', c: '#E2664B' },
+                  ].map((row) => (
+                    <div key={row.n} className="px-4 py-2.5 flex items-center justify-between gap-3">
+                      <div className="flex items-center gap-2.5 truncate">
+                        <span
+                          className="px-1.5 py-0.5 rounded-[2px] text-[9px] font-medium border"
+                          style={{
+                            borderColor: `${row.c}55`,
+                            backgroundColor: `${row.c}18`,
+                            color: row.c,
+                          }}
+                        >
+                          {row.tag}
+                        </span>
+                        <span className={dark ? 'text-[#E4E4E7]' : 'text-[#18181B]'}>{row.n}</span>
+                      </div>
+                      <span className={`${textMuted} whitespace-nowrap`}>{row.ms}</span>
+                    </div>
+                  ))}
+                </div>
               </div>
             </div>
 
-            {/* Cell 5 */}
-            <div className={`p-8 lg:p-10 lg:border-r ${border} border-b lg:border-b-0 space-y-6`}>
-              <div className="space-y-1.5">
-                <h3 className="text-[22px] font-medium tracking-[-0.015em]">
+            {/* Cell 5 — Syntax-Highlighted Orchestrator Window (Bottom-bleeding) */}
+            <div
+              className={`px-8 pt-8 lg:px-12 lg:pt-12 lg:border-r ${border} border-b lg:border-b-0 min-h-[380px] flex flex-col justify-between overflow-hidden`}
+            >
+              <div className="space-y-3 max-w-[420px]">
+                <h3 className="text-[24px] font-medium tracking-[-0.02em] leading-[1.18]">
                   Parallel checks in clean Python
                 </h3>
+                <p className={`text-[14px] leading-[1.5] ${textSecondary}`}>
+                  Four specialized agents run concurrently — deterministic checks always run first.
+                </p>
                 <a
                   href="https://github.com/danielamodu/zetex/blob/main/backend/agents/orchestrator.py"
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-block text-[13px] text-[#5B78FA] hover:underline underline-offset-4"
+                  className="inline-block text-[13px] text-[#7E9AFF] hover:underline underline-offset-4"
                 >
-                  Read the source →
+                  Read orchestrator.py →
                 </a>
               </div>
-              <pre className="rounded-[2px] border border-[#262523] bg-[#0D0E12] p-4 font-mono text-[11.5px] leading-[1.6] text-[#D9D7D4] overflow-x-auto">
-{`adversary, cheats, mutants = await asyncio.gather(
-    run_blind_adversary(workspace),
-    scan_anticheat(workspace, diff),
-    run_mutation_check(workspace),
-)
-verdict = await judge(adversary, cheats, mutants)`}
-              </pre>
+
+              <div
+                className={`mt-8 rounded-t-[2px] border border-b-0 overflow-hidden ${
+                  dark ? 'border-[#1F1F23] bg-[#070709]' : 'border-[#E4E4E7] bg-[#09090B]'
+                }`}
+              >
+                <div className="flex items-center gap-1.5 px-4 py-2.5 border-b border-white/[0.08]">
+                  <span className="h-2 w-2 rounded-full bg-white/15" />
+                  <span className="h-2 w-2 rounded-full bg-white/15" />
+                  <span className="ml-2 font-mono text-[10px] text-[#71717A]">orchestrator.py</span>
+                </div>
+                <pre className="p-4 font-mono text-[11.5px] leading-[1.7] text-[#D4D4D8] overflow-x-auto">
+                  <span className="text-[#C084FC]">async def</span>{' '}
+                  <span className="text-[#7E9AFF]">verify_pr</span>(ws, diff):{'\n'}
+                  {'    '}adv, ast, mut = <span className="text-[#C084FC]">await</span> asyncio.gather({'\n'}
+                  {'        '}run_blind_adversary(ws),{'\n'}
+                  {'        '}scan_anticheat(ws, diff),{'\n'}
+                  {'        '}run_mutation_check(ws),{'\n'}
+                  {'    '}){'\n'}
+                  {'    '}<span className="text-[#C084FC]">return await</span>{' '}
+                  <span className="text-[#FFA099]">judge</span>(adv, ast, mut)
+                </pre>
+              </div>
             </div>
 
-            {/* Cell 6 */}
-            <div className="p-8 lg:p-10 space-y-6">
-              <div className="space-y-1.5">
-                <h3 className="text-[22px] font-medium tracking-[-0.015em]">
+            {/* Cell 6 — Layered Sandbox Depth Cards (Bottom-bleeding) */}
+            <div className="px-8 pt-8 lg:px-12 lg:pt-12 min-h-[380px] flex flex-col justify-between overflow-hidden">
+              <div className="space-y-3 max-w-[420px]">
+                <h3 className="text-[24px] font-medium tracking-[-0.02em] leading-[1.18]">
                   Safe offline sandboxes by default
                 </h3>
+                <p className={`text-[14px] leading-[1.5] ${textSecondary}`}>
+                  Every PR runs in an isolated Linux namespace with zero outbound network access.
+                </p>
                 <a
                   href="https://github.com/danielamodu/zetex/blob/main/backend/sandbox/bwrap_runner.py"
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-block text-[13px] text-[#5B78FA] hover:underline underline-offset-4"
+                  className="inline-block text-[13px] text-[#7E9AFF] hover:underline underline-offset-4"
                 >
-                  How isolation works →
+                  Inspect bwrap_runner.py →
                 </a>
               </div>
-              <div className="rounded-[2px] border border-[#262523] bg-[#0D0E12] p-4 font-mono text-[11.5px] leading-[1.6] text-[#D9D7D4] space-y-1.5">
-                <div className="flex justify-between text-[#82868E] pb-1.5 border-b border-white/10">
-                  <span>Isolated Linux Sandbox</span>
-                  <span className="text-[#90AA8D]">Network off</span>
+
+              <div className="mt-8 relative pt-8">
+                {/* Back stacked layer 2 */}
+                <div
+                  className={`mx-8 h-6 rounded-t-[2px] border border-b-0 ${
+                    dark ? 'border-white/[0.06] bg-white/[0.02]' : 'border-black/[0.06] bg-black/[0.03]'
+                  }`}
+                />
+                {/* Back stacked layer 1 */}
+                <div
+                  className={`mx-4 -mt-3 h-7 rounded-t-[2px] border border-b-0 flex items-center justify-between px-3 font-mono text-[10px] ${
+                    dark
+                      ? 'border-white/[0.09] bg-[#0B0B0E] text-[#52525B]'
+                      : 'border-black/[0.08] bg-[#E4E4E7] text-[#52525B]'
+                  }`}
+                >
+                  <span>sbx-91c0</span>
+                  <span>network: off</span>
                 </div>
-                <div>$ curl https://example.com</div>
-                <div className="text-[#E0A23A]">Blocked: no outbound network access</div>
-                <div>$ pytest -q repro_test.py</div>
-                <div className="text-[#FFA099]">3 failed, 7 passed in 0.06s</div>
+                {/* Foreground active sandbox card */}
+                <div
+                  className={`-mt-3 rounded-t-[2px] border border-b-0 overflow-hidden font-mono text-[11px] ${
+                    dark ? 'border-[#27272A] bg-[#09090B]' : 'border-[#E4E4E7] bg-[#09090B]'
+                  }`}
+                >
+                  <div className="flex items-center justify-between px-4 py-2 border-b border-white/[0.08] text-[10px] text-[#A1A1AA]">
+                    <span className="flex items-center gap-2">
+                      <span className="h-1.5 w-1.5 rounded-full bg-[#6E8A6A]" />
+                      sbx-7f3a · bwrap
+                    </span>
+                    <span className="text-[#71717A]">0 egress</span>
+                  </div>
+                  <div className="p-4 space-y-1 text-[#D4D4D8]">
+                    <div>$ curl https://example.com</div>
+                    <div className="text-[#E0A23A]">Blocked: network unreachable</div>
+                    <div>$ pytest -q repro_test.py</div>
+                    <div className="text-[#FFA099]">3 failed, 7 passed in 0.06s</div>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
