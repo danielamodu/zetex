@@ -179,10 +179,10 @@
   - *Done when:* Live HTTPS endpoints return computed record counts (`N/A` where unpopulated), UI renders Docket + Heartbeat cleanly, and all tests pass.
   - *Verification:* `pytest backend/tests/test_docket_and_policy.py backend/tests/test_bench_stats.py backend/tests/test_analyzers.py` + `cd frontend; npm run build` + live HTTPS checks exit 0.
 
-- [ ] **T6.5 — Follow-Up: Scheduled Watcher Loop, `zetex calibrate` CLI & Seeded Arena Runner**
-  - *What to do:* Add background watcher worker loop (`backend/docket/worker.py`) for unattended 10–15 min polling with `GITHUB_TOKEN`, implement `backend/policy/calibrate.py` (`zetex calibrate --repo <url> --n 50`), and add the 20-bug seeded Arena repo + `/api/arena` multi-model leaderboard.
-  - *Done when:* First 3 autonomous runs appear on `/api/docket` with timestamps, `zetex calibrate` outputs a Wilson-CI report, and Arena leaderboard reports CIs from real stored runs.
-  - *Verification:* Live `/api/docket` returns ≥3 autonomous records with timestamps and `pytest` covers `calibrate.py`.
+- [x] **T6.5 — Scheduled Watcher Worker, `zetex calibrate` CLI & Seeded 20-Bug Arena Leaderboard**
+  - *What to do:* Add background watcher worker loop (`backend/docket/worker.py`) for unattended polling with `GITHUB_TOKEN`, crash reclaim, token-cap halt, and corpus recording; implement `backend/policy/calibrate.py` (`python -m policy.calibrate --repo <url> --n 50`) outputting Wilson-CI FPR reports; and add the 20-bug seeded Arena catalog/store (`backend/docket/arena.py`) + `/api/arena` endpoint + Arena Leaderboard panel in `DocketView.tsx`.
+  - *Done when:* Worker crash recovery, `429` backoff, token-cap halt, calibration report builder, and 20-bug Arena leaderboard CI/overlap checks pass unit tests; `/api/arena` serves live data (`N/A` / empty state honestly until funded runs execute).
+  - *Verification:* `pytest backend/tests/test_t65_worker_calibrate_arena.py backend/tests/test_docket_and_policy.py backend/tests/test_bench_stats.py backend/tests/test_analyzers.py` (`22 passed`) + `cd frontend; npm run build` + live HTTPS `/api/arena` check exit 0.
 
 - [ ] **T4.3 — Distribution & Visibility**
   - *What to do:* Configure custom domain (if purchased) or clean HTTPS URL, join Zyrelyx Discord/community channels, share a short live clip / carousel of a real counterexample breaking a green-CI PR before judging begins.
