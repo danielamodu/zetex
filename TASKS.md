@@ -130,7 +130,7 @@
   - *Done when:* `npm run build` succeeds, dark (`#000000`) and light (`#FFFFFF`) modes both have crisp contrast, Docs/Privacy/Terms pages navigate cleanly, and live deployment on `https://usezetex.cv` serves all routes.
   - *Verification:* `cd frontend; npm run build` exits 0; live HTTPS checks return 200 on `/`, `/docs`, `/privacy`, `/terms`.
 
-- [ ] **T4.10 — Reskin Console, Cheat Bench & Trace Waterfall to Match Landing Page + 1-Click Preset Auto-Run**
+- [x] **T4.10 — Reskin Console, Cheat Bench & Trace Waterfall to Match Landing Page + 1-Click Preset Auto-Run**
   - *What to do:* Reskin `App.tsx` (`/console` Court Console & CI Gate), `CheatBenchView.tsx`, and `TraceWaterfall.tsx` to pure `#000000` dark / `#FFFFFF` light mode with sharp `2px` hairline geometry, shared theme toggle, clean typography, atmospheric verdict hero card, and 1-click auto-run when selecting a sample PR from the landing page dropdown.
   - *Done when:* `npm run build` succeeds, Console/Bench/CI/Trace match the landing page seamlessly in both dark and light modes, zero hardcoded fake metrics exist, and clicking a sample PR in the hero auto-starts that audit.
   - *Verification:* `cd frontend; npm run build` exits 0 and live HTTPS deployment serves updated bundle cleanly.
