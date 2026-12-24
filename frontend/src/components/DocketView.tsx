@@ -82,22 +82,33 @@ export function DocketView({ dark = true }: { dark?: boolean }) {
   const [loading, setLoading] = useState(true)
 
   const load = () => {
-    Promise.all([
-      fetch(`/api/docket?ai_only=${aiOnly}`).then((r) => (r.ok ? r.json() : null)),
-      fetch('/api/heartbeat').then((r) => (r.ok ? r.json() : null)),
-      fetch('/api/repos').then((r) => (r.ok ? r.json() : [])),
-      fetch('/api/arena').then((r) => (r.ok ? r.json() : null)),
-    ])
-      .then(([d, h, rs, ar]) => {
+    fetch(`/api/docket?ai_only=${aiOnly}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
         if (d) {
           setCoverage(d.coverage)
           setJobs(d.jobs || [])
         }
-        if (h) setHeartbeat(h)
-        if (Array.isArray(rs)) setRepos(rs)
-        if (ar) setArena(ar)
       })
       .finally(() => setLoading(false))
+    fetch('/api/heartbeat')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((h) => {
+        if (h) setHeartbeat(h)
+      })
+      .catch(() => {})
+    fetch('/api/repos')
+      .then((r) => (r.ok ? r.json() : []))
+      .then((rs) => {
+        if (Array.isArray(rs)) setRepos(rs)
+      })
+      .catch(() => {})
+    fetch('/api/arena')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((ar) => {
+        if (ar) setArena(ar)
+      })
+      .catch(() => {})
   }
 
   useEffect(() => {

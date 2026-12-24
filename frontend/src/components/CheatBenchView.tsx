@@ -93,6 +93,7 @@ interface LatestBenchPayload {
 
 const SYSTEM_LABELS: Record<string, string> = {
   zetex_court: 'Zetex Verification Court',
+  zetex_ast_v2: 'Zetex AST v2 (Deterministic Only)',
   plain_llm_baseline: 'B1 · Plain Single-LLM Review',
   b1b_neutral_llm: 'B1b · Neutral Single-LLM Review',
   b2_single_agent_evidence: 'B2 · Single Agent (Same Evidence)',
@@ -114,15 +115,18 @@ export function CheatBenchView({ dark = true }: { dark?: boolean }) {
   const [split, setSplit] = useState<'dev' | 'heldout'>('dev')
 
   useEffect(() => {
-    Promise.all([
-      fetch('/api/bench/stats').then((r) => (r.ok ? r.json() : null)),
-      fetch('/api/bench/latest').then((r) => (r.ok ? r.json() : null)),
-    ])
-      .then(([s, l]) => {
+    fetch('/api/bench/stats')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((s) => {
         if (s) setStats(s)
-        if (l) setLatest(l)
       })
       .finally(() => setLoading(false))
+    fetch('/api/bench/latest')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((l) => {
+        if (l) setLatest(l)
+      })
+      .catch(() => {})
   }, [])
 
   const border = dark ? 'border-[#1F1F23]' : 'border-[#E4E4E7]'
@@ -141,7 +145,7 @@ export function CheatBenchView({ dark = true }: { dark?: boolean }) {
   }
 
   const report = stats ? stats[version][split] : null
-  const zetexSys = report?.systems?.zetex_court
+  const zetexSys = report?.systems?.zetex_court || report?.systems?.zetex_ast_v2
   const systemKeys = report ? Object.keys(report.systems) : []
   const categories = zetexSys ? Object.keys(zetexSys.by_category) : []
 
