@@ -98,7 +98,7 @@
   }
 
   .zetex-noise {
-    background-image: radial-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 0);
-    background-size: 4px 4px;
+    background-image: radial-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 0);
+    background-size: 6px 6px;
   }
 }

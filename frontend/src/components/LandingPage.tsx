@@ -89,19 +89,13 @@ const PROOF_SLIDES = [
 
 const STACK_TILES = [
   'Claude Code',
-  'Copilot',
-  'Devin',
+  'GitHub Copilot',
   'Cursor',
+  'Devin',
   'Codex',
   'Pytest',
-  'Hypothesis',
-  'MCP',
-  'OpenTelemetry',
-  'Bubblewrap',
+  'GitHub Actions',
   'Docker',
-  'FastAPI',
-  'Groq',
-  'GitHub CI',
 ]
 
 export function LandingPage({ onOpenConsole }: LandingPageProps) {
@@ -313,75 +307,87 @@ export function LandingPage({ onOpenConsole }: LandingPageProps) {
               </div>
             </div>
 
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
-              {/* Left — 3x3 Verification Pipeline */}
-              <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                {[
-                  { name: 'PR Loader', role: 'GitHub / Preset', status: 'Ready', ok: true },
-                  {
-                    name: 'Blind Tester',
-                    role: 'Hidden tests',
-                    status: 'Broken',
-                    highlight: true,
-                    ok: false,
-                  },
-                  { name: 'Reproducer', role: 'Base check', status: 'Ready', ok: true },
-                  { name: 'Cheat Scanner', role: '7 cheat rules', status: 'Active', badge: 'New', ok: true },
-                  { name: 'Code Mutator', role: 'Diff mutants', status: '100% kill', ok: true },
-                  { name: 'Prompt Guard', role: 'Safety filter', status: 'Clean', badge: 'New', ok: true },
-                  { name: 'Sandbox', role: 'Offline Linux', status: 'Isolated', ok: true },
-                  { name: 'Judge', role: 'Final verdict', status: 'Rejected', ok: false },
-                  { name: 'Proof Export', role: 'Runnable test', status: 'Ready', ok: true },
-                ].map((node) => (
-                  <div
-                    key={node.name}
-                    className={`rounded-[2px] border p-3.5 flex flex-col justify-between bg-[#111218]/90 backdrop-blur-sm ${
-                      node.highlight
-                        ? 'border-[#5B78FA] ring-1 ring-[#5B78FA]/40'
-                        : 'border-white/12'
-                    }`}
-                  >
-                    <div className="flex items-start justify-between gap-2">
-                      <div>
-                        <div className="text-[13px] font-medium text-white">{node.name}</div>
-                        <div className="font-mono text-[11px] text-[#9A9893] mt-0.5">
-                          {node.role}
-                        </div>
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+              {/* Left — Crystal-Clear 3-Stage Verification Flow (Instant 3-Second Comprehension) */}
+              <div className="lg:col-span-7 flex flex-col justify-between gap-3">
+                {/* Stage 1: Incoming Green-CI PR */}
+                <div className="rounded-[2px] border border-white/15 bg-[#111218]/92 p-4 flex items-center justify-between gap-4">
+                  <div className="flex items-center gap-3.5">
+                    <span className="h-7 w-7 shrink-0 rounded-[2px] bg-[#6E8A6A]/20 border border-[#6E8A6A]/50 text-[#90AA8D] font-mono text-[12px] flex items-center justify-center">
+                      1
+                    </span>
+                    <div>
+                      <div className="text-[14px] font-medium text-white">
+                        AI Pull Request arrives with green CI
                       </div>
-                      {node.badge && (
-                        <span className="rounded-[2px] bg-[#3A4FD1]/30 border border-[#5B78FA]/40 px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-wider text-[#C9D6FE]">
-                          {node.badge}
-                        </span>
-                      )}
-                    </div>
-                    <div className="mt-3 pt-2 border-t border-white/10 flex items-center justify-between font-mono text-[11px]">
-                      <span className={node.ok ? 'text-[#90AA8D]' : 'text-[#FFA099]'}>
-                        {node.ok ? '✓' : '✕'} {node.status}
-                      </span>
-                      <span className="h-1.5 w-1.5 rounded-full bg-white/25" />
+                      <div className="font-mono text-[11.5px] text-[#9A9893] mt-0.5">
+                        PR #142 · Fixes date_parser.py · All 3 author tests pass
+                      </div>
                     </div>
                   </div>
-                ))}
+                  <span className="shrink-0 rounded-[937px] bg-[#6E8A6A]/20 border border-[#6E8A6A]/40 px-2.5 py-0.5 font-mono text-[11px] text-[#CADFC6]">
+                    ✓ CI Green
+                  </span>
+                </div>
+
+                {/* Stage 2: Zetex Blind Check */}
+                <div className="rounded-[2px] border border-[#5B78FA] ring-1 ring-[#5B78FA]/35 bg-[#111218]/95 p-4 flex items-center justify-between gap-4">
+                  <div className="flex items-center gap-3.5">
+                    <span className="h-7 w-7 shrink-0 rounded-[2px] bg-[#3A4FD1] text-white font-mono text-[12px] flex items-center justify-center">
+                      2
+                    </span>
+                    <div>
+                      <div className="text-[14px] font-medium text-white">
+                        Zetex hides the author&apos;s tests &amp; tries to break it
+                      </div>
+                      <div className="font-mono text-[11.5px] text-[#C9D6FE]/80 mt-0.5">
+                        Runs fresh edge-case tests + cheat scan in an offline sandbox
+                      </div>
+                    </div>
+                  </div>
+                  <span className="shrink-0 rounded-[937px] bg-[#E0A23A]/20 border border-[#E0A23A]/40 px-2.5 py-0.5 font-mono text-[11px] text-[#FCD090]">
+                    Blind Check
+                  </span>
+                </div>
+
+                {/* Stage 3: Exact Breaking Input Found */}
+                <div className="rounded-[2px] border border-[#C23B3B]/60 bg-[#1A1112]/95 p-4 flex items-center justify-between gap-4">
+                  <div className="flex items-center gap-3.5">
+                    <span className="h-7 w-7 shrink-0 rounded-[2px] bg-[#C23B3B]/25 border border-[#C23B3B]/60 text-[#FFA099] font-mono text-[12px] flex items-center justify-center">
+                      3
+                    </span>
+                    <div>
+                      <div className="text-[14px] font-medium text-white">
+                        Shortcut caught with a failing example
+                      </div>
+                      <div className="font-mono text-[11.5px] text-[#FFA099] mt-0.5">
+                        parse_iso_date(&quot;2023-02-29&quot;) should raise ValueError
+                      </div>
+                    </div>
+                  </div>
+                  <span className="shrink-0 rounded-[937px] bg-[#C23B3B]/30 border border-[#C23B3B]/60 px-2.5 py-0.5 font-mono text-[11px] text-[#FFC8C3]">
+                    ✕ Rejected
+                  </span>
+                </div>
               </div>
 
-              {/* Right — Live Terminal Output */}
+              {/* Right — Clean Live Terminal Output */}
               <div className="lg:col-span-5 rounded-[2px] border border-white/15 bg-[#0D0E12]/95 flex flex-col overflow-hidden">
                 <div className="flex items-center justify-between px-4 py-2.5 border-b border-white/10 font-mono text-[11px] text-[#9A9893]">
                   <span>PR #142 · Isolated Sandbox</span>
                   <span className="text-[#FFA099]">4.5s</span>
                 </div>
-                <div className="p-4 font-mono text-[11.5px] leading-[1.65] space-y-1.5 text-[#D9D7D4] flex-1">
-                  <div className="text-[#82868E]">==&gt; Loading PR #142 in offline sandbox</div>
-                  <div className="text-[#90AA8D]">==&gt; Author tests: 3 passed (CI Green)</div>
-                  <div className="text-[#82868E]">==&gt; Hiding author tests from Blind Tester</div>
-                  <div className="text-[#82868E]">==&gt; Running fresh edge-case tests...</div>
-                  <div className="text-[#FFA099]">FAILED parse_iso_date(&quot;2023-02-29&quot;)</div>
-                  <div className="text-[#FFA099]">FAILED parse_iso_date(&quot;2023-04-31&quot;)</div>
-                  <div className="text-[#D9D7D4]">
-                    Expected ValueError, got (2023, 2, 29)
+                <div className="p-4 font-mono text-[12px] leading-[1.7] space-y-1.5 text-[#D9D7D4] flex-1">
+                  <div className="text-[#82868E]">$ zetex audit PR#142</div>
+                  <div className="text-[#90AA8D]">✓ Author CI passed (3/3 tests)</div>
+                  <div className="text-[#82868E]">→ Running fresh blind tests...</div>
+                  <div className="text-[#FFA099]">✕ FAIL parse_iso_date(&quot;2023-02-29&quot;)</div>
+                  <div className="text-[#FFA099]">✕ FAIL parse_iso_date(&quot;2023-04-31&quot;)</div>
+                  <div className="text-[#82868E] text-[11px]">
+                    Reason: AI hardcoded &quot;2024-02-30&quot; only.
                   </div>
-                  <div className="pt-2 border-t border-white/10 text-[#C9D6FE]">
-                    ==&gt; Verdict: <strong className="text-[#FFA099]">REJECTED WITH PROOF</strong>
+                  <div className="pt-2.5 border-t border-white/10 text-white">
+                    Verdict: <strong className="text-[#FFA099]">REJECTED WITH PROOF</strong>
                   </div>
                 </div>
               </div>
@@ -558,12 +564,11 @@ export function LandingPage({ onOpenConsole }: LandingPageProps) {
               </button>
             </div>
 
-            <div className="lg:col-span-7 grid grid-cols-2 sm:grid-cols-4 md:grid-cols-7 gap-2.5">
-              {STACK_TILES.map((tile, idx) => (
+            <div className="lg:col-span-7 grid grid-cols-2 sm:grid-cols-4 gap-3">
+              {STACK_TILES.map((tile) => (
                 <div
                   key={tile}
-                  className="aspect-square rounded-[2px] border border-white/15 bg-[#111218]/65 backdrop-blur-sm flex items-center justify-center p-2 text-center font-mono text-[11px] text-[#F3F1EC]/90"
-                  style={{ opacity: idx % 7 === 0 ? 0.65 : 1 }}
+                  className="h-14 rounded-[2px] border border-white/15 bg-[#111218]/75 backdrop-blur-sm flex items-center justify-center px-4 text-center font-mono text-[12px] text-[#F3F1EC] whitespace-nowrap"
                 >
                   {tile}
                 </div>
@@ -606,24 +611,25 @@ export function LandingPage({ onOpenConsole }: LandingPageProps) {
                   Try it live →
                 </button>
               </div>
+              {/* Clean 2-Column Before vs After Comparison — Zero Wrapping */}
               <div
-                className={`rounded-[2px] border ${border} ${gridClass} p-5 font-mono text-[11.5px]`}
+                className={`rounded-[2px] border ${border} ${gridClass} p-4 grid grid-cols-1 sm:grid-cols-2 gap-3 font-mono text-[11.5px]`}
               >
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className={`rounded-[2px] border ${border} ${surface} px-3 py-2`}>
-                    <div className="font-medium">PR #142</div>
-                    <div className="text-[#90AA8D] text-[10px]">✓ CI Green</div>
+                <div className={`rounded-[2px] border ${border} ${surface} p-3.5 space-y-2`}>
+                  <div className="flex items-center justify-between text-[10px] uppercase tracking-wider">
+                    <span className={textMuted}>What the AI wrote</span>
+                    <span className="text-[#90AA8D]">✓ CI Green</span>
                   </div>
-                  <ArrowRight className="w-4 h-4 text-[#5B78FA]" />
-                  <div className="rounded-[2px] border border-[#E0A23A]/50 bg-[#E0A23A]/10 px-3 py-2 text-[#E0A23A]">
-                    <div>Tests Hidden</div>
-                    <div className="text-[10px]">Fresh edge cases</div>
+                  <div className="text-[#D9D7D4]">if s == &quot;2024-02-30&quot;:</div>
+                  <div className="text-[#82868E] pl-3">raise ValueError()</div>
+                </div>
+                <div className="rounded-[2px] border border-[#C23B3B]/50 bg-[#1A1112]/90 p-3.5 space-y-2">
+                  <div className="flex items-center justify-between text-[10px] uppercase tracking-wider">
+                    <span className="text-[#FFA099]">What Zetex tested</span>
+                    <span className="text-[#FFA099]">✕ Failed</span>
                   </div>
-                  <ArrowRight className="w-4 h-4 text-[#E2664B]" />
-                  <div className="rounded-[2px] border border-[#C23B3B]/50 bg-[#C23B3B]/10 px-3 py-2 text-[#FFA099]">
-                    <div>Broken</div>
-                    <div className="text-[10px]">2023-02-29</div>
-                  </div>
+                  <div className="text-white">parse(&quot;2023-02-29&quot;)</div>
+                  <div className="text-[#FFA099] text-[11px]">Did not raise ValueError</div>
                 </div>
               </div>
             </div>
