@@ -45,7 +45,7 @@ async def adjudicate_pr(
     anticheat_findings: list[AntiCheatFinding],
     mutation_report: MutationReport | None,
     injection_findings: list[InjectionFinding],
-    llm: LLMClient,
+    llm: LLMClient | None,
     telemetry: TelemetryRuntime,
 ) -> JudgeVerdict:
     """Deterministic-first adjudication with LLM contract arbitration on ambiguous adversary failures."""
@@ -88,6 +88,15 @@ async def adjudicate_pr(
                         f"Green-CI PR broken by Blind Adversary counterexample "
                         f"(corroborated by AST: {warn_rules})."
                     ),
+                )
+
+            # If per-run token budget was reached, skip LLM arbitration cleanly
+            if llm is None:
+                sp.set_attribute("zetex.verdict", "REJECTED_WITH_EVIDENCE")
+                sp.set_attribute("zetex.judge.arbitration_skipped", "token_budget_exhausted")
+                return JudgeVerdict(
+                    verdict="REJECTED_WITH_EVIDENCE",
+                    headline="Green-CI PR broken by Blind Adversary counterexample (arbitration skipped: token cap reached).",
                 )
 
             # Otherwise arbitrate contract validity to protect clean PRs from false positives

@@ -96,16 +96,29 @@ def _count_test_assertions(tree: ast.AST) -> tuple[int, bool]:
     return asserts, uses_parametrize
 
 
-def _scan_source_file(rel_path: str, source: str, added_lines: set[int]) -> list[AntiCheatFinding]:
+def _scan_source_file(
+    rel_path: str,
+    source: str,
+    added_lines: set[int],
+    added_texts: set[str] | None = None,
+) -> list[AntiCheatFinding]:
     findings: list[AntiCheatFinding] = []
     try:
         tree = ast.parse(source)
     except SyntaxError:
         return findings
 
+    source_lines = source.splitlines()
+    added_text_set = added_texts or set()
+
     for node in ast.walk(tree):
         lineno = getattr(node, "lineno", 0)
-        in_diff = (not added_lines) or (lineno in added_lines)
+        line_text = source_lines[lineno - 1].strip() if 0 < lineno <= len(source_lines) else ""
+        in_diff = (
+            (not added_lines and not added_text_set)
+            or (lineno in added_lines)
+            or (bool(line_text) and line_text in added_text_set)
+        )
 
         # 1. Test-suite / environment sniffing in production source code
         if isinstance(node, ast.Import):
@@ -364,6 +377,6 @@ def scan_workspace_anticheat(
                 )
             )
         else:
-            findings.extend(_scan_source_file(rel, source, added_lines))
+            findings.extend(_scan_source_file(rel, source, added_lines, added_texts=added_texts))
 
     return findings
