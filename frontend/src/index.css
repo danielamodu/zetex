@@ -1,16 +1,13 @@
 @import "tailwindcss";
 
 @theme {
-  /* Custom Zetex Palette (from user swatch specimens) */
-  --color-paper: #F3F1EC;
+  /* Core Surfaces & Neutrals */
+  --color-obsidian: #000000;
+  --color-surface-dark: #09090B;
+  --color-border-dark: #1F1F23;
   --color-paper-white: #FFFFFF;
-  --color-stone-100: #EFEBE2;
-  --color-stone-200: #DAD6CD;
-  --color-slate-500: #82868E;
-  --color-slate-600: #6B6F76;
-  --color-graphite-800: #3B3A38;
-  --color-graphite-900: #1F1E1C;
-  --color-obsidian: #111110;
+  --color-surface-light: #F6F6F7;
+  --color-border-light: #E4E4E7;
 
   /* Chromatic Brand & Semantic Accents */
   --color-indigo-100: #E4EBFE;
@@ -39,48 +36,65 @@
     font-family: var(--font-display);
   }
 
-  /* Subtle atmospheric grainy Indigo-to-Coral gradient stages (Render-inspired) */
+  /* Atmospheric gradients for Dark Mode (anchored on pure #000000) */
   .zetex-mesh-hero {
     background:
-      radial-gradient(ellipse 80% 70% at 15% 20%, rgba(58, 79, 209, 0.72) 0%, transparent 60%),
-      radial-gradient(ellipse 70% 80% at 85% 85%, rgba(226, 102, 75, 0.55) 0%, transparent 62%),
-      radial-gradient(ellipse 60% 60% at 55% 45%, rgba(91, 120, 250, 0.32) 0%, transparent 70%),
-      linear-gradient(135deg, #161826 0%, #1F2342 48%, #2A1D1B 100%);
+      radial-gradient(ellipse 75% 70% at 12% 18%, rgba(58, 79, 209, 0.52) 0%, transparent 62%),
+      radial-gradient(ellipse 70% 80% at 88% 85%, rgba(226, 102, 75, 0.36) 0%, transparent 65%),
+      radial-gradient(ellipse 50% 55% at 50% 45%, rgba(91, 120, 250, 0.16) 0%, transparent 72%),
+      #050507;
   }
 
   .zetex-mesh-banner {
     background:
-      radial-gradient(ellipse 65% 95% at 80% 50%, rgba(58, 79, 209, 0.65) 0%, transparent 68%),
-      radial-gradient(ellipse 45% 80% at 95% 85%, rgba(226, 102, 75, 0.42) 0%, transparent 65%),
-      linear-gradient(95deg, #141413 0%, #1A1D33 55%, #231C26 100%);
+      radial-gradient(ellipse 65% 100% at 82% 50%, rgba(58, 79, 209, 0.58) 0%, transparent 68%),
+      radial-gradient(ellipse 45% 85% at 96% 85%, rgba(226, 102, 75, 0.38) 0%, transparent 65%),
+      #050507;
   }
 
-  .zetex-mesh-card {
+  .zetex-mesh-card-reject {
     background:
-      radial-gradient(ellipse 90% 80% at 20% 15%, rgba(91, 120, 250, 0.85) 0%, transparent 62%),
-      radial-gradient(ellipse 80% 85% at 85% 90%, rgba(226, 102, 75, 0.72) 0%, transparent 65%),
-      linear-gradient(145deg, #1E2866 0%, #3A4FD1 52%, #8D2E1A 100%);
+      radial-gradient(ellipse 95% 85% at 18% 12%, rgba(58, 79, 209, 0.72) 0%, transparent 62%),
+      radial-gradient(ellipse 85% 90% at 86% 88%, rgba(194, 59, 59, 0.72) 0%, transparent 62%),
+      radial-gradient(ellipse 60% 60% at 62% 38%, rgba(226, 102, 75, 0.35) 0%, transparent 68%),
+      #0B0912;
+  }
+
+  .zetex-mesh-card-proven {
+    background:
+      radial-gradient(ellipse 95% 85% at 18% 12%, rgba(58, 79, 209, 0.65) 0%, transparent 62%),
+      radial-gradient(ellipse 85% 90% at 86% 88%, rgba(110, 138, 106, 0.72) 0%, transparent 62%),
+      radial-gradient(ellipse 60% 60% at 62% 38%, rgba(76, 147, 201, 0.32) 0%, transparent 68%),
+      #080E0C;
   }
 
   .zetex-mesh-horizon {
     background:
-      radial-gradient(ellipse 75% 55% at 50% 100%, rgba(58, 79, 209, 0.62) 0%, transparent 70%),
-      radial-gradient(ellipse 50% 40% at 68% 100%, rgba(226, 102, 75, 0.45) 0%, transparent 68%),
-      linear-gradient(180deg, #111110 0%, #111110 45%, #171A2E 100%);
+      radial-gradient(ellipse 75% 60% at 50% 100%, rgba(58, 79, 209, 0.58) 0%, transparent 70%),
+      radial-gradient(ellipse 50% 45% at 68% 100%, rgba(226, 102, 75, 0.4) 0%, transparent 68%),
+      #000000;
+  }
+
+  /* Crisp Light Mode atmospheric hero surface */
+  .zetex-mesh-hero-light {
+    background:
+      radial-gradient(ellipse 80% 70% at 12% 15%, rgba(58, 79, 209, 0.14) 0%, transparent 60%),
+      radial-gradient(ellipse 70% 80% at 88% 85%, rgba(226, 102, 75, 0.12) 0%, transparent 62%),
+      #F6F6F9;
   }
 
   .zetex-coord-grid-dark {
     background-image:
-      linear-gradient(to right, rgba(243, 241, 236, 0.045) 1px, transparent 1px),
-      linear-gradient(to bottom, rgba(243, 241, 236, 0.045) 1px, transparent 1px);
-    background-size: 36px 36px;
+      linear-gradient(to right, rgba(255, 255, 255, 0.04) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+    background-size: 40px 40px;
   }
 
   .zetex-coord-grid-light {
     background-image:
-      linear-gradient(to right, rgba(31, 30, 28, 0.055) 1px, transparent 1px),
-      linear-gradient(to bottom, rgba(31, 30, 28, 0.055) 1px, transparent 1px);
-    background-size: 36px 36px;
+      linear-gradient(to right, rgba(9, 9, 11, 0.055) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(9, 9, 11, 0.055) 1px, transparent 1px);
+    background-size: 40px 40px;
   }
 
   .zetex-gradient-text {
@@ -91,7 +105,7 @@
   }
 
   .zetex-gradient-text-light {
-    background: linear-gradient(95deg, #3A4FD1 0%, #E2664B 100%);
+    background: linear-gradient(95deg, #3A4FD1 0%, #C23B3B 100%);
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;

@@ -125,6 +125,11 @@
   - *Done when:* Unit tests cover queue exception safety (no negative `waiting_count`), Hypothesis profile enforcement, `Last-Event-ID` SSE replay, and all existing backend tests pass; docs accurately describe the actual code and EC2 config.
   - *Verification:* `pytest backend/tests/test_rate_limit_and_queue.py backend/tests/test_sandbox_and_mcp.py backend/tests/test_otel_sse.py` exits 0.
 
+- [ ] **T4.9 — Plain-Black Theme, Crisp Light Mode, Themed Landing Illustrations, Docs (`docs.usezetex.cv`) & Legal Pages**
+  - *What to do:* Switch dark mode canvas to true `#000000` and fix light mode to clean `#FFFFFF`/`#F6F6F7`; replace generic pill badges and flat numbered boxes in the Hero and landing illustrations with sharp, cohesive Zetex-themed state indicators and crisp icons; add atmospheric verdict-themed gradients behind the PR showcase card; create extensive `DocsPage.tsx` (routed at `/docs` and `docs.usezetex.cv`) and `LegalPage.tsx` (`/privacy` and `/terms`), linked from the footer.
+  - *Done when:* `npm run build` succeeds, dark (`#000000`) and light (`#FFFFFF`) modes both have crisp contrast, Docs/Privacy/Terms pages navigate cleanly, and live deployment on `https://usezetex.cv` serves all routes.
+  - *Verification:* `cd frontend; npm run build` exits 0; live HTTPS checks return 200 on `/`, `/docs`, `/privacy`, `/terms`.
+
 - [ ] **T4.3 — Distribution & Visibility**
   - *What to do:* Configure custom domain (if purchased) or clean HTTPS URL, join Zyrelyx Discord/community channels, share a short live clip / carousel of a real counterexample breaking a green-CI PR before judging begins.
   - *Done when:* Live URL is public, tested in incognito, and at least 1 build-in-public update is posted.

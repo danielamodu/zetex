@@ -18,7 +18,22 @@ import {
 import { TraceWaterfall, type OTelSpan } from './components/TraceWaterfall'
 import { CheatBenchView } from './components/CheatBenchView'
 import { LandingPage } from './components/LandingPage'
+import { DocsPage } from './components/DocsPage'
+import { LegalPage } from './components/LegalPage'
 import { ZetexLogo } from './components/ZetexLogo'
+
+type AppView = 'landing' | 'console' | 'docs' | 'privacy' | 'terms'
+
+function resolveInitialView(): AppView {
+  if (typeof window === 'undefined') return 'landing'
+  if (window.location.hostname.startsWith('docs.')) return 'docs'
+  const path = window.location.pathname.replace(/\/+$/, '') || '/'
+  if (path === '/docs') return 'docs'
+  if (path === '/privacy') return 'privacy'
+  if (path === '/terms') return 'terms'
+  if (path === '/console') return 'console'
+  return 'landing'
+}
 
 interface Preset {
   id: string
@@ -107,8 +122,44 @@ jobs:
             -d '{"mode":"github_pr","pr_url":"\${{ github.event.pull_request.html_url }}"}'`
 
 export default function App() {
-  const [view, setView] = useState<'landing' | 'console'>('landing')
+  const [view, setView] = useState<AppView>(resolveInitialView)
+  const [dark, setDark] = useState<boolean>(() => {
+    try {
+      const saved = localStorage.getItem('zetex-theme')
+      return saved ? saved === 'dark' : true
+    } catch {
+      return true
+    }
+  })
   const [tab, setTab] = useState<'court' | 'bench' | 'ci'>('court')
+
+  const toggleTheme = () => {
+    setDark((prev) => {
+      const next = !prev
+      try {
+        localStorage.setItem('zetex-theme', next ? 'dark' : 'light')
+      } catch {
+        // ignore storage errors
+      }
+      return next
+    })
+  }
+
+  const navigate = (path: string) => {
+    if (window.location.hostname.startsWith('docs.') && path === '/') {
+      window.location.href = 'https://usezetex.cv/'
+      return
+    }
+    window.history.pushState({}, '', path)
+    setView(resolveInitialView())
+    window.scrollTo({ top: 0, behavior: 'instant' })
+  }
+
+  useEffect(() => {
+    const onPop = () => setView(resolveInitialView())
+    window.addEventListener('popstate', onPop)
+    return () => window.removeEventListener('popstate', onPop)
+  }, [])
   const [health, setHealth] = useState<HealthInfo | null>(null)
   const [presets, setPresets] = useState<Preset[]>([])
   const [prUrl, setPrUrl] = useState('')
@@ -206,13 +257,48 @@ export default function App() {
     }
   }
 
+  if (view === 'docs') {
+    return (
+      <DocsPage
+        dark={dark}
+        onToggleTheme={toggleTheme}
+        onNavigate={navigate}
+        onOpenConsole={(initialTab = 'court') => {
+          if (window.location.hostname.startsWith('docs.')) {
+            window.location.href = 'https://usezetex.cv/console'
+            return
+          }
+          setTab(initialTab)
+          window.history.pushState({}, '', '/console')
+          setView('console')
+          window.scrollTo({ top: 0, behavior: 'instant' })
+        }}
+      />
+    )
+  }
+
+  if (view === 'privacy' || view === 'terms') {
+    return (
+      <LegalPage
+        mode={view}
+        dark={dark}
+        onToggleTheme={toggleTheme}
+        onNavigate={navigate}
+      />
+    )
+  }
+
   if (view === 'landing') {
     return (
       <LandingPage
+        dark={dark}
+        onToggleTheme={toggleTheme}
+        onNavigate={navigate}
         sandboxDriver={health?.sandbox_driver || 'bwrap'}
         networkIsolated={health?.network_isolated ?? true}
         onOpenConsole={(initialTab = 'court') => {
           setTab(initialTab)
+          window.history.pushState({}, '', '/console')
           setView('console')
           window.scrollTo({ top: 0, behavior: 'instant' })
         }}
