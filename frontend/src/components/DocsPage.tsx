@@ -419,11 +419,11 @@ uvicorn backend.app.main:app --reload --port 8800`}
           {/* CI Gate */}
           <section id="ci-gate" className={`scroll-mt-24 pt-10 border-t ${border} space-y-4`}>
             <h2 className="font-display font-light text-[32px] tracking-[-0.02em]">
-              GitHub Actions CI Gate
+              GitHub Actions &amp; MCP Server
             </h2>
             <p className={`text-[15px] leading-[1.6] ${textSecondary}`}>
-              Add this workflow to `.github/workflows/zetex.yml` in any public Python repository. No
-              GitHub Marketplace install or secret token is required for public PRs.
+              Drop our composite GitHub Action into <code className="font-mono text-[13px]">.github/workflows/zetex.yml</code> — no
+              Marketplace install or secrets required for public Python PRs.
             </p>
             <CodeBlock
               dark={dark}
@@ -435,11 +435,25 @@ jobs:
   zetex-verify:
     runs-on: ubuntu-latest
     steps:
-      - name: Submit PR to Zetex Court
-        run: |
-          curl -fsSL -X POST https://usezetex.cv/api/audits \\
-            -H "Content-Type: application/json" \\
-            -d '{"mode":"github_pr","pr_url":"\${{ github.event.pull_request.html_url }}"}'`}
+      - uses: danielamodu/zetex@main
+        with:
+          fail_on_reject: "true"`}
+            />
+            <p className={`text-[15px] leading-[1.6] pt-2 ${textSecondary}`}>
+              Or connect Claude Code, Cursor, or Windsurf directly via our official stdio MCP 2.x server:
+            </p>
+            <CodeBlock
+              dark={dark}
+              label="mcpServers config (Claude Code / Cursor)"
+              code={`{
+  "mcpServers": {
+    "zetex": {
+      "command": "python",
+      "args": ["-m", "mcp_server.public_mcp"],
+      "env": { "ZETEX_API_URL": "https://usezetex.cv" }
+    }
+  }
+}`}
             />
           </section>
 

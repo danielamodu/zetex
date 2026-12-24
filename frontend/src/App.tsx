@@ -30,11 +30,9 @@ jobs:
   zetex-verify:
     runs-on: ubuntu-latest
     steps:
-      - name: Submit PR to Zetex Court
-        run: |
-          curl -fsSL -X POST https://usezetex.cv/api/audits \\
-            -H "Content-Type: application/json" \\
-            -d '{"mode":"github_pr","pr_url":"\${{ github.event.pull_request.html_url }}"}'`
+      - uses: danielamodu/zetex@main
+        with:
+          fail_on_reject: "true"`
 
 export default function App() {
   const [view, setView] = useState<AppView>(resolveInitialView)

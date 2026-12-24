@@ -145,6 +145,16 @@
   - *Done when:* Targeted pytest suite passes (including deterministic bundle test), code pushes cleanly, and EC2 `zetex.service` restarts `active`.
   - *Verification:* `pytest backend/tests/test_analyzers.py backend/tests/test_sandbox_and_mcp.py backend/tests/test_rate_limit_and_queue.py backend/tests/test_github_ingest.py backend/tests/test_cached_replay.py backend/tests/test_otel_sse.py` exits 0.
 
+- [x] **T4.13 — Build Composite GitHub Action (`action.yml` + `scripts/zetex_action.py`)**
+  - *What to do:* Create a zero-dependency composite GitHub Action at repo root (`uses: danielamodu/zetex@main`) that submits a PR to `https://usezetex.cv/api/audits`, polls for completion, writes a clean Markdown verdict summary to `GITHUB_STEP_SUMMARY`, exports `verdict`/`audit_id`/`bundle_url` outputs, and fails CI cleanly when `fail_on_reject` is true.
+  - *Done when:* `action.yml` and `scripts/zetex_action.py` are valid, unit tests verify output formatting and exit-code behavior, and README/CI Gate docs show the 5-line workflow snippet.
+  - *Verification:* `pytest backend/tests/test_action_and_public_mcp.py` exits 0.
+
+- [x] **T4.14 — Build Runnable Stdio MCP Server (`backend/mcp_server/public_mcp.py`)**
+  - *What to do:* Implement an official MCP 2.x `MCPServer` runnable over stdio (`zetex-mcp`) exposing `list_sample_prs`, `audit_pr`, `get_audit`, and `get_cheat_bench` against `ZETEX_API_URL` (default `https://usezetex.cv`). Register `zetex-mcp` console script in `backend/pyproject.toml`.
+  - *Done when:* MCP server imports cleanly, exposes all 4 tools via `list_tools()`, unit tests pass, and README documents Claude Code / Cursor configuration.
+  - *Verification:* `pytest backend/tests/test_action_and_public_mcp.py` exits 0.
+
 - [ ] **T4.3 — Distribution & Visibility**
   - *What to do:* Configure custom domain (if purchased) or clean HTTPS URL, join Zyrelyx Discord/community channels, share a short live clip / carousel of a real counterexample breaking a green-CI PR before judging begins.
   - *Done when:* Live URL is public, tested in incognito, and at least 1 build-in-public update is posted.

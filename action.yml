@@ -1,0 +1,59 @@
+name: "Zetex Adversarial PR Gate"
+description: "Verify AI-authored Python pull requests inside an offline sandbox with blind tests, AST anti-cheat scanning, and SHA-256 Proof Bundles."
+author: "danielamodu"
+
+branding:
+  icon: "shield"
+  color: "blue"
+
+inputs:
+  pr_url:
+    description: "Public GitHub PR URL to audit. Defaults to the current pull_request event URL."
+    required: false
+    default: ""
+  api_url:
+    description: "Zetex API base URL (use your own self-hosted URL for private repositories)."
+    required: false
+    default: "https://usezetex.cv"
+  fail_on_reject:
+    description: "Fail the workflow step (exit 1) when verdict is REJECTED_WITH_EVIDENCE."
+    required: false
+    default: "true"
+  use_cache:
+    description: "Allow cached replay fallback for preset demos."
+    required: false
+    default: "false"
+  timeout_seconds:
+    description: "Maximum seconds to wait for the Zetex audit to complete."
+    required: false
+    default: "120"
+
+outputs:
+  audit_id:
+    description: "Zetex audit run identifier."
+    value: ${{ steps.run-zetex.outputs.audit_id }}
+  verdict:
+    description: "Final verdict (PROVEN, REJECTED_WITH_EVIDENCE, UNSUPPORTED_ENV, ERROR)."
+    value: ${{ steps.run-zetex.outputs.verdict }}
+  bundle_url:
+    description: "Direct download URL for the SHA-256 Proof Bundle."
+    value: ${{ steps.run-zetex.outputs.bundle_url }}
+
+runs:
+  using: "composite"
+  steps:
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: "3.12"
+
+    - name: Run Zetex Adversarial Verification
+      id: run-zetex
+      shell: bash
+      env:
+        INPUT_PR_URL: ${{ inputs.pr_url }}
+        INPUT_API_URL: ${{ inputs.api_url }}
+        INPUT_FAIL_ON_REJECT: ${{ inputs.fail_on_reject }}
+        INPUT_USE_CACHE: ${{ inputs.use_cache }}
+        INPUT_TIMEOUT_SECONDS: ${{ inputs.timeout_seconds }}
+      run: python3 "${{ github.action_path }}/scripts/zetex_action.py"

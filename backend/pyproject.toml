@@ -22,6 +22,9 @@ dependencies = [
     "python-dotenv>=1.0.1",
 ]
 
+[project.scripts]
+zetex-mcp = "mcp_server.public_mcp:main"
+
 [tool.setuptools.packages.find]
 where = ["."]
 include = ["app*", "agents*", "sandbox*", "analyzers*", "telemetry*", "mcp_server*"]

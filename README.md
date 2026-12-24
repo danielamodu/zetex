@@ -111,6 +111,40 @@ flowchart TD
 
 ---
 
+## Use Without the UI (GitHub Action & MCP Server)
+
+### GitHub Actions (`action.yml`)
+Drop this into `.github/workflows/zetex.yml` on any public Python repository — posts a verdict table to the Job Summary, exports `verdict`, `audit_id`, and `bundle_url`, and fails CI on `REJECTED_WITH_EVIDENCE`:
+
+```yaml
+name: Zetex Adversarial PR Gate
+on: [pull_request]
+jobs:
+  zetex-verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: danielamodu/zetex@main
+        with:
+          fail_on_reject: "true"
+```
+
+### Stdio MCP Server (`zetex-mcp`)
+Give Claude Code, Cursor, or Windsurf direct access to Zetex (`list_sample_prs`, `audit_pr`, `get_audit`, `get_cheat_bench`):
+
+```json
+{
+  "mcpServers": {
+    "zetex": {
+      "command": "python",
+      "args": ["-m", "mcp_server.public_mcp"],
+      "env": { "ZETEX_API_URL": "https://usezetex.cv" }
+    }
+  }
+}
+```
+
+---
+
 ## Local Setup & Reproducibility
 
 ### Prerequisites
