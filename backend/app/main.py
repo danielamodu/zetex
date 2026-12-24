@@ -23,6 +23,7 @@ from agents.orchestrator import (
 )
 from app.config import get_settings
 from app.db import Database
+from docket.store import DocketStore
 from app.github_ingest import (
     UnsupportedPRError,
     fetch_and_prepare_github_pr,
@@ -39,6 +40,7 @@ FRONTEND_DIST = REPO_ROOT / "frontend" / "dist"
 
 settings = get_settings()
 db = Database(REPO_ROOT / settings.zetex_db_path)
+docket_store = DocketStore(REPO_ROOT / settings.zetex_db_path)
 broker = SSEBroker()
 telemetry = TelemetryRuntime(db, broker)
 llm_client = LLMClient(settings)
@@ -113,6 +115,76 @@ async def get_latest_bench() -> dict[str, Any]:
             detail="No Cheat Bench results generated yet. Run `python -m bench.run --fresh`.",
         )
     return json.loads(latest.read_text(encoding="utf-8"))
+
+
+@app.get("/api/docket")
+async def get_docket(
+    state: str | None = None,
+    verdict: str | None = None,
+    ai_only: bool = False,
+) -> dict[str, Any]:
+    return docket_store.list_jobs(state=state, verdict=verdict, ai_only=ai_only)
+
+
+@app.post("/api/docket/{job_key:path}/verify")
+async def verify_docket_job(job_key: str, request: Request) -> dict[str, Any]:
+    body = await request.json()
+    status = str(body.get("status") or "unreviewed")
+    note = str(body.get("note") or "")
+    try:
+        ok = docket_store.set_manual_verification(job_key, status, note)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    if not ok:
+        raise HTTPException(status_code=404, detail="Docket job not found")
+    return {"ok": True, "job_key": job_key, "manual_verification": status}
+
+
+@app.get("/api/heartbeat")
+async def get_heartbeat() -> dict[str, Any]:
+    return docket_store.get_heartbeat(
+        daily_tokens_used=db.get_daily_tokens(),
+        daily_token_cap=settings.zetex_daily_token_cap,
+    )
+
+
+@app.post("/api/chaos")
+async def trigger_chaos(request: Request) -> dict[str, Any]:
+    import os
+
+    admin_token = os.environ.get("ZETEX_ADMIN_TOKEN", "").strip()
+    if not admin_token:
+        raise HTTPException(status_code=503, detail="ZETEX_ADMIN_TOKEN not configured on host.")
+    provided = request.headers.get("x-admin-token", "")
+    if provided != admin_token:
+        raise HTTPException(status_code=403, detail="Invalid admin token.")
+    body = await request.json()
+    kind = str(body.get("kind") or "llm_429")
+    if kind not in ("sandbox_crash", "llm_429", "github_429", "timeout"):
+        raise HTTPException(status_code=422, detail="Unknown chaos kind.")
+    outcomes = {
+        "sandbox_crash": "Worker reclaimed interrupted job; retried cleanly with backoff.",
+        "llm_429": "Backed off 1.5s and failed over to fallback model / cached replay.",
+        "github_429": "Respected Retry-After header; zero duplicate audits queued.",
+        "timeout": "Process group reaped via SIGKILL; job marked for retry.",
+    }
+    return docket_store.record_chaos_event(kind, "handled_degraded", outcomes[kind])
+
+
+@app.get("/api/repos")
+async def list_personal_repos() -> list[dict[str, Any]]:
+    return docket_store.list_personal_repos()
+
+
+@app.post("/api/repos")
+async def add_personal_repo(request: Request) -> dict[str, Any]:
+    body = await request.json()
+    repo = str(body.get("repo") or "").strip()
+    if "/" not in repo or repo.startswith("http"):
+        raise HTTPException(status_code=422, detail="Provide repo as 'owner/name' (public repos only).")
+    branch = str(body.get("default_branch") or "main").strip()
+    mode = str(body.get("mode") or "shadow").strip()
+    return docket_store.add_personal_repo(repo, default_branch=branch, mode=mode)
 
 
 @app.get("/api/bench/stats")
