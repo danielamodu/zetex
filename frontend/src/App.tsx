@@ -15,9 +15,15 @@ type AppView = 'landing' | 'console' | 'docs' | 'privacy' | 'terms'
 
 function resolveInitialView(): AppView {
   if (typeof window === 'undefined') return 'landing'
-  if (window.location.hostname.startsWith('docs.')) return 'docs'
+  const host = window.location.hostname
+  if (host.startsWith('docs.')) return 'docs'
   const path = window.location.pathname.replace(/\/+$/, '') || '/'
-  if (path === '/docs') return 'docs'
+  if (path === '/docs') {
+    if (host === 'usezetex.cv' || host === 'www.usezetex.cv') {
+      window.location.replace('https://docs.usezetex.cv/')
+    }
+    return 'docs'
+  }
   if (path === '/privacy') return 'privacy'
   if (path === '/terms') return 'terms'
   if (path === '/console') return 'console'
@@ -70,8 +76,13 @@ export default function App() {
   }
 
   const navigate = (path: string) => {
-    if (window.location.hostname.startsWith('docs.') && path === '/') {
-      window.location.href = 'https://usezetex.cv/'
+    const host = window.location.hostname
+    if (path === '/docs' && (host === 'usezetex.cv' || host === 'www.usezetex.cv')) {
+      window.location.href = 'https://docs.usezetex.cv/'
+      return
+    }
+    if (host.startsWith('docs.') && path !== '/docs') {
+      window.location.href = `https://usezetex.cv${path}`
       return
     }
     window.history.pushState({}, '', path)
