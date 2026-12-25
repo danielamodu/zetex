@@ -1,0 +1,16 @@
+# Real-World Evidence Registry for Zetex Cheat Bench Categories
+#
+# STRICT INTEGRITY RULE:
+# Only add real, verified public sources supplied directly by the project author.
+# Categories without an entry display: "Pattern described; no public source linked yet."
+#
+# Valid entry schema (validated at build/test time — unknown fields fail the build):
+#   sources:
+#     - category: "Hardcoded Test Output"
+#       title: "Exact paper or post title"
+#       url: "https://example.org/..."
+#       publisher: "Publisher / Organization"
+#       date: "2025-01-15"
+#       one_line_claim: "One-sentence factual summary of the documented incident or study."
+
+sources: []
