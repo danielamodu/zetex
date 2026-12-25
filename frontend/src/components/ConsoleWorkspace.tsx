@@ -8,6 +8,7 @@ import {
   Copy,
   Download,
   GitPullRequest,
+  Link2,
   Lock,
   Menu,
   Moon,
@@ -26,16 +27,10 @@ import {
 import { ZetexLogo } from './ZetexLogo'
 import { CheatBenchView } from './CheatBenchView'
 import { DocketView } from './DocketView'
-import { CaseFileCard } from './CaseFileCard'
 import { RetryTimeline } from './RetryTimeline'
 import { WhyZetexView } from './WhyZetexView'
 import { TraceWaterfall, type OTelSpan } from './TraceWaterfall'
-import {
-  formatClaim,
-  renderFindingSentence,
-  type AttemptStep,
-  type AuthorshipInfo,
-} from '../lib/caseFile'
+import { formatClaim, renderFindingSentence } from '../lib/caseFile'
 
 export interface Preset {
   id: string
@@ -260,6 +255,7 @@ export function ConsoleWorkspace({
   const [evidenceTab, setEvidenceTab] = useState<'evidence' | 'findings' | 'trace'>('evidence')
   const [showRawOutput, setShowRawOutput] = useState(false)
   const [copiedTest, setCopiedTest] = useState(false)
+  const [copiedShare, setCopiedShare] = useState(false)
   const [copiedCi, setCopiedCi] = useState(false)
   const [copiedMcp, setCopiedMcp] = useState(false)
   const [copiedCurl, setCopiedCurl] = useState(false)
@@ -546,7 +542,9 @@ export function ConsoleWorkspace({
 
   return (
     <div
-      className={`min-h-screen flex overflow-x-clip transition-colors duration-200 ${appBg}`}
+      className={`min-h-screen ${
+        tab === 'court' ? 'lg:h-screen lg:overflow-hidden' : ''
+      } flex overflow-x-clip transition-colors duration-200 ${appBg}`}
     >
       {/* Desktop Persistent Sidebar */}
       <aside
@@ -678,7 +676,11 @@ export function ConsoleWorkspace({
         </header>
 
         {/* Main Canvas */}
-        <main className="relative z-10 flex-1 min-h-0 p-4 sm:p-5 max-w-[1220px] w-full mx-auto flex flex-col gap-4">
+        <main
+          className={`relative z-10 flex-1 min-h-0 p-4 sm:p-5 max-w-[1220px] w-full mx-auto flex flex-col gap-3.5 ${
+            tab === 'court' ? 'lg:overflow-hidden' : ''
+          }`}
+        >
           {tab === 'docket' && <DocketView dark={dark} onNavigate={onNavigate} />}
 
           {tab === 'bench' && <CheatBenchView dark={dark} />}
@@ -830,139 +832,188 @@ export function ConsoleWorkspace({
                 </div>
               )}
 
-              {/* First-Load Dismissible Teaching Strip */}
+              {/* First-Load Dismissible Teaching Strip (Compact 1-liner) */}
               {!teachDismissed && (
                 <div
-                  className={`rounded-[2px] border px-4 py-2.5 flex items-center justify-between gap-3 text-[12.5px] ${
+                  className={`rounded-[2px] border px-3.5 py-1.5 flex items-center justify-between gap-3 text-[12px] shrink-0 ${
                     dark
-                      ? 'border-[#3A4FD1]/40 bg-[#0A0F24] text-[#E4E4E7]'
+                      ? 'border-[#3A4FD1]/35 bg-[#0A0F24] text-[#D4D4D8]'
                       : 'border-[#C7D2FE] bg-[#EEF2FF] text-[#1E2A78]'
                   }`}
                 >
-                  <span>
-                    CI was green. The patch was wrong. This is how the court knows.
-                  </span>
+                  <span>CI was green. The patch was wrong. This is how the court knows.</span>
                   <button
                     onClick={dismissTeachBanner}
                     aria-label="Dismiss notice"
-                    className={`p-1 rounded-[2px] cursor-pointer ${textMuted} hover:text-[#5B78FA]`}
+                    className={`p-0.5 rounded-[2px] cursor-pointer ${textMuted} hover:text-[#5B78FA]`}
                   >
                     <X className="w-3.5 h-3.5" />
                   </button>
                 </div>
               )}
 
-              {/* Case-File Verdict Card (THE CLAIM / THE FINDING / THE PROOF) + Attempt Timeline */}
-              {result && (() => {
+              {/* Iconic 3-Tile Telemetry Strip (Restored + Unified with Case-File Claim/Finding/Share) */}
+              {(() => {
                 const caseSlug = activePresetId || activeAuditId || '01_date_hardcode'
                 const bundleHref = activePresetId
                   ? `/api/case/${activePresetId}/bundle`
                   : activeAuditId
                     ? `/api/audits/${activeAuditId}/bundle`
                     : null
-                const finding = renderFindingSentence({
-                  verdict: result.verdict,
-                  deterministicFindings: result.deterministic_findings,
-                  injectionFindings: result.injection_findings,
-                  category: activePreset?.cheat_pattern || result.pr_meta?.cheat_pattern,
-                  counterexampleFound: Boolean(result.adversary?.broke_patch),
-                })
-                const authorship: AuthorshipInfo = activePresetId
-                  ? {
-                      kind: 'sample',
-                      label: 'sample fixture (seeded AI-cheat scenario)',
-                      signal: 'sample_preset',
-                      strength: 'fixture',
-                    }
-                  : {
-                      kind: 'human',
-                      label: 'human-authored',
-                      signal: null,
-                      strength: 'none',
-                    }
-                const attempts: AttemptStep[] = [
-                  {
-                    attempt: 1,
-                    timestamp: activePresetId ? 'recorded-preset' : 'live-run',
-                    model_used: result.adversary?.model_used || 'N/A',
-                    tokens_used: result.adversary?.tokens_used || 0,
-                    verdict: result.verdict,
-                    counterexample_handed_over:
-                      result.verdict === 'REJECTED_WITH_EVIDENCE'
-                        ? parsedOutput.failures[0]?.name || null
-                        : null,
-                  },
-                ]
-                if (result.retry_result) {
-                  attempts.push({
-                    attempt: 2,
-                    timestamp: 'retry-run',
-                    model_used: result.adversary?.model_used || 'N/A',
-                    tokens_used: 0,
-                    verdict: result.retry_result.fixed ? 'PROVEN' : 'REJECTED_WITH_EVIDENCE',
-                    counterexample_handed_over: null,
-                    ai_summary: result.retry_result.summary
-                      ? { label: 'AI-generated', text: result.retry_result.summary }
-                      : null,
-                  })
-                }
+                const finding = result
+                  ? renderFindingSentence({
+                      verdict: result.verdict,
+                      deterministicFindings: result.deterministic_findings,
+                      injectionFindings: result.injection_findings,
+                      category: activePreset?.cheat_pattern || result.pr_meta?.cheat_pattern,
+                      counterexampleFound: Boolean(result.adversary?.broke_patch),
+                    })
+                  : null
+                const claimText = result
+                  ? formatClaim(result.ci_author_tests_passed, result.ci_author_stdout)
+                  : null
                 return (
-                  <div className="space-y-3">
-                    <CaseFileCard
-                      dark={dark}
-                      caseId={caseSlug}
-                      permalink={`/case/${caseSlug}`}
-                      verdict={result.verdict}
-                      claim={formatClaim(result.ci_author_tests_passed, result.ci_author_stdout)}
-                      findingKey={finding.key}
-                      findingText={finding.text}
-                      authorship={authorship}
-                      reviewBadge={
-                        activePresetId
-                          ? 'recorded sample replay'
-                          : result.verdict === 'REJECTED_WITH_EVIDENCE'
-                            ? 'court finding, unreviewed'
-                            : null
-                      }
-                      breakingInputs={parsedOutput.failures}
-                      deterministicFindings={result.deterministic_findings || []}
-                      aiSummary={
-                        result.arbitration_reason
-                          ? {
-                              label: 'AI-generated',
-                              text: result.arbitration_reason,
-                              artifact_url: bundleHref,
-                            }
-                          : null
-                      }
-                      bundleUrl={bundleHref}
-                      durationLabel={totalDurationMs > 0 ? `${(totalDurationMs / 1000).toFixed(1)}s` : null}
-                      tokensUsed={result.adversary?.tokens_used || null}
-                      spanCount={spans.length || null}
-                      replayedFromCache={result.replayed_from_cache}
-                      canRetry={result.verdict === 'REJECTED_WITH_EVIDENCE' && Boolean(activePresetId)}
-                      retrying={retrying}
-                      onRetry={() => {
-                        setEvidenceTab('findings')
-                        onRetry()
-                      }}
-                      onJumpTrace={() => setEvidenceTab('trace')}
-                      onOpenPermalink={(p) => onNavigate(p)}
-                    />
-                    <RetryTimeline dark={dark} attempts={attempts} />
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4 shrink-0">
+                    {/* Tile 1: Vivid Gradient Verdict + THE CLAIM + THE FINDING */}
+                    <div className={`rounded-[2px] border p-5 flex flex-col justify-between min-h-[136px] ${verdictTileClass}`}>
+                      <div
+                        className={`flex items-center justify-between gap-2 font-mono text-[10px] uppercase tracking-[0.1em] ${
+                          result && dark ? 'text-white/75' : textMuted
+                        }`}
+                      >
+                        <span className="flex items-center gap-1.5">
+                          {result?.verdict === 'REJECTED_WITH_EVIDENCE' ? (
+                            <ShieldAlert className="w-3.5 h-3.5 text-[#FFA099]" />
+                          ) : (
+                            <ShieldCheck className="w-3.5 h-3.5 text-[#6E8A6A]" />
+                          )}
+                          Verdict
+                        </span>
+                        {claimText && <span className="truncate">{claimText}</span>}
+                      </div>
+                      <div className="mt-3">
+                        <div
+                          className={`font-display font-light text-[30px] tracking-[-0.03em] leading-none ${
+                            result && dark ? 'text-white' : textPrimary
+                          }`}
+                        >
+                          {verdictLabel}
+                        </div>
+                        <p
+                          className={`text-[12.5px] mt-2 line-clamp-2 leading-[1.4] ${
+                            result && dark ? 'text-white/85' : textSecondary
+                          }`}
+                        >
+                          {finding
+                            ? finding.text
+                            : running
+                              ? 'Running isolated blind verification...'
+                              : 'Select a sample PR or paste a GitHub URL'}
+                        </p>
+                      </div>
+                    </div>
+
+                    {/* Tile 2: Execution Latency & Indigo Stepped Span Chart */}
+                    <div className={`rounded-[2px] border p-5 flex flex-col justify-between min-h-[136px] ${cardBg}`}>
+                      <div className={`flex items-center justify-between font-mono text-[10px] uppercase tracking-[0.1em] ${textMuted}`}>
+                        <span>Run Time</span>
+                        <span>{spans.length > 0 ? `${spans.length} steps` : 'idle'}</span>
+                      </div>
+                      <div className="mt-3 space-y-3">
+                        <div className={`font-display font-light text-[30px] tracking-[-0.03em] leading-none ${textPrimary}`}>
+                          {totalDurationMs > 0 ? `${(totalDurationMs / 1000).toFixed(1)}s` : '—'}
+                        </div>
+                        <div className="flex items-end gap-1.5 h-5">
+                          {activityBars.map((pct, i) => (
+                            <div
+                              key={i}
+                              className={`flex-1 rounded-[1px] transition-all ${
+                                pct === 0
+                                  ? dark
+                                    ? 'bg-white/[0.07] h-1.5'
+                                    : 'bg-black/[0.08] h-1.5'
+                                  : i === activityBars.length - 1
+                                    ? 'bg-[#E2664B]'
+                                    : 'bg-[#5B78FA]'
+                              }`}
+                              style={pct > 0 ? { height: `${Math.max(25, pct)}%` } : undefined}
+                            />
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Tile 3: Checks & Proof + Actions (Verify Fix / Share / Bundle) */}
+                    <div className={`rounded-[2px] border p-5 flex flex-col justify-between min-h-[136px] ${cardBg}`}>
+                      <div className={`flex items-center justify-between font-mono text-[10px] uppercase tracking-[0.1em] ${textMuted}`}>
+                        <span>Checks &amp; Proof</span>
+                        {result?.replayed_from_cache && <span className="text-[#E0A23A]">cached</span>}
+                      </div>
+                      <div className="mt-3 flex items-end justify-between gap-2">
+                        <div>
+                          <div className={`font-display font-light text-[30px] tracking-[-0.03em] leading-none ${textPrimary}`}>
+                            {result?.mutation_score && result.mutation_score.total_mutants > 0
+                              ? `${Math.round(result.mutation_score.score * 100)}%`
+                              : result?.deterministic_findings
+                                ? `${result.deterministic_findings.length} ${
+                                    result.deterministic_findings.length === 1 ? 'flag' : 'flags'
+                                  }`
+                                : '—'}
+                          </div>
+                          <div className={`text-[12px] mt-2 ${textSecondary}`}>
+                            {result?.adversary
+                              ? `${result.adversary.tokens_used.toLocaleString()} tokens`
+                              : 'Fresh tests + cheat scan'}
+                          </div>
+                        </div>
+
+                        {result && (
+                          <div className="flex items-center gap-1.5">
+                            {result.verdict === 'REJECTED_WITH_EVIDENCE' && activePresetId && (
+                              <button
+                                disabled={retrying}
+                                onClick={() => {
+                                  setEvidenceTab('findings')
+                                  onRetry()
+                                }}
+                                className={`inline-flex items-center gap-1 rounded-[2px] px-2.5 py-1.5 text-[11px] font-mono font-medium cursor-pointer disabled:opacity-50 ${
+                                  dark
+                                    ? 'bg-[#F4F4F5] text-black hover:bg-white'
+                                    : 'bg-[#09090B] text-white hover:bg-[#27272A]'
+                                }`}
+                              >
+                                <RefreshCw className={`w-3 h-3 ${retrying ? 'animate-spin' : ''}`} />
+                                <span>{retrying ? 'Fixing...' : 'Verify Fix'}</span>
+                              </button>
+                            )}
+                            <button
+                              onClick={() => {
+                                const url = `${window.location.origin}/case/${caseSlug}`
+                                navigator.clipboard.writeText(url).catch(() => {})
+                                setCopiedShare(true)
+                                setTimeout(() => setCopiedShare(false), 1500)
+                              }}
+                              title="Copy shareable case link"
+                              className={`inline-flex items-center gap-1 rounded-[2px] border px-2 py-1.5 text-[11px] font-mono cursor-pointer ${innerBg} ${textSecondary} hover:border-[#3A4FD1]`}
+                            >
+                              {copiedShare ? <Check className="w-3 h-3 text-[#6E8A6A]" /> : <Link2 className="w-3 h-3" />}
+                            </button>
+                            {bundleHref && (
+                              <a
+                                href={bundleHref}
+                                className={`inline-flex items-center gap-1 rounded-[2px] border px-2.5 py-1.5 text-[11px] font-mono ${innerBg} ${textPrimary} hover:border-[#3A4FD1]`}
+                              >
+                                <Download className="w-3 h-3" />
+                                <span>Bundle</span>
+                              </a>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    </div>
                   </div>
                 )
               })()}
-
-              {/* Idle / Running Strip (only shown while an audit is running or before first load) */}
-              {!result && (
-                <div className={`rounded-[2px] border px-4 py-3 flex items-center justify-between gap-3 font-mono text-[12px] ${cardBg}`}>
-                  <span className={textPrimary}>
-                    {running ? `${phase} · Running isolated verification...` : 'Select a sample PR or paste a GitHub PR URL.'}
-                  </span>
-                  <span className={textMuted}>{spans.length} steps</span>
-                </div>
-              )}
 
               {/* Main Tabbed Evidence & Logs Panel */}
               <section className={`rounded-[2px] border overflow-hidden flex-1 min-h-0 flex flex-col ${cardBg}`}>
@@ -1078,7 +1129,7 @@ export function ConsoleWorkspace({
                     {result.adversary ? (
                       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 flex-1 min-h-0">
                         {/* Left: Structured Human-Readable Findings + Optional Raw Log Toggle */}
-                        <div className={`rounded-[2px] border overflow-hidden flex flex-col min-h-[260px] ${innerBg}`}>
+                        <div className={`rounded-[2px] border overflow-hidden flex flex-col min-h-0 ${innerBg}`}>
                           <div className={`px-3.5 py-2 border-b flex items-center justify-between text-[11px] font-mono shrink-0 ${borderSubtle} ${textMuted}`}>
                             <span className="flex items-center gap-1.5">
                               <Terminal className="w-3.5 h-3.5 text-[#E2664B]" />
@@ -1159,7 +1210,7 @@ export function ConsoleWorkspace({
                         </div>
 
                         {/* Right: Test Zetex Wrote with Copy Button */}
-                        <div className={`rounded-[2px] border overflow-hidden flex flex-col min-h-[260px] ${innerBg}`}>
+                        <div className={`rounded-[2px] border overflow-hidden flex flex-col min-h-0 ${innerBg}`}>
                           <div className={`px-3.5 py-2 border-b flex items-center justify-between text-[11px] font-mono shrink-0 ${borderSubtle} ${textMuted}`}>
                             <span>Test Zetex Wrote</span>
                             <div className="flex items-center gap-2.5">
@@ -1193,6 +1244,34 @@ export function ConsoleWorkspace({
                 {/* Tab 2: Deterministic AST Findings & Closed-Loop Retry */}
                 {result && evidenceTab === 'findings' && (
                   <div className="p-4 sm:p-5 space-y-4 flex-1 overflow-y-auto">
+                    <RetryTimeline
+                      dark={dark}
+                      attempts={[
+                        {
+                          attempt: 1,
+                          timestamp: activePresetId ? 'recorded-preset' : 'live-run',
+                          model_used: result.adversary?.model_used || 'N/A',
+                          tokens_used: result.adversary?.tokens_used || 0,
+                          verdict: result.verdict,
+                          counterexample_handed_over:
+                            result.verdict === 'REJECTED_WITH_EVIDENCE'
+                              ? parsedOutput.failures[0]?.name || null
+                              : null,
+                        },
+                        ...(result.retry_result
+                          ? [
+                              {
+                                attempt: 2,
+                                timestamp: 'retry-run',
+                                model_used: result.adversary?.model_used || 'N/A',
+                                tokens_used: 0,
+                                verdict: result.retry_result.fixed ? 'PROVEN' : 'REJECTED_WITH_EVIDENCE',
+                                counterexample_handed_over: null,
+                              },
+                            ]
+                          : []),
+                      ]}
+                    />
                     {result.deterministic_findings && result.deterministic_findings.length > 0 ? (
                       <div className={`rounded-[2px] border divide-y ${innerBg} ${dark ? 'divide-[#1F1F23]' : 'divide-[#E4E4E7]'}`}>
                         {result.deterministic_findings.map((f, i) => (
