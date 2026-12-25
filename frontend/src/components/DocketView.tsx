@@ -219,7 +219,7 @@ export function DocketView({
   const okProviders = (heartbeat?.providers?.providers || []).filter((p) => p.state === 'ok').length
 
   return (
-    <div className="space-y-6 max-w-[1040px]">
+    <div className="space-y-6 w-full">
       {/* Clean Top Bar: Sub-tabs on left, live worker status on right */}
       <div className={`flex flex-wrap items-center justify-between gap-4 pb-3 border-b ${border}`}>
         <div className="flex items-center gap-1 font-mono text-[12px]">

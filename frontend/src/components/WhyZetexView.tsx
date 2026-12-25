@@ -35,7 +35,7 @@ export function WhyZetexView({ dark, onOpenConsoleTab }: WhyZetexViewProps) {
   const astV2Held = v2Held?.systems?.zetex_ast_v2
 
   return (
-    <div className="space-y-8 max-w-[1000px] pt-1">
+    <div className="space-y-8 w-full pt-1">
       {/* Crisp Story Hero */}
       <div className="space-y-2.5">
         <div className={`font-mono text-[11px] uppercase tracking-[0.12em] ${textMuted}`}>

@@ -675,9 +675,9 @@ export function ConsoleWorkspace({
           )}
         </header>
 
-        {/* Main Canvas */}
+        {/* Main Canvas — Full-Width Edge-to-Edge Workspace */}
         <main
-          className={`relative z-10 flex-1 min-h-0 p-4 sm:p-5 max-w-[1220px] w-full mx-auto flex flex-col gap-3.5 ${
+          className={`relative z-10 flex-1 min-h-0 px-4 sm:px-6 py-4 sm:py-5 w-full flex flex-col gap-3.5 ${
             tab === 'court' ? 'lg:overflow-hidden' : ''
           }`}
         >
@@ -688,7 +688,7 @@ export function ConsoleWorkspace({
           {tab === 'why' && <WhyZetexView dark={dark} onOpenConsoleTab={onTabChange} />}
 
           {tab === 'ci' && (
-            <div className="space-y-4">
+            <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 items-start">
               {/* 1. GitHub Actions Card */}
               <section className={`rounded-[2px] border overflow-hidden ${cardBg}`}>
                 <div className={`px-5 py-4 border-b flex flex-wrap items-center justify-between gap-3 ${borderSubtle}`}>

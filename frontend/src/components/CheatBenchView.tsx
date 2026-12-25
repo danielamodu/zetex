@@ -186,7 +186,7 @@ export function CheatBenchView({ dark = true }: { dark?: boolean }) {
   })
 
   return (
-    <div className="space-y-6 max-w-[1040px]">
+    <div className="space-y-6 w-full">
       {/* Clean Top Bar: Sub-tabs on left, Version/Split pills on right */}
       <div className={`flex flex-wrap items-center justify-between gap-4 pb-3 border-b ${border}`}>
         <div className="flex items-center gap-1 font-mono text-[12px]">
