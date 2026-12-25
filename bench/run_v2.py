@@ -129,9 +129,10 @@ async def _call_llm_with_backoff(
             return {
                 "verdict": res.data.verdict,
                 "reason": res.data.reason,
+                "provider_used": res.provider_used,
                 "model_used": res.model_used,
                 "tokens_used": res.input_tokens + res.output_tokens,
-                "latency_ms": int((time.perf_counter() - t0) * 1000),
+                "latency_ms": res.latency_ms or int((time.perf_counter() - t0) * 1000),
             }
         except Exception as exc:  # noqa: BLE001
             wait_s = 15.0 * (attempt + 1)
@@ -157,6 +158,27 @@ def _save_split(split: str, meta: dict[str, Any], rows: list[dict[str, Any]]) ->
     out_stats.write_text(json.dumps(stats, indent=2), encoding="utf-8")
 
 
+def assert_no_provider_or_model_mixing(
+    existing_meta: dict[str, Any] | None,
+    *,
+    requested_provider: str | None,
+    requested_model: str,
+) -> None:
+    """Refuse to mix providers or models inside one benchmark run."""
+    if not existing_meta:
+        return
+    prev_provider = existing_meta.get("provider")
+    if prev_provider and requested_provider and prev_provider != requested_provider:
+        raise ValueError(
+            f"Refusing to mix providers in one bench run: existing={prev_provider}, requested={requested_provider}"
+        )
+    prev_model = existing_meta.get("model_primary")
+    if prev_model and prev_model != requested_model:
+        raise ValueError(
+            f"Refusing to mix models in one bench run: existing={prev_model}, requested={requested_model}"
+        )
+
+
 async def run_split(
     *,
     split: str,
@@ -164,9 +186,19 @@ async def run_split(
     resume: bool,
     limit: int | None,
     ast_only: bool,
+    provider: str | None = None,
+    model_id: str | None = None,
 ) -> None:
     settings = get_settings()
-    llm = LLMClient(settings)
+    chosen_model = (model_id or settings.llm_primary_model).strip()
+    if not ast_only and not provider:
+        raise ValueError("Benchmark LLM runs require explicit --provider (nvidia|groq|cerebras) to avoid mixing providers.")
+    llm = LLMClient(
+        settings,
+        lane="bench",
+        pinned_provider=provider,
+        model_override=chosen_model,
+    )
     commit = _git_short_commit()
 
     meta = {
@@ -178,7 +210,8 @@ async def run_split(
             else "held-out unseen set (needs human spot-check)"
         ),
         "git_commit": commit,
-        "model_primary": settings.llm_primary_model,
+        "provider": provider or "deterministic_only",
+        "model_primary": chosen_model,
         "temperature": 0.0,
     }
 
@@ -186,6 +219,11 @@ async def run_split(
     existing: dict[str, dict[str, Any]] = {}
     if resume and out_raw.is_file():
         prev = json.loads(out_raw.read_text(encoding="utf-8"))
+        assert_no_provider_or_model_mixing(
+            prev,
+            requested_provider=provider or "deterministic_only",
+            requested_model=chosen_model,
+        )
         for r in prev.get("cases", []):
             existing[r["case_id"]] = r
 
@@ -294,6 +332,8 @@ def main() -> None:
     parser.add_argument("--resume", action="store_true", help="Resume from saved v2 JSON")
     parser.add_argument("--limit", type=int, default=None, help="Optional case limit for pilot runs")
     parser.add_argument("--ast-only", action="store_true", help="Run deterministic AST v2 only (0 LLM tokens)")
+    parser.add_argument("--provider", choices=["nvidia", "groq", "cerebras", "openrouter"], default=None, help="Pin strictly to one provider (refuses to mix)")
+    parser.add_argument("--model", default=None, help="Pin strictly to one model ID (refuses to mix)")
     args = parser.parse_args()
     asyncio.run(
         run_split(
@@ -302,6 +342,8 @@ def main() -> None:
             resume=args.resume,
             limit=args.limit,
             ast_only=args.ast_only,
+            provider=args.provider,
+            model_id=args.model,
         )
     )
 

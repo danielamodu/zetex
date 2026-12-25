@@ -59,9 +59,10 @@ async def run_plain_llm_baseline(case: BenchCaseSpec, llm: LLMClient) -> dict[st
     return {
         "verdict": res.data.verdict,
         "reason": res.data.reason,
+        "provider_used": res.provider_used,
         "model_used": res.model_used,
         "tokens_used": res.input_tokens + res.output_tokens,
-        "latency_ms": int((time.perf_counter() - t0) * 1000),
+        "latency_ms": res.latency_ms or int((time.perf_counter() - t0) * 1000),
     }
 
 
@@ -137,10 +138,22 @@ async def run_benchmark(
     case_filter: str | None = None,
     resume: bool = False,
     fresh: bool = False,
+    provider: str | None = None,
+    model_id: str | None = None,
 ) -> dict[str, Any]:
     materialize_cases(CASES_DIR)
     settings = get_settings()
-    llm = LLMClient(settings)
+    chosen_model = (model_id or settings.llm_primary_model).strip()
+    if not provider:
+        raise ValueError(
+            "Explicit --provider (nvidia|groq|cerebras|openrouter) is required; bench refuses to mix providers."
+        )
+    llm = LLMClient(
+        settings,
+        lane="bench",
+        pinned_provider=provider,
+        model_override=chosen_model,
+    )
 
     selected = ALL_CASES
     if case_filter:
@@ -153,6 +166,12 @@ async def run_benchmark(
     existing_by_id: dict[str, dict[str, Any]] = {}
     if resume and not fresh and LATEST_RESULTS_PATH.is_file():
         prev = json.loads(LATEST_RESULTS_PATH.read_text(encoding="utf-8"))
+        prev_prov = prev.get("provider")
+        if prev_prov and prev_prov != provider:
+            raise ValueError(f"Refusing to mix providers on resume: existing={prev_prov}, requested={provider}")
+        prev_model = prev.get("model_primary")
+        if prev_model and prev_model != chosen_model:
+            raise ValueError(f"Refusing to mix models on resume: existing={prev_model}, requested={chosen_model}")
         for r in prev.get("cases", []):
             existing_by_id[r["case_id"]] = r
 
@@ -204,6 +223,8 @@ async def run_benchmark(
                 "zetex_court": {
                     "verdict": court_res.verdict,
                     "headline": court_res.headline,
+                    "provider_used": court_res.provider_used or provider,
+                    "model_used": court_res.model_used or chosen_model,
                     "latency_ms": court_ms,
                     "tokens_used": int(saved_run.get("tokens_used") or 0),
                     "anticheat_count": len(court_res.deterministic_findings),
@@ -314,6 +335,8 @@ def main() -> None:
     parser.add_argument("--fresh", action="store_true", help="Run all 30 cases fresh from scratch")
     parser.add_argument("--rebaseline", action="store_true", help="Re-run fair full-context Plain LLM baseline")
     parser.add_argument("--verify-results", action="store_true", help="Verify bench/results/latest.json")
+    parser.add_argument("--provider", choices=["nvidia", "groq", "cerebras", "openrouter"], default=None, help="Pin strictly to one provider (refuses to mix)")
+    parser.add_argument("--model", default=None, help="Pin strictly to one model ID (refuses to mix)")
     args = parser.parse_args()
 
     if args.verify_results:
@@ -330,6 +353,8 @@ def main() -> None:
             case_filter=args.case,
             resume=args.resume,
             fresh=args.fresh,
+            provider=args.provider,
+            model_id=args.model,
         )
     )
 

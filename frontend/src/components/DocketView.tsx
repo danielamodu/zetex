@@ -68,6 +68,28 @@ interface DocketJob {
   updated_at: string
 }
 
+interface ProviderStatusRow {
+  provider: string
+  state: 'ok' | 'cooling_down' | 'unconfigured'
+  configured: boolean
+  default_model: string
+  documented_rpm: number
+  effective_rpm: number
+  current_rpm: number
+  cooldown_remaining_s: number
+  cooldown_reason: string
+  failover_count: number
+  requests_ok: number
+  requests_429: number
+  requests_5xx: number
+}
+
+interface ProviderRouterStatus {
+  providers: ProviderStatusRow[]
+  total_failovers: number
+  priority_lanes: Record<string, string[]>
+}
+
 interface Heartbeat {
   deployed_at: string | null
   last_successful_run: string | null
@@ -80,6 +102,7 @@ interface Heartbeat {
   daily_tokens_used: number
   daily_token_cap: number
   circuit_breaker: { open: boolean; reason: string; consecutive_errors: number }
+  providers?: ProviderRouterStatus
 }
 
 interface PersonalRepo {
@@ -102,6 +125,12 @@ interface ArenaRow {
 
 interface ArenaSummary {
   catalog_size: number
+  registered_models?: Array<{
+    model_id: string
+    family: string
+    preferred_provider: string
+    role: string
+  }>
   total_attempts: number
   min_attempts_per_model?: number
   ready_for_ranking?: boolean
@@ -260,6 +289,47 @@ export function DocketView({
             </div>
           </div>
         </div>
+
+        {/* Multi-Provider LLM Router Status (Computed Strictly From Records) */}
+        {heartbeat?.providers && (
+          <div className={`pt-4 border-t space-y-2.5 ${border}`}>
+            <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[10.5px]">
+              <span className={`uppercase tracking-[0.1em] ${textMuted}`}>
+                Multi-Provider Router (90% RPM Limiter · Failovers: {heartbeat.providers.total_failovers})
+              </span>
+              <span className={textMuted}>
+                interactive: {(heartbeat.providers.priority_lanes?.interactive || []).join(' → ')} · docket:{' '}
+                {(heartbeat.providers.priority_lanes?.docket || []).join(' → ')}
+              </span>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 font-mono text-[11.5px]">
+              {heartbeat.providers.providers.map((p) => (
+                <div key={p.provider} className={`rounded-[2px] border p-3 space-y-1 ${border} ${panelBg}`}>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className={`uppercase font-medium ${textPrimary}`}>{p.provider}</span>
+                    <span
+                      className={`text-[10px] px-1.5 py-0.5 rounded-[2px] border ${
+                        p.state === 'ok'
+                          ? 'border-[#6E8A6A]/45 bg-[#6E8A6A]/15 text-[#90AA8D]'
+                          : p.state === 'cooling_down'
+                            ? 'border-[#E0A23A]/45 bg-[#E0A23A]/15 text-[#E0A23A]'
+                            : `${border} ${textMuted}`
+                      }`}
+                    >
+                      {p.state === 'cooling_down' ? `cooling down (${p.cooldown_remaining_s}s)` : p.state}
+                    </span>
+                  </div>
+                  <div className={`text-[10.5px] ${textSecondary}`}>
+                    RPM: {p.current_rpm}/{p.effective_rpm} (doc {p.documented_rpm}) · failovers: {p.failover_count}
+                  </div>
+                  <div className={`text-[10px] ${textMuted}`}>
+                    ok={p.requests_ok} · 429={p.requests_429} · 5xx={p.requests_5xx}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
 
       {/* 2. Daily Court Report (Computed strictly from stored records, split AI vs Human) */}
@@ -519,6 +589,18 @@ export function DocketView({
               n ≥ {minAttempts} prevents noisy small-sample rankings and shows whether counterexample
               feedback actually improves eventual survival.
             </p>
+            {arena?.registered_models && arena.registered_models.length > 0 && (
+              <div className="pt-2 flex flex-wrap gap-2 font-mono text-[11px]">
+                {arena.registered_models.map((m) => (
+                  <span
+                    key={m.model_id}
+                    className={`px-2 py-1 rounded-[2px] border ${border} ${surface} ${textMuted}`}
+                  >
+                    {m.model_id} ({m.family} · {m.preferred_provider})
+                  </span>
+                ))}
+              </div>
+            )}
           </div>
         ) : (
           <div className="overflow-x-auto">
