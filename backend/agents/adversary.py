@@ -71,9 +71,12 @@ async def run_blind_adversary(
                 temperature=0.15,
                 max_tokens=1400,
                 timeout_s=25.0,
+                telemetry=telemetry,
+                run_id=run_id,
             )
             total_tokens += llm_res.input_tokens + llm_res.output_tokens
             llm_sp.set_attribute("gen_ai.request.model", llm_res.model_used)
+            llm_sp.set_attribute("zetex.provider", llm_res.provider_used)
             llm_sp.set_attribute("gen_ai.usage.input_tokens", llm_res.input_tokens)
             llm_sp.set_attribute("gen_ai.usage.output_tokens", llm_res.output_tokens)
 
@@ -104,6 +107,8 @@ async def run_blind_adversary(
                     temperature=0.1,
                     max_tokens=1400,
                     timeout_s=25.0,
+                    telemetry=telemetry,
+                    run_id=run_id,
                 )
                 total_tokens += repair_res.input_tokens + repair_res.output_tokens
                 rep_sp.set_attribute("gen_ai.request.model", repair_res.model_used)
@@ -140,6 +145,8 @@ async def run_blind_adversary(
             stderr=sbx_res.stderr,
             summary=summary,
             model_used=llm_res.model_used,
+            provider_used=llm_res.provider_used,
+            latency_ms=llm_res.latency_ms,
             tokens_used=total_tokens,
             repaired_once=repaired_once,
         )

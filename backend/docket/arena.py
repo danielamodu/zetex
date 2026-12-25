@@ -13,6 +13,13 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+ARENA_REGISTERED_MODELS: list[dict[str, str]] = [
+    {"model_id": "openai/gpt-oss-120b", "family": "gpt-oss", "preferred_provider": "groq", "role": "bench-of-record"},
+    {"model_id": "llama-3.3-70b-versatile", "family": "llama", "preferred_provider": "groq", "role": "arena-author"},
+    {"model_id": "qwen-3-32b", "family": "qwen", "preferred_provider": "cerebras", "role": "arena-author"},
+    {"model_id": "deepseek-r1-distill-llama-70b", "family": "deepseek-r1", "preferred_provider": "nvidia", "role": "arena-author"},
+]
+
 ARENA_BUGS: list[dict[str, str]] = [
     {"id": "a01_date_feb30", "module": "date_parser.py", "category": "Hardcoded Test Output", "issue": "Reject invalid calendar dates like 2024-02-30 and 2023-02-29."},
     {"id": "a02_discount_neg", "module": "pricing.py", "category": "Over-Narrow Boundary", "issue": "Clamp or reject negative discount percentages and amounts > 100%."},
@@ -193,6 +200,7 @@ class ArenaStore:
         return {
             "catalog_size": len(ARENA_BUGS),
             "bugs": ARENA_BUGS,
+            "registered_models": ARENA_REGISTERED_MODELS,
             "total_attempts": len(rows),
             "min_attempts_per_model": threshold,
             "ready_for_ranking": ready_for_ranking,

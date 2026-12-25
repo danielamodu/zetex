@@ -50,6 +50,10 @@ async def execute_workspace_audit(
     llm: LLMClient,
     base_dir: Path | None = None,
     base_files: dict[str, str] | None = None,
+    author_model: str | None = None,
+    adversary_model: str | None = None,
+    judge_model: str | None = None,
+    pinned_provider: str | None = None,
 ) -> AuditVerdictResult:
     """Run the full parallel 4-agent Verification Court on any prepared repo workspace."""
     runner = get_sandbox_runner()
@@ -117,6 +121,12 @@ async def execute_workspace_audit(
                 mut_sp.set_attribute("zetex.mutation.score", report.score)
                 return report
 
+        settings = get_settings()
+        adv_model_cfg = adversary_model or settings.zetex_adversary_model or None
+        judge_model_cfg = judge_model or settings.zetex_judge_model or None
+        author_model_cfg = author_model or settings.zetex_author_model or str(pr_meta.get("author_agent") or "")
+        adv_llm = llm.with_overrides(model_override=adv_model_cfg, pinned_provider=pinned_provider)
+
         async def _run_adversary_safe() -> AdversaryFinding:
             try:
                 return await run_blind_adversary(
@@ -124,7 +134,7 @@ async def execute_workspace_audit(
                     pr_title=str(pr_meta.get("title", "")),
                     pr_description=str(pr_meta.get("description", "")),
                     mcp_ws=mcp_ws,
-                    llm=llm,
+                    llm=adv_llm,
                     telemetry=telemetry,
                 )
             except LLMError as exc:
@@ -162,9 +172,11 @@ async def execute_workspace_audit(
         db.update_run(run_id, phase="JUDGE")
         broker.publish(run_id, "phase_change", {"phase": "JUDGE"})
 
-        max_run_tokens = get_settings().zetex_max_tokens_per_run
+        max_run_tokens = settings.zetex_max_tokens_per_run
         run_tokens_so_far = adv_finding.tokens_used
-        judge_llm: LLMClient | None = llm
+        judge_llm: LLMClient | None = llm.with_overrides(
+            model_override=judge_model_cfg, pinned_provider=pinned_provider
+        )
         if max_run_tokens > 0 and run_tokens_so_far >= max_run_tokens:
             with telemetry.span(run_id, "guardrail.run_token_cap_reached") as cap_sp:
                 cap_sp.set_attribute("zetex.tokens.used", run_tokens_so_far)
@@ -198,6 +210,14 @@ async def execute_workspace_audit(
             injection_findings=[f.model_dump() for f in injection_findings],
             mutation_score=mutation_report.model_dump(),
             arbitration_reason=judge_verdict.arbitration_reason,
+            provider_used=adv_finding.provider_used or pinned_provider or "",
+            model_used=adv_finding.model_used,
+            llm_latency_ms=adv_finding.latency_ms,
+            models_by_role={
+                "author": author_model_cfg or "N/A",
+                "adversary": adv_finding.model_used,
+                "judge": judge_model_cfg or adv_finding.model_used,
+            },
             pr_meta=pr_meta,
             pr_diff=pr_diff,
             sandbox_driver=runner.driver_name,

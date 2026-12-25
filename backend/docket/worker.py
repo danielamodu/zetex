@@ -45,6 +45,7 @@ async def default_job_executor(job: dict[str, Any]) -> dict[str, Any]:
     """Run the real Zetex Verification Court on a queued GitHub PR job."""
     from agents.llm_client import LLMClient
     from agents.orchestrator import execute_workspace_audit
+    from agents.router import ProviderRouter
     from app.config import get_settings
     from app.db import Database
     from app.github_ingest import (
@@ -59,7 +60,9 @@ async def default_job_executor(job: dict[str, Any]) -> dict[str, Any]:
     db = Database(db_path)
     broker = SSEBroker()
     telemetry = TelemetryRuntime(db, broker)
-    llm = LLMClient()
+    router = ProviderRouter(settings, db_path=db_path)
+    # Docket lane prefers Groq/Cerebras first to leave NVIDIA headroom for interactive audits
+    llm = LLMClient(settings, router=router, lane="docket")
 
     audit_id = f"dkt-{job['pr_number']}-{job['head_sha'][:8]}-a{job.get('attempt_count', 1)}"
     db.create_run(

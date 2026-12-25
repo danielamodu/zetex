@@ -15,6 +15,7 @@ from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 
 from agents.llm_client import LLMClient
+from agents.router import ProviderRouter
 from agents.orchestrator import (
     execute_preset_audit,
     execute_preset_retry,
@@ -54,7 +55,8 @@ docket_store = DocketStore(REPO_ROOT / settings.zetex_db_path)
 arena_store = ArenaStore(REPO_ROOT / settings.zetex_db_path)
 broker = SSEBroker()
 telemetry = TelemetryRuntime(db, broker)
-llm_client = LLMClient(settings)
+provider_router = ProviderRouter(settings, db_path=REPO_ROOT / settings.zetex_db_path)
+llm_client = LLMClient(settings, router=provider_router, lane="interactive")
 audit_queue = BoundedAuditQueue(max_concurrent=settings.zetex_max_concurrent_sandboxes)
 custom_pr_limiter = SlidingWindowRateLimiter(max_per_hour=settings.zetex_rate_limit_per_ip_hour)
 _background_tasks: set[asyncio.Task[Any]] = set()
@@ -232,12 +234,19 @@ async def verify_docket_job(job_key: str, request: Request) -> dict[str, Any]:
     return {"ok": True, "job_key": job_key, "manual_verification": status}
 
 
+@app.get("/api/providers")
+async def get_providers_status() -> dict[str, Any]:
+    return provider_router.get_status()
+
+
 @app.get("/api/heartbeat")
 async def get_heartbeat() -> dict[str, Any]:
-    return docket_store.get_heartbeat(
+    hb = docket_store.get_heartbeat(
         daily_tokens_used=db.get_daily_tokens(),
         daily_token_cap=settings.zetex_daily_token_cap,
     )
+    hb["providers"] = provider_router.get_status()
+    return hb
 
 
 @app.post("/api/chaos")
@@ -387,6 +396,10 @@ async def _run_audit_task(run_id: str, req: AuditRequest) -> None:
                     broker=broker,
                     telemetry=telemetry,
                     llm=llm_client,
+                    author_model=req.author_model,
+                    adversary_model=req.adversary_model,
+                    judge_model=req.judge_model,
+                    pinned_provider=req.provider,
                 )
             finally:
                 rmtree_force(ws_path)
