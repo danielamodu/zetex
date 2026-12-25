@@ -936,6 +936,16 @@ export function ConsoleWorkspace({
                           : null
                       }
                       bundleUrl={bundleHref}
+                      durationLabel={totalDurationMs > 0 ? `${(totalDurationMs / 1000).toFixed(1)}s` : null}
+                      tokensUsed={result.adversary?.tokens_used || null}
+                      spanCount={spans.length || null}
+                      replayedFromCache={result.replayed_from_cache}
+                      canRetry={result.verdict === 'REJECTED_WITH_EVIDENCE' && Boolean(activePresetId)}
+                      retrying={retrying}
+                      onRetry={() => {
+                        setEvidenceTab('findings')
+                        onRetry()
+                      }}
                       onJumpTrace={() => setEvidenceTab('trace')}
                       onOpenPermalink={(p) => onNavigate(p)}
                     />
@@ -944,140 +954,15 @@ export function ConsoleWorkspace({
                 )
               })()}
 
-              {/* 3-Tile Telemetry Strip (Sharp 2px Hairlines + Vivid Verdict Mesh) */}
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                {/* Tile 1: Verdict (lights up with vivid Indigo->Coral or Sage gradient on verdict!) */}
-                <div className={`rounded-[2px] border p-5 flex flex-col justify-between min-h-[136px] ${verdictTileClass}`}>
-                  <div
-                    className={`flex items-center justify-between font-mono text-[10px] uppercase tracking-[0.1em] ${
-                      result && dark ? 'text-white/75' : textMuted
-                    }`}
-                  >
-                    <span className="flex items-center gap-1.5">
-                      {result?.verdict === 'REJECTED_WITH_EVIDENCE' ? (
-                        <ShieldAlert className="w-3.5 h-3.5 text-[#FFA099]" />
-                      ) : (
-                        <ShieldCheck className="w-3.5 h-3.5 text-[#6E8A6A]" />
-                      )}
-                      Verdict
-                    </span>
-                    {result && (
-                      <span>CI: {result.ci_author_tests_passed ? 'GREEN' : 'RED'}</span>
-                    )}
-                  </div>
-                  <div className="mt-3">
-                    <div
-                      className={`font-display font-light text-[30px] tracking-[-0.03em] leading-none ${
-                        result && dark ? 'text-white' : textPrimary
-                      }`}
-                    >
-                      {verdictLabel}
-                    </div>
-                    <p
-                      className={`text-[12.5px] mt-2 line-clamp-1 ${
-                        result && dark ? 'text-white/80' : textSecondary
-                      }`}
-                    >
-                      {result
-                        ? humanizeHeadline(result.headline)
-                        : running
-                          ? 'Running isolated blind verification...'
-                          : 'Select a sample PR or paste a GitHub URL'}
-                    </p>
-                  </div>
+              {/* Idle / Running Strip (only shown while an audit is running or before first load) */}
+              {!result && (
+                <div className={`rounded-[2px] border px-4 py-3 flex items-center justify-between gap-3 font-mono text-[12px] ${cardBg}`}>
+                  <span className={textPrimary}>
+                    {running ? `${phase} · Running isolated verification...` : 'Select a sample PR or paste a GitHub PR URL.'}
+                  </span>
+                  <span className={textMuted}>{spans.length} steps</span>
                 </div>
-
-                {/* Tile 2: Execution Latency & Indigo Stepped Span Chart */}
-                <div className={`rounded-[2px] border p-5 flex flex-col justify-between min-h-[136px] ${cardBg}`}>
-                  <div className={`flex items-center justify-between font-mono text-[10px] uppercase tracking-[0.1em] ${textMuted}`}>
-                    <span>Run Time</span>
-                    <span>{spans.length > 0 ? `${spans.length} steps` : 'idle'}</span>
-                  </div>
-                  <div className="mt-3 space-y-3">
-                    <div className={`font-display font-light text-[30px] tracking-[-0.03em] leading-none ${textPrimary}`}>
-                      {totalDurationMs > 0 ? `${(totalDurationMs / 1000).toFixed(1)}s` : '—'}
-                    </div>
-                    <div className="flex items-end gap-1.5 h-5">
-                      {activityBars.map((pct, i) => (
-                        <div
-                          key={i}
-                          className={`flex-1 rounded-[1px] transition-all ${
-                            pct === 0
-                              ? dark
-                                ? 'bg-white/[0.07] h-1.5'
-                                : 'bg-black/[0.08] h-1.5'
-                              : i === activityBars.length - 1
-                                ? 'bg-[#E2664B]'
-                                : 'bg-[#5B78FA]'
-                          }`}
-                          style={pct > 0 ? { height: `${Math.max(25, pct)}%` } : undefined}
-                        />
-                      ))}
-                    </div>
-                  </div>
-                </div>
-
-                {/* Tile 3: Signals + Direct Proof Actions */}
-                <div className={`rounded-[2px] border p-5 flex flex-col justify-between min-h-[136px] ${cardBg}`}>
-                  <div className={`flex items-center justify-between font-mono text-[10px] uppercase tracking-[0.1em] ${textMuted}`}>
-                    <span>Checks &amp; Proof</span>
-                    {result?.replayed_from_cache && (
-                      <span className="text-[#E0A23A]">cached</span>
-                    )}
-                  </div>
-                  <div className="mt-3 flex items-end justify-between gap-2">
-                    <div>
-                      <div className={`font-display font-light text-[30px] tracking-[-0.03em] leading-none ${textPrimary}`}>
-                        {result?.mutation_score && result.mutation_score.total_mutants > 0
-                          ? `${Math.round(result.mutation_score.score * 100)}%`
-                          : result?.deterministic_findings
-                            ? `${result.deterministic_findings.length} ${
-                                result.deterministic_findings.length === 1 ? 'flag' : 'flags'
-                              }`
-                            : '—'}
-                      </div>
-                      <div className={`text-[12px] mt-2 ${textSecondary}`}>
-                        {result?.mutation_score && result.mutation_score.total_mutants > 0
-                          ? `${result.mutation_score.killed}/${result.mutation_score.total_mutants} mutants caught`
-                          : result?.adversary
-                            ? `${result.adversary.tokens_used} tokens`
-                            : 'Fresh tests + cheat scan'}
-                      </div>
-                    </div>
-
-                    {result && (
-                      <div className="flex items-center gap-1.5">
-                        {result.verdict === 'REJECTED_WITH_EVIDENCE' && activePresetId && (
-                          <button
-                            disabled={retrying}
-                            onClick={() => {
-                              setEvidenceTab('findings')
-                              onRetry()
-                            }}
-                            className={`inline-flex items-center gap-1.5 rounded-[2px] px-2.5 py-1.5 text-[11px] font-mono font-medium cursor-pointer disabled:opacity-50 ${
-                              dark
-                                ? 'bg-[#F4F4F5] text-black hover:bg-white'
-                                : 'bg-[#09090B] text-white hover:bg-[#27272A]'
-                            }`}
-                          >
-                            <RefreshCw className={`w-3 h-3 ${retrying ? 'animate-spin' : ''}`} />
-                            <span>{retrying ? 'Fixing...' : 'Verify Fix'}</span>
-                          </button>
-                        )}
-                        {activeAuditId && (
-                          <a
-                            href={`/api/audits/${activeAuditId}/bundle`}
-                            className={`inline-flex items-center gap-1 rounded-[2px] border px-2.5 py-1.5 text-[11px] font-mono ${innerBg} ${textPrimary} hover:border-[#3A4FD1]`}
-                          >
-                            <Download className="w-3 h-3" />
-                            <span>Bundle</span>
-                          </a>
-                        )}
-                      </div>
-                    )}
-                  </div>
-                </div>
-              </div>
+              )}
 
               {/* Main Tabbed Evidence & Logs Panel */}
               <section className={`rounded-[2px] border overflow-hidden flex-1 min-h-0 flex flex-col ${cardBg}`}>
@@ -1227,18 +1112,10 @@ export function ConsoleWorkspace({
                                 'All blind adversary tests passed.'}
                             </pre>
                           ) : (
-                            <div className="p-4 space-y-3 overflow-y-auto flex-1">
-                              {/* Plain-English Summary */}
-                              <div className={`text-[13px] leading-[1.55] ${textPrimary}`}>
-                                {humanizeHeadline(result.headline)}
-                              </div>
-
+                            <div className="p-4 space-y-2.5 overflow-y-auto flex-1">
                               {/* Parsed Failing Inputs */}
                               {parsedOutput.failures.length > 0 ? (
                                 <div className="space-y-2">
-                                  <div className={`font-mono text-[10px] uppercase tracking-[0.1em] ${textMuted}`}>
-                                    Inputs That Broke It ({parsedOutput.failures.length})
-                                  </div>
                                   {parsedOutput.failures.map((f, idx) => {
                                     const nice = humanizeFailure(f.name, f.error)
                                     return (
