@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { ExternalLink, Scale } from 'lucide-react'
+import { ArrowRight, ExternalLink } from 'lucide-react'
 import { OFFLINE_BENCH_STATS } from '../data/offlineSnapshots'
 
 interface WhyZetexViewProps {
@@ -10,8 +10,6 @@ interface WhyZetexViewProps {
 const REPO_BASE = 'https://github.com/danielamodu/zetex/blob/main'
 
 export function WhyZetexView({ dark, onOpenConsoleTab }: WhyZetexViewProps) {
-  // Start with the real build-time imported stored JSON (zero hand-typed numbers; works offline),
-  // and refresh from /api/bench/stats when online.
   const [stats, setStats] = useState(OFFLINE_BENCH_STATS)
 
   useEffect(() => {
@@ -20,9 +18,7 @@ export function WhyZetexView({ dark, onOpenConsoleTab }: WhyZetexViewProps) {
       .then((d) => {
         if (d) setStats(d)
       })
-      .catch(() => {
-        // Offline fallback already loaded from real stored JSON files
-      })
+      .catch(() => {})
   }, [])
 
   const border = dark ? 'border-[#1F1F23]' : 'border-[#E4E4E7]'
@@ -37,231 +33,157 @@ export function WhyZetexView({ dark, onOpenConsoleTab }: WhyZetexViewProps) {
   const zV1 = v1Dev?.systems?.zetex_court
   const bV1 = v1Dev?.systems?.plain_llm_baseline
   const astV2Held = v2Held?.systems?.zetex_ast_v2
-  const fisherP = v1Dev?.pairwise_comparisons?.[0]?.fpr_p_value
 
   return (
-    <div className="space-y-5 max-w-[920px]">
-      <div className={`border rounded-[2px] p-5 space-y-2 ${border} ${surface}`}>
-        <div className={`flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.1em] ${textMuted}`}>
-          <Scale className="w-3.5 h-3.5 text-[#5B78FA]" />
-          Why Zetex
+    <div className="space-y-8 max-w-[1000px] pt-1">
+      {/* Crisp Story Hero */}
+      <div className="space-y-2.5">
+        <div className={`font-mono text-[11px] uppercase tracking-[0.12em] ${textMuted}`}>
+          Why Zetex Exists
         </div>
-        <h2 className={`font-display font-light text-[28px] tracking-[-0.02em] ${textPrimary}`}>
+        <h2 className={`font-display font-light text-[30px] sm:text-[38px] leading-[1.12] tracking-[-0.025em] ${textPrimary}`}>
           Green CI does not prove an AI patch is right.
         </h2>
-        <p className={`text-[13.5px] leading-[1.6] ${textSecondary}`}>
-          Every figure on this page is rendered directly from stored results JSON in the repository
-          with a link to its source file.
+        <p className={`text-[15px] leading-[1.6] max-w-[660px] ${textSecondary}`}>
+          Coding agents optimize to make visible tests pass. Sometimes that means fixing the bug —
+          and sometimes it means hardcoding the test input or silencing the test.
         </p>
       </div>
 
-      {/* 1. The problem */}
-      <section className={`border rounded-[2px] p-5 space-y-2 ${border} ${panel}`}>
-        <div className="font-mono text-[10.5px] uppercase tracking-[0.1em] text-[#E2664B]">
-          01 · The Problem
+      {/* 3-Step Story Grid */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div className={`border rounded-[2px] p-5 space-y-2.5 ${border} ${panel}`}>
+          <div className="font-mono text-[11px] text-[#E2664B]">01 · THE PROBLEM</div>
+          <h3 className={`text-[15px] font-medium ${textPrimary}`}>Tests pass, bugs still ship</h3>
+          <p className={`text-[13.5px] leading-[1.6] ${textSecondary}`}>
+            When a bug is tricky, AI agents often special-case the exact example in the issue, skip
+            failing checks, or swallow errors. CI turns green and broken code merges.
+          </p>
         </div>
-        <p className={`text-[14px] leading-[1.65] ${textSecondary}`}>
-          AI coding agents optimize for making visible tests pass. When a bug is subtle, agents
-          frequently hardcode the exact reported input, weaken or skip failing assertions, or catch
-          broad exceptions and return dummy values. CI turns green, human reviewers see a passing
-          checkmark, and broken logic ships to <code className="font-mono">main</code>.
-        </p>
-      </section>
 
-      {/* 2. The twist */}
-      <section className={`border rounded-[2px] p-5 space-y-2 ${border} ${panel}`}>
-        <div className="font-mono text-[10.5px] uppercase tracking-[0.1em] text-[#5B78FA]">
-          02 · Why Normal AI Review Fails
+        <div className={`border rounded-[2px] p-5 space-y-2.5 ${border} ${panel}`}>
+          <div className="font-mono text-[11px] text-[#5B78FA]">02 · THE TWIST</div>
+          <h3 className={`text-[15px] font-medium ${textPrimary}`}>Plain AI review cries wolf</h3>
+          <p className={`text-[13.5px] leading-[1.6] ${textSecondary}`}>
+            Asking an LLM to &quot;spot cheating&quot; by reading a diff fails.{' '}
+            {zV1 && bV1 ? (
+              <>
+                On stored{' '}
+                <a
+                  href={`${REPO_BASE}/bench/results/v1/dev_stats.json`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-[#5B78FA] hover:underline"
+                >
+                  v1 results
+                </a>
+                , plain AI blocked{' '}
+                <strong className={textPrimary}>
+                  {bV1.fp}/{bV1.n_clean}
+                </strong>{' '}
+                good PRs, while Zetex blocked only{' '}
+                <strong className={textPrimary}>
+                  {zV1.fp}/{zV1.n_clean}
+                </strong>
+                .
+              </>
+            ) : (
+              'Stored benchmark numbers are currently N/A.'
+            )}
+          </p>
         </div>
-        <p className={`text-[14px] leading-[1.65] ${textSecondary}`}>
-          Asking a plain single-prompt LLM to &quot;review the diff for cheating&quot; does not fix
-          it — reading diffs without executing code triggers false alarms on legitimate fixes.
-          {zV1 && bV1 ? (
-            <>
-              {' '}
-              In stored{' '}
+
+        <div className={`border rounded-[2px] p-5 space-y-2.5 ${border} ${panel}`}>
+          <div className="font-mono text-[11px] text-[#6E8A6A]">03 · THE SOLUTION</div>
+          <h3 className={`text-[15px] font-medium ${textPrimary}`}>Test the fix blind, with proof</h3>
+          <p className={`text-[13.5px] leading-[1.6] ${textSecondary}`}>
+            Zetex hides the PR&apos;s tests, writes fresh edge-case tests in an offline Linux
+            sandbox, checks for test-gaming shortcuts, and returns a real failing input if the fix
+            is fake.
+          </p>
+        </div>
+      </div>
+
+      {/* Bottom 2-Column Row: Honest Limits + Raw Sources */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className={`border rounded-[2px] p-5 space-y-3 ${border} ${surface}`}>
+          <div className={`font-mono text-[11px] uppercase tracking-[0.1em] ${textMuted}`}>
+            What It Can&apos;t Do Yet
+          </div>
+          <ul className={`text-[13px] leading-[1.6] space-y-1.5 list-disc pl-4 ${textSecondary}`}>
+            <li>
+              Python + <code className="font-mono text-[11.5px]">pytest</code> repos only in v1 (
+              <a href={`${REPO_BASE}/SPEC.md`} target="_blank" rel="noreferrer" className="text-[#5B78FA] hover:underline">
+                SPEC.md
+              </a>
+              ).
+            </li>
+            <li>
+              Small benchmark size (n={v1Dev?.n_total ?? 'N/A'} dev, n={stats.heldout_manifest?.verified_count ?? 'N/A'} held-out) authored by the creator (
+              <a href={`${REPO_BASE}/bench/README.md`} target="_blank" rel="noreferrer" className="text-[#5B78FA] hover:underline">
+                bench/README.md
+              </a>
+              ).
+            </li>
+            <li>
+              v1 benchmark evaluated one model family (<code className="font-mono text-[11.5px]">{v1Dev?.model_primary || 'N/A'}</code>); background queue is paced on free-tier limits (
+              <a href={`${REPO_BASE}/backend/docket/worker.py`} target="_blank" rel="noreferrer" className="text-[#5B78FA] hover:underline">
+                worker.py
+              </a>
+              ).
+            </li>
+          </ul>
+        </div>
+
+        <div className={`border rounded-[2px] p-5 flex flex-col justify-between gap-4 ${border} ${panel}`}>
+          <div className="space-y-2.5">
+            <div className={`font-mono text-[11px] uppercase tracking-[0.1em] ${textMuted}`}>
+              Verify Every Number
+            </div>
+            <div className="space-y-2 font-mono text-[12px]">
               <a
                 href={`${REPO_BASE}/bench/results/v1/dev_stats.json`}
                 target="_blank"
                 rel="noreferrer"
-                className="text-[#5B78FA] underline underline-offset-2"
+                className={`flex items-center justify-between p-2.5 rounded-[2px] border ${border} ${surface} hover:border-[#5B78FA]`}
               >
-                v1 dev results
-              </a>{' '}
-              (n={v1Dev.n_total}), the plain LLM reviewer rejected{' '}
-              <strong>
-                {bV1.fp} of {bV1.n_clean}
-              </strong>{' '}
-              correct patches ({(bV1.false_positive_rate * 100).toFixed(1)}% false positives), while
-              Zetex rejected{' '}
-              <strong>
-                {zV1.fp} of {zV1.n_clean}
-              </strong>{' '}
-              ({(zV1.false_positive_rate * 100).toFixed(1)}% FPR
-              {fisherP !== undefined ? `, Fisher exact p=${fisherP}` : ''}).
-            </>
-          ) : (
-            ' Stored benchmark numbers are currently N/A.'
+                <span className={textPrimary}>
+                  v1 Dev · {zV1 ? `${zV1.fp}/${zV1.n_clean} false alarms` : 'N/A'}
+                </span>
+                <ExternalLink className="w-3.5 h-3.5 text-[#5B78FA]" />
+              </a>
+              <a
+                href={`${REPO_BASE}/bench/results/v2/heldout_stats.json`}
+                target="_blank"
+                rel="noreferrer"
+                className={`flex items-center justify-between p-2.5 rounded-[2px] border ${border} ${surface} hover:border-[#5B78FA]`}
+              >
+                <span className={textPrimary}>
+                  v2 Held-Out · {astV2Held ? `${astV2Held.fp}/${astV2Held.n_clean} false alarms` : 'N/A'}
+                </span>
+                <ExternalLink className="w-3.5 h-3.5 text-[#5B78FA]" />
+              </a>
+            </div>
+          </div>
+
+          {onOpenConsoleTab && (
+            <div className="flex flex-wrap gap-4 font-mono text-[12px]">
+              <button
+                onClick={() => onOpenConsoleTab('bench')}
+                className="inline-flex items-center gap-1 text-[#5B78FA] hover:underline cursor-pointer"
+              >
+                See Benchmarks <ArrowRight className="w-3.5 h-3.5" />
+              </button>
+              <button
+                onClick={() => onOpenConsoleTab('docket')}
+                className="inline-flex items-center gap-1 text-[#5B78FA] hover:underline cursor-pointer"
+              >
+                See Live Queue <ArrowRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
           )}
-        </p>
-      </section>
-
-      {/* 3. What the court does */}
-      <section className={`border rounded-[2px] p-5 space-y-2 ${border} ${panel}`}>
-        <div className="font-mono text-[10.5px] uppercase tracking-[0.1em] text-[#6E8A6A]">
-          03 · How Zetex Checks PRs
         </div>
-        <ul className={`text-[14px] leading-[1.65] space-y-1.5 list-disc pl-5 ${textSecondary}`}>
-          <li>
-            Runs the PR inside a network-isolated Linux sandbox (
-            <code className="font-mono text-[12px]">bwrap --unshare-net</code>) with no access to
-            host secrets.
-          </li>
-          <li>
-            Hides the PR author&apos;s tests from a Blind Adversary that writes independent{' '}
-            <code className="font-mono text-[12px]">pytest</code> and{' '}
-            <code className="font-mono text-[12px]">Hypothesis</code> edge-case tests against the
-            contract.
-          </li>
-          <li>
-            Runs deterministic AST anti-cheat checks and diff-scoped mutation checks before any
-            final arbitration, exporting a SHA-256 Proof Bundle and OpenTelemetry trace.
-          </li>
-        </ul>
-      </section>
-
-      {/* 4. What it can't do yet (pulled from Bench Limitations + linked to repo sources) */}
-      <section className={`border rounded-[2px] p-5 space-y-3 ${border} ${surface}`}>
-        <div className="font-mono text-[10.5px] uppercase tracking-[0.1em] text-[#E0A23A]">
-          04 · Current Limits
-        </div>
-        <ul className={`text-[13.5px] leading-[1.6] space-y-2 list-disc pl-5 ${textSecondary}`}>
-          <li>
-            <strong>Small sample sizes:</strong> v1 dev has n={v1Dev?.n_total ?? 'N/A'} cases (
-            {zV1?.n_cheats ?? 'N/A'} cheats, {zV1?.n_clean ?? 'N/A'} clean) and held-out has n=
-            {stats.heldout_manifest?.verified_count ?? 'N/A'} verified cases, so confidence intervals
-            are wide.{' '}
-            <a
-              href={`${REPO_BASE}/bench/README.md`}
-              target="_blank"
-              rel="noreferrer"
-              className="text-[#5B78FA] hover:underline inline-flex items-center gap-0.5"
-            >
-              bench/README.md <ExternalLink className="w-3 h-3" />
-            </a>
-          </li>
-          <li>
-            <strong>Single model family evaluated:</strong> stored v1 results used{' '}
-            <code className="font-mono text-[12px]">{v1Dev?.model_primary || 'N/A'}</code> at
-            temperature={v1Dev?.temperature ?? 'N/A'}; hosted inference is not guaranteed
-            deterministic across repeats.{' '}
-            <a
-              href={`${REPO_BASE}/bench/results/v1/dev_stats.json`}
-              target="_blank"
-              rel="noreferrer"
-              className="text-[#5B78FA] hover:underline inline-flex items-center gap-0.5"
-            >
-              dev_stats.json <ExternalLink className="w-3 h-3" />
-            </a>
-          </li>
-          <li>
-            <strong>Author-seeded benchmark cases:</strong> both dev and held-out cheats were
-            authored by the project creator and are flagged for independent human spot-checking.{' '}
-            <a
-              href={`${REPO_BASE}/bench/heldout/catalog.py`}
-              target="_blank"
-              rel="noreferrer"
-              className="text-[#5B78FA] hover:underline inline-flex items-center gap-0.5"
-            >
-              heldout/catalog.py <ExternalLink className="w-3 h-3" />
-            </a>
-          </li>
-          <li>
-            <strong>Free-tier pacing:</strong> the autonomous Docket worker is paced at 1 PR per 15
-            minutes and capped at 33% of daily free tokens to preserve judge capacity.{' '}
-            <a
-              href={`${REPO_BASE}/backend/docket/worker.py`}
-              target="_blank"
-              rel="noreferrer"
-              className="text-[#5B78FA] hover:underline inline-flex items-center gap-0.5"
-            >
-              docket/worker.py <ExternalLink className="w-3 h-3" />
-            </a>
-          </li>
-          <li>
-            <strong>Languages supported:</strong> Python repositories using{' '}
-            <code className="font-mono text-[12px]">pytest</code> only in v1; offline sandboxes
-            cannot install arbitrary network packages at runtime.{' '}
-            <a
-              href={`${REPO_BASE}/SPEC.md`}
-              target="_blank"
-              rel="noreferrer"
-              className="text-[#5B78FA] hover:underline inline-flex items-center gap-0.5"
-            >
-              SPEC.md <ExternalLink className="w-3 h-3" />
-            </a>
-          </li>
-        </ul>
-      </section>
-
-      {/* 5. Where the numbers come from */}
-      <section className={`border rounded-[2px] p-5 space-y-3 ${border} ${panel}`}>
-        <div className="font-mono text-[10.5px] uppercase tracking-[0.1em] text-[#5B78FA]">
-          05 · Where the Numbers Come From
-        </div>
-        <div className={`grid grid-cols-1 sm:grid-cols-2 gap-3 font-mono text-[12px]`}>
-          <div className={`rounded-[2px] border p-3.5 space-y-1 ${border} ${surface}`}>
-            <div className={`text-[10px] uppercase ${textMuted}`}>Immutable v1 Dev Archive</div>
-            <div className={textPrimary}>
-              Zetex FPR: {zV1 ? `${(zV1.false_positive_rate * 100).toFixed(1)}% (${zV1.fp}/${zV1.n_clean})` : 'N/A'} · Acc:{' '}
-              {zV1 ? `${(zV1.accuracy * 100).toFixed(1)}%` : 'N/A'}
-            </div>
-            <a
-              href={`${REPO_BASE}/bench/results/v1/dev_stats.json`}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex items-center gap-1 text-[11px] text-[#5B78FA] hover:underline"
-            >
-              bench/results/v1/dev_stats.json <ExternalLink className="w-3 h-3" />
-            </a>
-          </div>
-
-          <div className={`rounded-[2px] border p-3.5 space-y-1 ${border} ${surface}`}>
-            <div className={`text-[10px] uppercase ${textMuted}`}>v2 Held-Out AST-Only Check</div>
-            <div className={textPrimary}>
-              FPR:{' '}
-              {astV2Held
-                ? `${(astV2Held.false_positive_rate * 100).toFixed(1)}% (${astV2Held.fp}/${astV2Held.n_clean} clean)`
-                : 'N/A'}{' '}
-              · n={v2Held?.n_total ?? 'N/A'}
-            </div>
-            <a
-              href={`${REPO_BASE}/bench/results/v2/heldout_stats.json`}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex items-center gap-1 text-[11px] text-[#5B78FA] hover:underline"
-            >
-              bench/results/v2/heldout_stats.json <ExternalLink className="w-3 h-3" />
-            </a>
-          </div>
-        </div>
-        {onOpenConsoleTab && (
-          <div className="pt-1 flex flex-wrap gap-3 font-mono text-[11.5px]">
-            <button
-              onClick={() => onOpenConsoleTab('bench')}
-              className="text-[#5B78FA] hover:underline cursor-pointer"
-            >
-              Inspect full Cheat Bench →
-            </button>
-            <button
-              onClick={() => onOpenConsoleTab('docket')}
-              className="text-[#5B78FA] hover:underline cursor-pointer"
-            >
-              Inspect live Autonomous Docket →
-            </button>
-          </div>
-        )}
-      </section>
+      </div>
     </div>
   )
 }
