@@ -189,6 +189,35 @@
   - *Done when:* `zetex-docket.timer` is enabled & active on EC2, `/api/docket` shows real polled/audited jobs with timestamps, and all other EC2 services remain `active`.
   - *Verification:* `systemctl is-active zetex-docket.timer` returns `active` and `https://usezetex.cv/api/docket` returns real live records (`pallets/click`, `pallets/itsdangerous`) using free-tier Groq/OpenRouter paced at 1 PR / 15 min.
 
+---
+
+## Milestone 7 — "Case File" Storytelling Layer (Zero New LLM Calls)
+
+- [x] **T7.1 — Deterministic Signal/Category Templates, Authorship Classifier & `bench/sources.yml` Schema**
+  - *What to do:* Create `backend/app/case_file.py` (templates for every AST/injection rule, Cheat Bench category, `INCONCLUSIVE`/`SKIPPED`, neutral fallback, authorship strength classifier, claim formatter, SVG OG card generator) and `bench/sources.yml` + `bench/sources.py` strict schema validator (no invented sources).
+  - *Done when:* Unit tests confirm 100% signal/category template coverage, neutral unknown fallback, strict `sources.yml` validation, and zero invented sources.
+  - *Verification:* `pytest backend/tests/test_case_file_storytelling.py` exits 0 (`7 passed`).
+
+- [x] **T7.2 — Daily Court Report, Arena N=10 Threshold, Case Permalink API & Progressive-Enhancement SSR**
+  - *What to do:* Add `DocketStore.get_daily_report()` (split AI vs human, top skip reasons, per-day history), Arena configurable `N=10` threshold + progress, `GET /api/case/{id}`, `GET /case/{id}/og.svg`, `GET /api/docket/report`, `GET /api/bench/sources`, and server-rendered `<meta>` OG/Twitter tags + `<noscript>` HTML summaries on `/case/{id}`, `/bench`, `/docket`, `/why`, and `/console`.
+  - *Done when:* `curl` against `/case/01_date_hardcode`, `/bench`, and `/docket` returns verdict, authorship, and benchmark numbers in raw HTML without JS; OG SVG renders cleanly.
+  - *Verification:* `pytest backend/tests/test_case_file_storytelling.py` + `curl` raw HTML check exit 0.
+
+- [x] **T7.3 — Case-File Verdict Card, Retry-Loop Timeline, First-Load Teaching & Offline Support**
+  - *What to do:* Build `CaseFileCard.tsx` (THE CLAIM / THE FINDING / THE PROOF + `AI-generated` labels + Copy link + review status), `RetryTimeline.tsx` (single-step vs multi-attempt history strictly from stored attempts), default Console to cached `01_date_hardcode` with dismissible `localStorage` teaching banner, rewrite honest empty states with live watcher status, and wire real cached snapshots so cached sample PRs render with network blocked.
+  - *Done when:* `npm run build` succeeds and cached sample PRs render offline with zero LLM/network calls.
+  - *Verification:* `cd frontend; npm run build` exits 0 (`dist/assets/index-C7s3eGmn.js`) + offline snapshot bundle verified.
+
+- [x] **T7.4 — Cheat Bench Category Context, `/why` Page, Daily Report Panel, Arena N=10 UI & `/case/<id>` View**
+  - *What to do:* Add plain-language category descriptions + `bench/sources.yml` real-world evidence slots to `CheatBenchView.tsx`; add `/why` (`WhyZetexView.tsx`) in sidebar pulling limitations and dynamic numbers from stored results; add Daily Court Report + per-day chart + Arena `X/10` threshold state to `DocketView.tsx`; add shareable `CasePermalinkView.tsx` for `/case/<id>`.
+  - *Done when:* All 8 Case File items are wired, zero hardcoded metrics exist, and consistency tests pass.
+  - *Verification:* `cd frontend; npm run build` + `pytest backend/tests/test_case_file_storytelling.py backend/tests/test_bench_stats.py` exit 0 (`29 passed`).
+
+- [x] **T7.5 — Commit in Batches, Push, Deploy to EC2 & Verify Live `curl` SSR + Offline Render**
+  - *What to do:* Commit Milestone 7 in logical batches, push to `origin main`, deploy to EC2 (`/opt/zetex`), verify all 5 systemd services `active`, and run live `curl` checks against `https://usezetex.cv/case/01_date_hardcode`, `/bench`, `/docket`, and `/case/01_date_hardcode/og.svg`.
+  - *Done when:* Live HTTPS `curl` verifies raw HTML contains verdicts/numbers without JS and all services stay `active`.
+  - *Verification:* Live `curl` and `systemctl is-active` exit 0.
+
 - [ ] **T4.3 — Distribution & Visibility**
   - *What to do:* Configure custom domain (if purchased) or clean HTTPS URL, join Zyrelyx Discord/community channels, share a short live clip / carousel of a real counterexample breaking a green-CI PR before judging begins.
   - *Done when:* Live URL is public, tested in incognito, and at least 1 build-in-public update is posted.

@@ -147,7 +147,7 @@ def test_arena_catalog_and_leaderboard_cis(tmp_path: Path) -> None:
     store.record_attempt(bug_id="a01_date_feb30", author_model="model-a", attempt_num=2, verdict="PROVEN", tokens_used=150)
     store.record_attempt(bug_id="a01_date_feb30", author_model="model-b", attempt_num=1, verdict="PROVEN", tokens_used=200)
 
-    lb = store.get_leaderboard()
+    lb = store.get_leaderboard(min_attempts_per_model=1)
     assert lb["total_attempts"] == 3
     assert lb["overlapping_cis"] is True
     by_model = {r["author_model"]: r for r in lb["leaderboard"]}
