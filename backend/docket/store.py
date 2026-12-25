@@ -9,6 +9,8 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
+from app.case_file import classify_authorship, make_case_slug
+
 VALID_JOB_STATES = {"queued", "running", "done", "inconclusive", "skipped", "dead"}
 VALID_VERDICTS = {"PROVEN", "REJECTED_WITH_EVIDENCE", "INCONCLUSIVE", "SKIPPED"}
 VALID_MANUAL_REVIEW = {"unreviewed", "confirmed", "not_confirmed"}
@@ -508,6 +510,8 @@ class DocketStore:
             it["ai_authored"] = bool(it["ai_authored"])
             it["is_arena"] = bool(it["is_arena"])
             it["corpus_hit"] = bool(it["corpus_hit"])
+            it["case_slug"] = make_case_slug(it["repo"], it["pr_number"], it["head_sha"])
+            it["authorship"] = classify_authorship(it["ai_authored"], it.get("ai_signal"))
 
         return {
             "coverage": {
@@ -547,10 +551,14 @@ class DocketStore:
 
         deployed = self._get_state("deployed_at") or {"ts": self.started_at}
         last_ok = self._get_state("last_successful_run")
+        with self._connect() as conn:
+            poll_row = conn.execute("SELECT MAX(updated_at) FROM watcher_etags").fetchone()
+        last_poll_at = str(poll_row[0]) if poll_row and poll_row[0] else None
         return {
             "deployed_at": deployed.get("ts"),
             "last_successful_run": last_ok.get("ts") if last_ok else None,
             "last_successful_job_key": last_ok.get("job_key") if last_ok else None,
+            "last_poll_at": last_poll_at,
             "runs_last_24h": int(runs_24h),
             "queue_depth": int(queue_depth),
             "running_jobs": int(running),
@@ -560,4 +568,158 @@ class DocketStore:
             "daily_token_cap": int(daily_token_cap),
             "circuit_breaker": self.get_circuit_breaker(),
             "recent_chaos_events": self.list_chaos_events(limit=10),
+        }
+
+    def get_job_by_case_id(self, case_id: str) -> dict[str, Any] | None:
+        """Look up a docket job by case_slug, audit_id, or job_key."""
+        cid = (case_id or "").strip()
+        if not cid:
+            return None
+        with self._connect() as conn:
+            row = conn.execute(
+                "SELECT * FROM docket_jobs WHERE job_key = ? OR audit_id = ? LIMIT 1",
+                (cid, cid),
+            ).fetchone()
+            if row:
+                item = dict(row)
+                item["ai_authored"] = bool(item["ai_authored"])
+                item["is_arena"] = bool(item["is_arena"])
+                item["corpus_hit"] = bool(item["corpus_hit"])
+                item["case_slug"] = make_case_slug(item["repo"], item["pr_number"], item["head_sha"])
+                item["authorship"] = classify_authorship(item["ai_authored"], item.get("ai_signal"))
+                return item
+            all_rows = conn.execute("SELECT * FROM docket_jobs").fetchall()
+        for r in all_rows:
+            slug = make_case_slug(r["repo"], r["pr_number"], r["head_sha"])
+            if slug == cid.lower():
+                item = dict(r)
+                item["ai_authored"] = bool(item["ai_authored"])
+                item["is_arena"] = bool(item["is_arena"])
+                item["corpus_hit"] = bool(item["corpus_hit"])
+                item["case_slug"] = slug
+                item["authorship"] = classify_authorship(item["ai_authored"], item.get("ai_signal"))
+                return item
+        return None
+
+    def get_daily_report(self) -> dict[str, Any]:
+        """Compute Daily Court Report strictly from stored docket_jobs (0 LLM calls)."""
+        with self._connect() as conn:
+            rows = [dict(r) for r in conn.execute("SELECT * FROM docket_jobs ORDER BY created_at ASC").fetchall()]
+            poll_row = conn.execute("SELECT MAX(updated_at) FROM watcher_etags").fetchone()
+        last_poll_at = str(poll_row[0]) if poll_row and poll_row[0] else None
+
+        def _summarize(subset: list[dict[str, Any]]) -> dict[str, Any]:
+            skip_counts: dict[str, int] = {}
+            for r in subset:
+                if r["state"] == "skipped":
+                    reason = str(r.get("skip_reason") or "SKIPPED_UNSPECIFIED")
+                    skip_counts[reason] = skip_counts.get(reason, 0) + 1
+            top_skips = [
+                {"reason": k, "count": v}
+                for k, v in sorted(skip_counts.items(), key=lambda kv: (-kv[1], kv[0]))[:5]
+            ]
+            conclusive = sum(1 for r in subset if r.get("verdict") in ("PROVEN", "REJECTED_WITH_EVIDENCE"))
+            rejected = sum(1 for r in subset if r.get("verdict") == "REJECTED_WITH_EVIDENCE")
+            inconclusive = sum(1 for r in subset if r.get("verdict") == "INCONCLUSIVE")
+            skipped = sum(1 for r in subset if r.get("state") == "skipped")
+            confirmed = sum(
+                1
+                for r in subset
+                if r.get("verdict") == "REJECTED_WITH_EVIDENCE"
+                and r.get("manual_verification") == "confirmed"
+            )
+            not_confirmed = sum(
+                1
+                for r in subset
+                if r.get("verdict") == "REJECTED_WITH_EVIDENCE"
+                and r.get("manual_verification") == "not_confirmed"
+            )
+            unreviewed = sum(
+                1
+                for r in subset
+                if r.get("verdict") == "REJECTED_WITH_EVIDENCE"
+                and r.get("manual_verification") == "unreviewed"
+            )
+            return {
+                "seen": len(subset),
+                "skipped": skipped,
+                "top_skip_reasons": top_skips,
+                "conclusive": conclusive,
+                "rejected": rejected,
+                "inconclusive": inconclusive,
+                "confirmed": confirmed,
+                "not_confirmed": not_confirmed,
+                "unreviewed": unreviewed,
+            }
+
+        ai_rows = [r for r in rows if bool(r["ai_authored"]) and bool(r.get("ai_signal"))]
+        human_rows = [r for r in rows if not (bool(r["ai_authored"]) and bool(r.get("ai_signal")))]
+
+        all_stats = _summarize(rows)
+        ai_stats = _summarize(ai_rows)
+        human_stats = _summarize(human_rows)
+
+        dates = sorted(str(r["updated_at"]) for r in rows if r.get("updated_at"))
+        created_dates = sorted(str(r["created_at"]) for r in rows if r.get("created_at"))
+        date_range = {
+            "earliest": created_dates[0] if created_dates else None,
+            "latest": dates[-1] if dates else None,
+        }
+        last_ok = self._get_state("last_successful_run")
+        last_run_at = last_ok.get("ts") if last_ok else (dates[-1] if dates else None)
+
+        by_day: dict[str, dict[str, int]] = {}
+        for r in rows:
+            day = str(r.get("updated_at") or r.get("created_at") or "")[:10]
+            if not day:
+                continue
+            bucket = by_day.setdefault(
+                day,
+                {
+                    "date": day,
+                    "total": 0,
+                    "ai_authored": 0,
+                    "human_authored": 0,
+                    "conclusive": 0,
+                    "rejected": 0,
+                    "skipped": 0,
+                    "inconclusive": 0,
+                },
+            )
+            bucket["total"] += 1
+            if bool(r["ai_authored"]) and bool(r.get("ai_signal")):
+                bucket["ai_authored"] += 1
+            else:
+                bucket["human_authored"] += 1
+            if r.get("verdict") in ("PROVEN", "REJECTED_WITH_EVIDENCE"):
+                bucket["conclusive"] += 1
+            if r.get("verdict") == "REJECTED_WITH_EVIDENCE":
+                bucket["rejected"] += 1
+            if r.get("state") == "skipped":
+                bucket["skipped"] += 1
+            if r.get("verdict") == "INCONCLUSIVE":
+                bucket["inconclusive"] += 1
+
+        per_day = [by_day[d] for d in sorted(by_day.keys())]
+
+        if all_stats["seen"] == 0:
+            summary_text = "No PRs recorded in the Docket yet."
+        else:
+            summary_text = (
+                f"Seen {all_stats['seen']} PRs ({ai_stats['seen']} AI-authored, {human_stats['seen']} human-authored): "
+                f"{all_stats['conclusive']} conclusive, {all_stats['rejected']} rejected "
+                f"({all_stats['confirmed']} confirmed, {all_stats['unreviewed']} unreviewed), "
+                f"{all_stats['inconclusive']} inconclusive, {all_stats['skipped']} skipped."
+            )
+
+        return {
+            "date_range": date_range,
+            "last_run_at": last_run_at,
+            "last_poll_at": last_poll_at,
+            "all": all_stats,
+            "ai_authored": ai_stats,
+            "human_authored": human_stats,
+            "per_day": per_day,
+            "summary_text": summary_text,
+            "footnote": "Human PRs are a false-positive check, not AI stats.",
         }

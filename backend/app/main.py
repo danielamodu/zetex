@@ -11,7 +11,7 @@ from typing import Any, AsyncIterator
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 
 from agents.llm_client import LLMClient
@@ -20,6 +20,15 @@ from agents.orchestrator import (
     execute_preset_retry,
     execute_workspace_audit,
     list_presets,
+)
+from app.case_file import CATEGORY_TEMPLATES, inject_ssr_html, render_og_svg
+from app.case_resolver import (
+    build_ssr_summary_bench,
+    build_ssr_summary_case,
+    build_ssr_summary_docket,
+    build_ssr_summary_why,
+    load_validated_sources,
+    resolve_case,
 )
 from app.config import get_settings
 from app.db import Database
@@ -126,6 +135,87 @@ async def get_docket(
     ai_only: bool = False,
 ) -> dict[str, Any]:
     return docket_store.list_jobs(state=state, verdict=verdict, ai_only=ai_only)
+
+
+@app.get("/api/docket/report")
+async def get_docket_report() -> dict[str, Any]:
+    return docket_store.get_daily_report()
+
+
+@app.get("/api/bench/sources")
+async def get_bench_sources() -> dict[str, Any]:
+    sources = load_validated_sources(REPO_ROOT)
+    by_category = {s["category"]: s for s in sources}
+    return {
+        "categories": CATEGORY_TEMPLATES,
+        "sources": sources,
+        "by_category": by_category,
+    }
+
+
+@app.get("/api/case/{case_id}")
+async def get_case_detail(case_id: str) -> dict[str, Any]:
+    data = resolve_case(case_id, db=db, docket_store=docket_store, repo_root=REPO_ROOT)
+    if not data:
+        raise HTTPException(status_code=404, detail=f"Case '{case_id}' not found")
+    return data
+
+
+@app.get("/api/case/{case_id}/bundle")
+async def download_case_bundle(case_id: str) -> JSONResponse:
+    data = resolve_case(case_id, db=db, docket_store=docket_store, repo_root=REPO_ROOT)
+    if not data:
+        raise HTTPException(status_code=404, detail=f"Case '{case_id}' not found")
+    if data.get("source_kind") != "preset" and data.get("bundle_url", "").startswith("/api/audits/"):
+        audit_id = data["bundle_url"].split("/")[3]
+        return await download_bundle(audit_id)
+    payload: dict[str, Any] = {
+        "schema_version": "1.1",
+        "case_id": data["case_id"],
+        "verdict": data["verdict"],
+        "claim": data["claim"],
+        "finding": data["finding"],
+        "authorship": data["authorship"],
+        "result": data.get("result") or {},
+        "otel_spans": data.get("spans") or [],
+    }
+    digest = hashlib.sha256(
+        json.dumps(payload, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    ).hexdigest()
+    payload["sha256"] = digest
+    return JSONResponse(
+        content=payload,
+        headers={"Content-Disposition": f'attachment; filename="zetex-case-{case_id}.json"'},
+    )
+
+
+@app.get("/case/{case_id}/og.svg")
+async def get_case_og_svg(case_id: str) -> Response:
+    data = resolve_case(case_id, db=db, docket_store=docket_store, repo_root=REPO_ROOT)
+    if not data:
+        raise HTTPException(status_code=404, detail=f"Case '{case_id}' not found")
+    repo_label = (
+        f"{data['repo']}#{data['pr_number']}"
+        if data.get("pr_number")
+        else str(data.get("repo") or case_id)
+    )
+    evidence_line = (
+        data.get("first_breaking_input")
+        or data.get("skip_reason")
+        or data.get("error_reason")
+        or ("Passed all blind adversary checks" if data["verdict"] == "PROVEN" else "See recorded proof bundle")
+    )
+    svg = render_og_svg(
+        title=str(data["title"]),
+        repo_label=repo_label,
+        verdict=str(data["verdict"]),
+        authorship_label=str(data["authorship"]["label"]),
+        claim=str(data["claim"]),
+        finding=str(data["finding"]["text"]),
+        evidence_line=str(evidence_line),
+        review_badge=data.get("review_badge"),
+    )
+    return Response(content=svg, media_type="image/svg+xml")
 
 
 @app.post("/api/docket/{job_key:path}/verify")
@@ -465,8 +555,13 @@ async def retry_audit_fix(audit_id: str) -> dict[str, Any]:
 
 
 @app.get("/api/arena")
-async def get_arena() -> dict[str, Any]:
-    return arena_store.get_leaderboard()
+async def get_arena(min_attempts: int = 10) -> dict[str, Any]:
+    return arena_store.get_leaderboard(min_attempts_per_model=min_attempts)
+
+
+@app.get("/api/arena/runs")
+async def get_arena_runs(limit: int = 200) -> list[dict[str, Any]]:
+    return arena_store.list_raw_runs(limit=min(500, max(1, limit)))
 
 
 @app.get("/api/audits/{audit_id}/bundle")
@@ -526,6 +621,90 @@ async def download_bundle(audit_id: str) -> JSONResponse:
         content=payload,
         headers={"Content-Disposition": f'attachment; filename="zetex-proof-{audit_id}.json"'},
     )
+
+
+def _read_index_html() -> str:
+    idx = FRONTEND_DIST / "index.html"
+    if idx.is_file():
+        return idx.read_text(encoding="utf-8")
+    return '<!doctype html><html><head><title>Zetex</title></head><body><div id="root"></div></body></html>'
+
+
+@app.get("/case/{case_id}", include_in_schema=False)
+async def serve_case_ssr(case_id: str) -> HTMLResponse:
+    data = resolve_case(case_id, db=db, docket_store=docket_store, repo_root=REPO_ROOT)
+    if not data:
+        raise HTTPException(status_code=404, detail=f"Case '{case_id}' not found")
+    repo_label = (
+        f"{data['repo']}#{data['pr_number']}"
+        if data.get("pr_number")
+        else str(data.get("repo") or case_id)
+    )
+    evidence_line = (
+        data.get("first_breaking_input")
+        or data.get("skip_reason")
+        or data.get("error_reason")
+        or str(data["finding"]["text"])
+    )
+    badge = f" [{data['review_badge']}]" if data.get("review_badge") else ""
+    title = f"Zetex Case · {repo_label} · {data['verdict']}{badge}"
+    desc = f"{data['authorship']['label']} · {data['claim']} · {evidence_line}"
+    rendered = inject_ssr_html(
+        _read_index_html(),
+        title=title,
+        description=desc,
+        canonical_url=f"https://usezetex.cv/case/{data['case_id']}",
+        og_image=f"https://usezetex.cv/case/{data['case_id']}/og.svg",
+        summary_html=build_ssr_summary_case(data),
+    )
+    return HTMLResponse(content=rendered)
+
+
+@app.get("/bench", include_in_schema=False)
+async def serve_bench_ssr() -> HTMLResponse:
+    stats_payload = await get_bench_stats()
+    v1_dev = (stats_payload.get("v1") or {}).get("dev") or {}
+    z = (v1_dev.get("systems") or {}).get("zetex_court") or {}
+    b = (v1_dev.get("systems") or {}).get("plain_llm_baseline") or {}
+    desc = (
+        f"Zetex rejects {z.get('fp', 'N/A')}/{z.get('n_clean', 'N/A')} clean patches vs "
+        f"Plain LLM {b.get('fp', 'N/A')}/{b.get('n_clean', 'N/A')} (n={v1_dev.get('n_total', 'N/A')})."
+    )
+    rendered = inject_ssr_html(
+        _read_index_html(),
+        title="Zetex Cheat Bench · Empirical False-Positive & Detection Results",
+        description=desc,
+        canonical_url="https://usezetex.cv/bench",
+        summary_html=build_ssr_summary_bench(stats_payload),
+    )
+    return HTMLResponse(content=rendered)
+
+
+@app.get("/docket", include_in_schema=False)
+async def serve_docket_ssr() -> HTMLResponse:
+    report = docket_store.get_daily_report()
+    docket_data = docket_store.list_jobs(limit=20)
+    rendered = inject_ssr_html(
+        _read_index_html(),
+        title="Zetex Autonomous Docket · Daily Court Report",
+        description=str(report.get("summary_text") or "Autonomous PR verification docket."),
+        canonical_url="https://usezetex.cv/docket",
+        summary_html=build_ssr_summary_docket(report, docket_data["coverage"]),
+    )
+    return HTMLResponse(content=rendered)
+
+
+@app.get("/why", include_in_schema=False)
+async def serve_why_ssr() -> HTMLResponse:
+    stats_payload = await get_bench_stats()
+    rendered = inject_ssr_html(
+        _read_index_html(),
+        title="Why Zetex · Adversarial Verification Court for AI PRs",
+        description="The problem, the twist, what the court does, what it cannot do yet, and where every number comes from.",
+        canonical_url="https://usezetex.cv/why",
+        summary_html=build_ssr_summary_why(stats_payload),
+    )
+    return HTMLResponse(content=rendered)
 
 
 if FRONTEND_DIST.is_dir():

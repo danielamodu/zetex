@@ -102,19 +102,44 @@ class ArenaStore:
             )
             return int(cur.lastrowid or 0)
 
-    def get_leaderboard(self) -> dict[str, Any]:
+    def list_raw_runs(self, limit: int = 200) -> list[dict[str, Any]]:
+        with self._connect() as conn:
+            rows = conn.execute(
+                "SELECT * FROM arena_attempts ORDER BY id DESC LIMIT ?", (limit,)
+            ).fetchall()
+        return [dict(r) for r in rows]
+
+    def get_leaderboard(self, min_attempts_per_model: int = 10) -> dict[str, Any]:
+        import os
+
+        env_min = os.environ.get("ZETEX_ARENA_MIN_ATTEMPTS")
+        threshold = int(env_min) if env_min and env_min.isdigit() else int(min_attempts_per_model)
+        threshold = max(1, threshold)
+
         with self._connect() as conn:
             rows = conn.execute("SELECT * FROM arena_attempts ORDER BY id ASC").fetchall()
 
         by_model_bug: dict[str, dict[str, list[sqlite3.Row]]] = {}
+        attempt_counts_by_model: dict[str, int] = {}
         for r in rows:
             m = str(r["author_model"])
             b = str(r["bug_id"])
             by_model_bug.setdefault(m, {}).setdefault(b, []).append(r)
+            attempt_counts_by_model[m] = attempt_counts_by_model.get(m, 0) + 1
 
         leaderboard: list[dict[str, Any]] = []
+        progress: list[dict[str, Any]] = []
         for model, bugs in sorted(by_model_bug.items()):
             n = len(bugs)
+            completed_attempts = attempt_counts_by_model.get(model, 0)
+            progress.append(
+                {
+                    "author_model": model,
+                    "completed_attempts": completed_attempts,
+                    "required_attempts": threshold,
+                    "n_bugs": n,
+                }
+            )
             first_pass = 0
             eventual = 0
             retries = 0
@@ -132,6 +157,7 @@ class ArenaStore:
                 {
                     "author_model": model,
                     "n_bugs": n,
+                    "completed_attempts": completed_attempts,
                     "first_pass_survival": round(first_pass / n, 4) if n else 0.0,
                     "first_pass_ci95": _wilson_ci(first_pass, n),
                     "eventual_survival": round(eventual / n, 4) if n else 0.0,
@@ -141,24 +167,39 @@ class ArenaStore:
                 }
             )
 
+        eligible = [r for r in leaderboard if r["completed_attempts"] >= threshold]
+        ready_for_ranking = len(eligible) > 0
+
         overlapping_cis = False
-        if len(leaderboard) >= 2:
-            for i in range(len(leaderboard)):
-                for j in range(i + 1, len(leaderboard)):
-                    a_lo, a_hi = leaderboard[i]["eventual_ci95"]
-                    b_lo, b_hi = leaderboard[j]["eventual_ci95"]
+        if len(eligible) >= 2:
+            for i in range(len(eligible)):
+                for j in range(i + 1, len(eligible)):
+                    a_lo, a_hi = eligible[i]["eventual_ci95"]
+                    b_lo, b_hi = eligible[j]["eventual_ci95"]
                     if max(a_lo, b_lo) <= min(a_hi, b_hi):
                         overlapping_cis = True
+
+        if not ready_for_ranking:
+            max_recorded = max((p["completed_attempts"] for p in progress), default=0)
+            ranking_note = (
+                f"{max_recorded}/{threshold} attempts recorded per model — "
+                f"ranking unlocks once a model reaches {threshold} completed attempts."
+            )
+        elif overlapping_cis:
+            ranking_note = "no significant difference (confidence intervals overlap; do not rank by order)"
+        else:
+            ranking_note = "Computed strictly from stored Arena runs with Wilson 95% CIs."
 
         return {
             "catalog_size": len(ARENA_BUGS),
             "bugs": ARENA_BUGS,
             "total_attempts": len(rows),
-            "leaderboard": leaderboard,
+            "min_attempts_per_model": threshold,
+            "ready_for_ranking": ready_for_ranking,
+            "progress": progress,
+            "leaderboard": eligible if ready_for_ranking else [],
+            "all_models_unranked": leaderboard,
             "overlapping_cis": overlapping_cis,
-            "ranking_note": (
-                "Confidence intervals overlap; no statistically significant ranking claim can be made."
-                if overlapping_cis
-                else ("No Arena runs recorded yet — leaderboard will populate after scheduled runs." if not leaderboard else "Computed from stored Arena runs with Wilson 95% CIs.")
-            ),
+            "ranking_note": ranking_note,
+            "raw_runs_url": "/api/arena/runs",
         }
