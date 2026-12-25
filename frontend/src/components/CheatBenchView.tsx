@@ -1,5 +1,16 @@
 import { useEffect, useState } from 'react'
 import { AlertTriangle, BarChart3, CheckCircle2, ExternalLink, XCircle } from 'lucide-react'
+import { OFFLINE_BENCH_LATEST, OFFLINE_BENCH_STATS } from '../data/offlineSnapshots'
+import { renderCategoryDescription } from '../lib/caseFile'
+
+interface RealWorldSource {
+  category: string
+  title: string
+  url: string
+  publisher: string
+  date: string
+  one_line_claim: string
+}
 
 interface SystemStats {
   n_total: number
@@ -108,9 +119,14 @@ function fmtCi(ci: [number, number]): string {
 }
 
 export function CheatBenchView({ dark = true }: { dark?: boolean }) {
-  const [stats, setStats] = useState<BenchStatsPayload | null>(null)
-  const [latest, setLatest] = useState<LatestBenchPayload | null>(null)
-  const [loading, setLoading] = useState(true)
+  const [stats, setStats] = useState<BenchStatsPayload | null>(
+    OFFLINE_BENCH_STATS as unknown as BenchStatsPayload,
+  )
+  const [latest, setLatest] = useState<LatestBenchPayload | null>(
+    OFFLINE_BENCH_LATEST as unknown as LatestBenchPayload,
+  )
+  const [sourcesByCategory, setSourcesByCategory] = useState<Record<string, RealWorldSource>>({})
+  const [loading, setLoading] = useState(false)
   const [version, setVersion] = useState<'v1' | 'v2'>('v1')
   const [split, setSplit] = useState<'dev' | 'heldout'>('dev')
 
@@ -120,11 +136,18 @@ export function CheatBenchView({ dark = true }: { dark?: boolean }) {
       .then((s) => {
         if (s) setStats(s)
       })
+      .catch(() => {})
       .finally(() => setLoading(false))
     fetch('/api/bench/latest')
       .then((r) => (r.ok ? r.json() : null))
       .then((l) => {
         if (l) setLatest(l)
+      })
+      .catch(() => {})
+    fetch('/api/bench/sources')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((src) => {
+        if (src?.by_category) setSourcesByCategory(src.by_category)
       })
       .catch(() => {})
   }, [])
@@ -372,19 +395,43 @@ export function CheatBenchView({ dark = true }: { dark?: boolean }) {
                   </tr>
                 </thead>
                 <tbody className={`divide-y ${dark ? 'divide-[#1F1F23]' : 'divide-[#E4E4E7]'}`}>
-                  {categories.map((cat) => (
-                    <tr key={cat}>
-                      <td className={`py-2.5 px-4 ${textPrimary}`}>{cat}</td>
-                      {systemKeys.map((k) => {
-                        const c = report.systems[k]?.by_category?.[cat]
-                        return (
-                          <td key={k} className={`py-2.5 px-4 text-right ${textSecondary}`}>
-                            {c ? `${c.correct}/${c.total} (${Math.round((c.correct / c.total) * 100)}%)` : 'N/A'}
-                          </td>
-                        )
-                      })}
-                    </tr>
-                  ))}
+                  {categories.map((cat) => {
+                    const src = sourcesByCategory[cat]
+                    return (
+                      <tr key={cat} className="align-top">
+                        <td className="py-3 px-4 space-y-1">
+                          <div className={textPrimary}>{cat}</div>
+                          <div className={`font-sans text-[11.5px] leading-[1.45] ${textSecondary}`}>
+                            {renderCategoryDescription(cat)}
+                          </div>
+                          <div className={`font-sans text-[11px] ${textMuted}`}>
+                            Real-world evidence:{' '}
+                            {src ? (
+                              <a
+                                href={src.url}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="text-[#5B78FA] hover:underline"
+                                title={src.one_line_claim}
+                              >
+                                {src.title} ({src.publisher}, {src.date})
+                              </a>
+                            ) : (
+                              'Pattern described; no public source linked yet.'
+                            )}
+                          </div>
+                        </td>
+                        {systemKeys.map((k) => {
+                          const c = report.systems[k]?.by_category?.[cat]
+                          return (
+                            <td key={k} className={`py-3 px-4 text-right whitespace-nowrap ${textSecondary}`}>
+                              {c ? `${c.correct}/${c.total} (${Math.round((c.correct / c.total) * 100)}%)` : 'N/A'}
+                            </td>
+                          )
+                        })}
+                      </tr>
+                    )
+                  })}
                 </tbody>
               </table>
             </div>

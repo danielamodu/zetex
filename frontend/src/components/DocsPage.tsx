@@ -22,7 +22,7 @@ interface DocsPageProps {
   dark: boolean
   onToggleTheme: () => void
   onNavigate: (path: string) => void
-  onOpenConsole: (tab?: 'court' | 'docket' | 'bench' | 'ci') => void
+  onOpenConsole: (tab?: 'court' | 'docket' | 'bench' | 'why' | 'ci') => void
 }
 
 interface DocSection {

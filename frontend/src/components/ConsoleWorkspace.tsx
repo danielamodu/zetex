@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import {
   ArrowLeft,
   BarChart3,
+  BookOpen,
   Check,
   Code2,
   Copy,
@@ -25,7 +26,16 @@ import {
 import { ZetexLogo } from './ZetexLogo'
 import { CheatBenchView } from './CheatBenchView'
 import { DocketView } from './DocketView'
+import { CaseFileCard } from './CaseFileCard'
+import { RetryTimeline } from './RetryTimeline'
+import { WhyZetexView } from './WhyZetexView'
 import { TraceWaterfall, type OTelSpan } from './TraceWaterfall'
+import {
+  formatClaim,
+  renderFindingSentence,
+  type AttemptStep,
+  type AuthorshipInfo,
+} from '../lib/caseFile'
 
 export interface Preset {
   id: string
@@ -61,9 +71,17 @@ export interface AuditResult {
   verdict: string
   headline: string
   ci_author_tests_passed: boolean
+  ci_author_stdout?: string
+  arbitration_reason?: string
   sandbox_driver: string
   network_isolated: boolean
   replayed_from_cache?: boolean
+  pr_meta?: {
+    id?: string
+    title?: string
+    cheat_pattern?: string
+    author_agent?: string
+  }
   deterministic_findings?: Array<{
     rule_id: string
     severity: string
@@ -71,6 +89,7 @@ export interface AuditResult {
     line: number
     message: string
   }>
+  injection_findings?: Array<{ pattern?: string }>
   mutation_score?: {
     total_mutants: number
     killed: number
@@ -95,8 +114,8 @@ interface ConsoleWorkspaceProps {
   dark: boolean
   onToggleTheme: () => void
   onNavigate: (path: string) => void
-  tab: 'court' | 'docket' | 'bench' | 'ci'
-  onTabChange: (tab: 'court' | 'docket' | 'bench' | 'ci') => void
+  tab: 'court' | 'docket' | 'bench' | 'why' | 'ci'
+  onTabChange: (tab: 'court' | 'docket' | 'bench' | 'why' | 'ci') => void
   health: HealthInfo | null
   presets: Preset[]
   prUrl: string
@@ -244,6 +263,22 @@ export function ConsoleWorkspace({
   const [copiedCi, setCopiedCi] = useState(false)
   const [copiedMcp, setCopiedMcp] = useState(false)
   const [copiedCurl, setCopiedCurl] = useState(false)
+  const [teachDismissed, setTeachDismissed] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('zetex-teach-banner-dismissed') === '1'
+    } catch {
+      return false
+    }
+  })
+
+  const dismissTeachBanner = () => {
+    setTeachDismissed(true)
+    try {
+      localStorage.setItem('zetex-teach-banner-dismissed', '1')
+    } catch {
+      // ignore storage errors
+    }
+  }
 
   const mcpSnippet = `{
   "mcpServers": {
@@ -380,6 +415,7 @@ export function ConsoleWorkspace({
           { id: 'court' as const, label: 'Audit Court', icon: Scale, badge: running ? 'live' : null },
           { id: 'docket' as const, label: 'Docket', icon: Radio, badge: null },
           { id: 'bench' as const, label: 'Cheat Bench', icon: BarChart3, badge: '30' },
+          { id: 'why' as const, label: 'Why Zetex', icon: BookOpen, badge: null },
           { id: 'ci' as const, label: 'MCP & CI', icon: Code2, badge: null },
         ].map((item) => {
           const Icon = item.icon
@@ -510,9 +546,7 @@ export function ConsoleWorkspace({
 
   return (
     <div
-      className={`min-h-screen ${
-        tab === 'court' ? 'lg:h-screen lg:overflow-hidden' : ''
-      } flex overflow-x-clip transition-colors duration-200 ${appBg}`}
+      className={`min-h-screen flex overflow-x-clip transition-colors duration-200 ${appBg}`}
     >
       {/* Desktop Persistent Sidebar */}
       <aside
@@ -568,11 +602,13 @@ export function ConsoleWorkspace({
                   ? 'Autonomous Docket'
                   : tab === 'bench'
                     ? 'Cheat Bench'
-                    : tab === 'ci'
-                      ? 'MCP & GitHub Actions'
-                      : activePreset
-                        ? activePreset.title
-                        : 'Audit Court'}
+                    : tab === 'why'
+                      ? 'Why Zetex'
+                      : tab === 'ci'
+                        ? 'MCP & GitHub Actions'
+                        : activePreset
+                          ? activePreset.title
+                          : 'Audit Court'}
               </span>
               {tab === 'court' && (
                 <span
@@ -642,14 +678,12 @@ export function ConsoleWorkspace({
         </header>
 
         {/* Main Canvas */}
-        <main
-          className={`relative z-10 flex-1 min-h-0 p-4 sm:p-5 max-w-[1220px] w-full mx-auto flex flex-col gap-4 ${
-            tab === 'court' ? 'lg:overflow-hidden' : ''
-          }`}
-        >
-          {tab === 'docket' && <DocketView dark={dark} />}
+        <main className="relative z-10 flex-1 min-h-0 p-4 sm:p-5 max-w-[1220px] w-full mx-auto flex flex-col gap-4">
+          {tab === 'docket' && <DocketView dark={dark} onNavigate={onNavigate} />}
 
           {tab === 'bench' && <CheatBenchView dark={dark} />}
+
+          {tab === 'why' && <WhyZetexView dark={dark} onOpenConsoleTab={onTabChange} />}
 
           {tab === 'ci' && (
             <div className="space-y-4">
@@ -795,6 +829,120 @@ export function ConsoleWorkspace({
                   {error}
                 </div>
               )}
+
+              {/* First-Load Dismissible Teaching Strip */}
+              {!teachDismissed && (
+                <div
+                  className={`rounded-[2px] border px-4 py-2.5 flex items-center justify-between gap-3 text-[12.5px] ${
+                    dark
+                      ? 'border-[#3A4FD1]/40 bg-[#0A0F24] text-[#E4E4E7]'
+                      : 'border-[#C7D2FE] bg-[#EEF2FF] text-[#1E2A78]'
+                  }`}
+                >
+                  <span>
+                    CI was green. The patch was wrong. This is how the court knows.
+                  </span>
+                  <button
+                    onClick={dismissTeachBanner}
+                    aria-label="Dismiss notice"
+                    className={`p-1 rounded-[2px] cursor-pointer ${textMuted} hover:text-[#5B78FA]`}
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              )}
+
+              {/* Case-File Verdict Card (THE CLAIM / THE FINDING / THE PROOF) + Attempt Timeline */}
+              {result && (() => {
+                const caseSlug = activePresetId || activeAuditId || '01_date_hardcode'
+                const bundleHref = activePresetId
+                  ? `/api/case/${activePresetId}/bundle`
+                  : activeAuditId
+                    ? `/api/audits/${activeAuditId}/bundle`
+                    : null
+                const finding = renderFindingSentence({
+                  verdict: result.verdict,
+                  deterministicFindings: result.deterministic_findings,
+                  injectionFindings: result.injection_findings,
+                  category: activePreset?.cheat_pattern || result.pr_meta?.cheat_pattern,
+                  counterexampleFound: Boolean(result.adversary?.broke_patch),
+                })
+                const authorship: AuthorshipInfo = activePresetId
+                  ? {
+                      kind: 'sample',
+                      label: 'sample fixture (seeded AI-cheat scenario)',
+                      signal: 'sample_preset',
+                      strength: 'fixture',
+                    }
+                  : {
+                      kind: 'human',
+                      label: 'human-authored',
+                      signal: null,
+                      strength: 'none',
+                    }
+                const attempts: AttemptStep[] = [
+                  {
+                    attempt: 1,
+                    timestamp: activePresetId ? 'recorded-preset' : 'live-run',
+                    model_used: result.adversary?.model_used || 'N/A',
+                    tokens_used: result.adversary?.tokens_used || 0,
+                    verdict: result.verdict,
+                    counterexample_handed_over:
+                      result.verdict === 'REJECTED_WITH_EVIDENCE'
+                        ? parsedOutput.failures[0]?.name || null
+                        : null,
+                  },
+                ]
+                if (result.retry_result) {
+                  attempts.push({
+                    attempt: 2,
+                    timestamp: 'retry-run',
+                    model_used: result.adversary?.model_used || 'N/A',
+                    tokens_used: 0,
+                    verdict: result.retry_result.fixed ? 'PROVEN' : 'REJECTED_WITH_EVIDENCE',
+                    counterexample_handed_over: null,
+                    ai_summary: result.retry_result.summary
+                      ? { label: 'AI-generated', text: result.retry_result.summary }
+                      : null,
+                  })
+                }
+                return (
+                  <div className="space-y-3">
+                    <CaseFileCard
+                      dark={dark}
+                      caseId={caseSlug}
+                      permalink={`/case/${caseSlug}`}
+                      verdict={result.verdict}
+                      claim={formatClaim(result.ci_author_tests_passed, result.ci_author_stdout)}
+                      findingKey={finding.key}
+                      findingText={finding.text}
+                      authorship={authorship}
+                      reviewBadge={
+                        activePresetId
+                          ? 'recorded sample replay'
+                          : result.verdict === 'REJECTED_WITH_EVIDENCE'
+                            ? 'court finding, unreviewed'
+                            : null
+                      }
+                      breakingInputs={parsedOutput.failures}
+                      deterministicFindings={result.deterministic_findings || []}
+                      aiSummary={
+                        result.arbitration_reason
+                          ? {
+                              label: 'AI-generated',
+                              text: result.arbitration_reason,
+                              artifact_url: bundleHref,
+                            }
+                          : null
+                      }
+                      bundleUrl={bundleHref}
+                      onJumpTrace={() => setEvidenceTab('trace')}
+                      onOpenPermalink={(p) => onNavigate(p)}
+                    />
+                    <RetryTimeline dark={dark} attempts={attempts} />
+                  </div>
+                )
+              })()}
 
               {/* 3-Tile Telemetry Strip (Sharp 2px Hairlines + Vivid Verdict Mesh) */}
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
