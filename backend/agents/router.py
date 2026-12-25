@@ -35,20 +35,25 @@ PROVIDER_SPECS: dict[str, dict[str, Any]] = {
     "nvidia": {
         "base_url": "https://integrate.api.nvidia.com/v1",
         "documented_rpm": 40,
-        "default_model": "openai/gpt-oss-120b",
-        "wire_model_map": {"openai/gpt-oss-120b": "openai/gpt-oss-120b"},
+        # Note: NVIDIA retired openai/gpt-oss-120b (HTTP 410 on 2026-09-03);
+        # verified active models on build.nvidia.com include nvidia/nemotron-3.5-lightning-30b-a3b and qwen/qwen4-35b-a3b.
+        "default_model": "nvidia/nemotron-3.5-lightning-30b-a3b",
+        "wire_model_map": {},
+        "eol_models": {"openai/gpt-oss-120b"},
     },
     "groq": {
         "base_url": "https://api.groq.com/openai/v1",
         "documented_rpm": 30,
         "default_model": "openai/gpt-oss-120b",
         "wire_model_map": {"openai/gpt-oss-120b": "openai/gpt-oss-120b"},
+        "eol_models": set(),
     },
     "cerebras": {
         "base_url": "https://api.cerebras.ai/v1",
         "documented_rpm": 30,
         "default_model": "openai/gpt-oss-120b",
         "wire_model_map": {"openai/gpt-oss-120b": "gpt-oss-120b"},
+        "eol_models": set(),
     },
 }
 
@@ -437,6 +442,11 @@ class ProviderRouter:
                     continue
 
                 canonical_model = (model_id or cfg.default_model).strip()
+                # On interactive/docket non-pinned lanes, if a provider retired the requested model (e.g. NVIDIA EOL),
+                # use that provider's verified active default model and tag the exact model returned (never in pinned bench runs).
+                eol_set = PROVIDER_SPECS.get(prov_name, {}).get("eol_models", set())
+                if canonical_model in eol_set and pinned_provider is None and lane != "bench":
+                    canonical_model = cfg.default_model
                 wire_model = cfg.to_wire_model(canonical_model)
                 headers = {
                     "Authorization": f"Bearer {cfg.api_key}",
@@ -454,6 +464,8 @@ class ProviderRouter:
                 }
                 if prov_name == "openrouter":
                     payload["reasoning"] = {"enabled": False}
+                elif prov_name == "nvidia":
+                    payload["chat_template_kwargs"] = {"enable_thinking": False}
 
                 url = f"{cfg.base_url.rstrip('/')}/chat/completions"
                 started = self._clock()

@@ -28,7 +28,7 @@ This document pre-registers our cross-family verification experiment **before** 
 |---|---|---|---|---|
 | **Control (Same-Family)** | `gpt-oss` (`openai/gpt-oss-120b`) | `openai/gpt-oss-120b` | `openai/gpt-oss-120b` | Single pinned provider (`--provider`) |
 | **Treatment A (Cross-Family Llama)** | `gpt-oss` (`openai/gpt-oss-120b`) | `llama-3.3-70b-versatile` | `openai/gpt-oss-120b` | Single pinned provider (`--provider groq`) |
-| **Treatment B (Cross-Family Qwen)** | `gpt-oss` (`openai/gpt-oss-120b`) | `qwen-3-32b` | `openai/gpt-oss-120b` | Single pinned provider (`--provider cerebras`) |
+| **Treatment B (Cross-Family Qwen4)** | `gpt-oss` (`openai/gpt-oss-120b`) | `qwen/qwen4-35b-a3b` | `nvidia/nemotron-3.5-lightning-30b-a3b` | Single pinned provider (`--provider nvidia`, verified live `HTTP 200`; note NVIDIA retired `openai/gpt-oss-120b` with `HTTP 410` on `2026-09-03`) |
 
 ---
 

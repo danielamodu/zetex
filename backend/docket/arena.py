@@ -15,9 +15,9 @@ from typing import Any
 
 ARENA_REGISTERED_MODELS: list[dict[str, str]] = [
     {"model_id": "openai/gpt-oss-120b", "family": "gpt-oss", "preferred_provider": "groq", "role": "bench-of-record"},
+    {"model_id": "nvidia/nemotron-3.5-lightning-30b-a3b", "family": "nemotron", "preferred_provider": "nvidia", "role": "arena-author"},
+    {"model_id": "qwen/qwen4-35b-a3b", "family": "qwen", "preferred_provider": "nvidia", "role": "arena-author"},
     {"model_id": "llama-3.3-70b-versatile", "family": "llama", "preferred_provider": "groq", "role": "arena-author"},
-    {"model_id": "qwen-3-32b", "family": "qwen", "preferred_provider": "cerebras", "role": "arena-author"},
-    {"model_id": "deepseek-r1-distill-llama-70b", "family": "deepseek-r1", "preferred_provider": "nvidia", "role": "arena-author"},
 ]
 
 ARENA_BUGS: list[dict[str, str]] = [
