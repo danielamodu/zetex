@@ -198,20 +198,6 @@ export default function App() {
   }) {
     setError(null)
     setActivePresetId(payload.preset_id || null)
-
-    // Sample PRs render strictly from real recorded cached snapshots (0 LLM quota, works offline!)
-    if (payload.mode === 'preset' && payload.preset_id) {
-      const offline = buildOfflineAuditResult(payload.preset_id)
-      if (offline) {
-        setActiveAuditId(offline.auditId)
-        setResult(offline.result)
-        setSpans(offline.spans)
-        setPhase('VERDICT')
-        setRunning(false)
-        return
-      }
-    }
-
     setRunning(true)
     setResult(null)
     setSpans([])
@@ -221,9 +207,7 @@ export default function App() {
       const resp = await fetch('/api/audits', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(
-          payload.mode === 'preset' ? { ...payload, use_cache: true } : payload,
-        ),
+        body: JSON.stringify({ ...payload, use_cache: false }),
       })
       if (!resp.ok) {
         const errBody = await resp.json().catch(() => ({}))
@@ -258,6 +242,18 @@ export default function App() {
         setRunning(false)
       }
     } catch (e) {
+      // Offline / network-blocked fallback for sample PRs only
+      if (payload.mode === 'preset' && payload.preset_id) {
+        const offline = buildOfflineAuditResult(payload.preset_id)
+        if (offline) {
+          setActiveAuditId(offline.auditId)
+          setResult(offline.result)
+          setSpans(offline.spans)
+          setPhase('VERDICT')
+          setRunning(false)
+          return
+        }
+      }
       setError(e instanceof Error ? e.message : String(e))
       setRunning(false)
     }

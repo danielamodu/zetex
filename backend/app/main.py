@@ -552,6 +552,12 @@ async def stream_audit(audit_id: str, request: Request) -> StreamingResponse:
 @app.post("/api/audits/{audit_id}/retry")
 async def retry_audit_fix(audit_id: str) -> dict[str, Any]:
     """Closed-loop counterexample fix verification in an isolated scratch_revise/ workspace."""
+    if audit_id.startswith("replay-") and not db.get_run(audit_id):
+        preset_id = audit_id[len("replay-") :]
+        cached = _load_cached_preset_replay(preset_id)
+        if cached:
+            db.create_run(audit_id, mode="preset", preset_id=preset_id)
+            _apply_cached_replay(audit_id, preset_id, cached)
     try:
         res = await execute_preset_retry(
             run_id=audit_id,
