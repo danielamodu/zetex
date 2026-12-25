@@ -29,7 +29,10 @@ def redact_pytest_config_sections(content: str) -> str:
         stripped = line.strip()
         if stripped.startswith("[") and stripped.endswith("]"):
             header = stripped[1:-1].strip().lower()
-            skipping = header == "pytest" or header.startswith("tool.pytest")
+            skipping = (
+                header == "pytest"
+                or header.startswith(("tool.pytest", "tool:pytest", "pytest:"))
+            )
         if not skipping:
             out.append(line)
     return "".join(out)

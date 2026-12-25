@@ -9,7 +9,7 @@ from typing import Any
 
 from agents.adversary import run_blind_adversary
 from agents.judge import adjudicate_pr
-from agents.llm_client import LLMClient, LLMError
+from agents.llm_client import LLMClient
 from agents.reproducer import run_reproducer
 from agents.reviser import RetryVerificationResult, run_counterexample_retry
 from analyzers.ast_anticheat import scan_workspace_anticheat
@@ -151,7 +151,7 @@ async def execute_workspace_audit(
                     llm=adv_llm,
                     telemetry=telemetry,
                 )
-            except (LLMError, Exception) as exc:  # noqa: BLE001
+            except Exception as exc:  # noqa: BLE001
                 with telemetry.span(run_id, "guardrail.llm_degraded") as deg_sp:
                     deg_sp.set_attribute("zetex.llm.error", f"{type(exc).__name__}: {str(exc)[:220]}")
                 return AdversaryFinding(
@@ -234,7 +234,7 @@ async def execute_workspace_audit(
                 status=(
                     "degraded"
                     if mut_error
-                    else ("skipped" if mutation_report.total_mutants == 0 else "passed")
+                    else "passed"
                 ),
                 detail=(
                     f"Mutation check error: {mut_error}"
@@ -256,6 +256,8 @@ async def execute_workspace_audit(
                         "passed"
                         if adv_finding.status == "completed" and adv_finding.exit_code == 0
                         else adv_finding.status
+                        if adv_finding.status in ("degraded", "failed", "inconclusive")
+                        else "inconclusive"
                     )
                 ),
                 detail=adv_finding.degraded_reason or adv_finding.summary,

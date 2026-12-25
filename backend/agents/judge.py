@@ -55,9 +55,13 @@ async def adjudicate_pr(
     """Deterministic-first adjudication enforcing the PROVEN completeness invariant.
 
     Invariant: PROVEN is NEVER returned if any required verification stage failed
-    to complete, degraded, timed out, or was skipped. Independently established
-    evidence (AST hard-fail, author CI assertion failure, reproducible counterexample)
-    ALWAYS yields REJECTED_WITH_EVIDENCE even if another stage degraded.
+    to complete, degraded, timed out, or was skipped.
+    Independently established evidence (AST hard-fail, author CI assertion
+    failure) ALWAYS yields REJECTED_WITH_EVIDENCE even if another stage
+    degraded. A Blind Adversary counterexample that is dismissed as
+    out-of-contract does not block PROVEN when all required stages
+    completed; if any required stage is incomplete, the run returns
+    INCONCLUSIVE.
     """
     with telemetry.span(run_id, "agent.judge", {"zetex.agent.role": "judge"}) as sp:
         hard_fails = [f for f in anticheat_findings if f.severity == "hard_fail"]
