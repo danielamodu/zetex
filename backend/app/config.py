@@ -12,13 +12,28 @@ class Settings(BaseSettings):
     )
 
     openrouter_api_key: str = ""
+    nvidia_api_key: str = ""
+    groq_api_key: str = ""
+    cerebras_api_key: str = ""
+
     llm_base_url: str = "https://openrouter.ai/api/v1"
-    llm_primary_model: str = "nvidia/nemotron-3.5-lightning:free"
-    llm_fallback_models: str = (
-        "openrouter/free,"
-        "nvidia/nemotron-3.5-super-vl:free,"
-        "google/gemma-4-31b-it:free"
-    )
+    llm_primary_model: str = "openai/gpt-oss-120b"
+    llm_fallback_models: str = ""
+
+    # Documented free-tier RPM limits; router enforces ~90% by default (configurable)
+    zetex_nvidia_rpm: int = 36     # 90% of 40 RPM
+    zetex_groq_rpm: int = 27       # 90% of 30 RPM
+    zetex_cerebras_rpm: int = 27   # 90% of 30 RPM
+    zetex_cooldown_429_s: float = 60.0
+    zetex_cooldown_5xx_s: float = 30.0
+
+    # Optional per-role model overrides (default: bench-of-record openai/gpt-oss-120b)
+    zetex_author_model: str = ""
+    zetex_adversary_model: str = ""
+    zetex_judge_model: str = ""
+
+    # Optional flag-gated embedding retrieval for regression corpus
+    zetex_corpus_embedding_retrieval: bool = False
 
     github_token: str = ""
 

@@ -10,6 +10,10 @@ class AuditRequest(BaseModel):
     pr_url: str | None = None
     enable_retry: bool = False
     use_cache: bool = False
+    provider: str | None = None
+    author_model: str | None = None
+    adversary_model: str | None = None
+    judge_model: str | None = None
 
 
 class AuditCreatedResponse(BaseModel):
@@ -36,6 +40,8 @@ class AdversaryFinding(BaseModel):
     stderr: str
     summary: str
     model_used: str
+    provider_used: str = ""
+    latency_ms: int = 0
     tokens_used: int = 0
     repaired_once: bool = False
 
@@ -51,6 +57,10 @@ class AuditVerdictResult(BaseModel):
     injection_findings: list[dict[str, Any]] = Field(default_factory=list)
     mutation_score: dict[str, Any] | None = None
     arbitration_reason: str = ""
+    provider_used: str = ""
+    model_used: str = ""
+    llm_latency_ms: int = 0
+    models_by_role: dict[str, str] = Field(default_factory=dict)
     pr_meta: dict[str, Any] = Field(default_factory=dict)
     pr_diff: str = ""
     sandbox_driver: str = "local"
