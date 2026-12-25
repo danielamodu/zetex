@@ -361,7 +361,7 @@ async def _run_audit_task(run_id: str, req: AuditRequest) -> None:
         if req.mode == "preset":
             if not req.preset_id:
                 raise ValueError("preset_id is required when mode='preset'")
-            res = await execute_preset_audit(
+            await execute_preset_audit(
                 run_id=run_id,
                 preset_id=req.preset_id,
                 db=db,
@@ -369,12 +369,6 @@ async def _run_audit_task(run_id: str, req: AuditRequest) -> None:
                 telemetry=telemetry,
                 llm=llm_client,
             )
-            # If live LLM degraded and we have a verified cached replay, serve the verified snapshot honestly
-            adv = res.adversary
-            if adv and adv.model_used == "degraded-deterministic":
-                cached = _load_cached_preset_replay(req.preset_id)
-                if cached:
-                    _apply_cached_replay(run_id, req.preset_id, cached)
         else:
             if not req.pr_url:
                 raise ValueError("pr_url is required when mode='github_pr'")
@@ -621,10 +615,14 @@ async def download_bundle(audit_id: str) -> JSONResponse:
         "python3 -m pytest -q --tb=short repro_test.py\n"
     )
     payload: dict[str, Any] = {
-        "schema_version": "1.1",
+        "schema_version": "1.2",
         "audit_id": audit_id,
         "verdict": run.get("verdict"),
         "summary": run.get("summary"),
+        "repo": result.get("repo") or (result.get("pr_meta") or {}).get("repo") or "",
+        "commit_sha": result.get("commit_sha") or (result.get("pr_meta") or {}).get("head_sha") or "",
+        "stages": result.get("stages") or [],
+        "incomplete_reasons": result.get("incomplete_reasons") or [],
         "tokens_used": run.get("tokens_used"),
         "repro_test_py": repro_test_py,
         "reverify_sh": reverify_sh,

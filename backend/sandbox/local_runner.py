@@ -55,7 +55,7 @@ class SubprocessSandboxRunner:
             resolved_cmd[0] = sys.executable
 
         clean_env = {k: v for k, v in os.environ.items() if k.upper() in _SAFE_ENV_KEYS}
-        clean_env["PYTHONPATH"] = str(ws)
+        clean_env["PYTHONPATH"] = f"{ws}{os.pathsep}{ws / 'src'}"
         clean_env["PYTHONDONTWRITEBYTECODE"] = "1"
         clean_env["PYTHONUNBUFFERED"] = "1"
 
@@ -81,10 +81,26 @@ class SubprocessSandboxRunner:
             )
         except asyncio.TimeoutError:
             try:
-                proc.kill()
+                if os.name == "nt":
+                    killer = await asyncio.create_subprocess_exec(
+                        "taskkill",
+                        "/F",
+                        "/T",
+                        "/PID",
+                        str(proc.pid),
+                        stdout=asyncio.subprocess.DEVNULL,
+                        stderr=asyncio.subprocess.DEVNULL,
+                    )
+                    await killer.wait()
+                else:
+                    proc.kill()
                 await proc.wait()
-            except ProcessLookupError:
-                pass
+            except (ProcessLookupError, OSError):
+                try:
+                    proc.kill()
+                    await proc.wait()
+                except ProcessLookupError:
+                    pass
             duration_ms = int((time.perf_counter() - started) * 1000)
             return SandboxResult(
                 exit_code=124,

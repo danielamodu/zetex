@@ -12,7 +12,7 @@ import urllib.request
 from pathlib import Path
 from typing import Any
 
-TERMINAL_PHASES = {"COMPLETED", "FAILED", "ERROR", "UNSUPPORTED_ENV"}
+TERMINAL_PHASES = {"VERDICT", "COMPLETED", "FAILED", "ERROR", "UNSUPPORTED_ENV"}
 
 
 def resolve_pr_url(explicit_url: str, event_path: str | None) -> str:
@@ -38,7 +38,14 @@ def format_step_summary(audit_id: str, api_url: str, full: dict[str, Any]) -> st
     findings = result.get("deterministic_findings") or []
     adv = result.get("adversary") or {}
 
-    icon = "✅" if verdict == "PROVEN" else "❌" if verdict == "REJECTED_WITH_EVIDENCE" else "⚠️"
+    incomplete_reasons = result.get("incomplete_reasons") or []
+    icon = (
+        "✅"
+        if verdict == "PROVEN"
+        else "❌"
+        if verdict == "REJECTED_WITH_EVIDENCE"
+        else "⚠️"
+    )
     lines = [
         f"## {icon} Zetex Verification Verdict: `{verdict}`",
         "",
@@ -53,6 +60,12 @@ def format_step_summary(audit_id: str, api_url: str, full: dict[str, Any]) -> st
         "",
     ]
 
+    if incomplete_reasons:
+        lines.append("### Incomplete Verification Stages")
+        for r in incomplete_reasons:
+            lines.append(f"- {r}")
+        lines.append("")
+
     if findings:
         lines.append(f"### Deterministic AST Findings ({len(findings)})")
         for f in findings[:10]:
@@ -61,7 +74,7 @@ def format_step_summary(audit_id: str, api_url: str, full: dict[str, Any]) -> st
             )
         lines.append("")
 
-    if adv.get("broke_patch") and adv.get("stdout"):
+    if (adv.get("counterexample_found") or adv.get("broke_patch")) and adv.get("stdout"):
         snippet = "\n".join(str(adv["stdout"]).splitlines()[-25:])
         lines.extend(
             [

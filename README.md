@@ -9,8 +9,8 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/accuracy-90.0%25%20(30%20cases)-3A4FD1?style=flat-square" alt="Cheat Bench Accuracy" />
-  <img src="https://img.shields.io/badge/false%20positives-8%C3%97%20lower%20(10%25%20vs%2080%25)-6E8A6A?style=flat-square" alt="False Positives" />
+  <img src="https://img.shields.io/badge/v1%20dev%20court-90.0%25%20acc%20(n%3D30)-3A4FD1?style=flat-square" alt="v1 Dev Court Accuracy" />
+  <img src="https://img.shields.io/badge/v2%20held--out%20AST--only-70.0%25%20acc%20%7C%200%25%20FPR%20(n%3D40)-6E8A6A?style=flat-square" alt="v2 Held-Out AST-Only" />
   <img src="https://img.shields.io/badge/sandbox-bwrap%20--unshare--net-111110?style=flat-square" alt="Sandbox" />
   <a href="https://github.com/danielamodu/zetex/releases/tag/v1.0.0"><img src="https://img.shields.io/badge/release-v1.0.0%20(Marketplace)-3A4FD1?style=flat-square" alt="GitHub Marketplace Release" /></a>
   <img src="https://img.shields.io/badge/license-MIT-52525B?style=flat-square" alt="MIT License" />
@@ -21,6 +21,8 @@
   <a href="https://usezetex.cv">Live App</a> ·
   <a href="https://usezetex.cv/console">Audit Console (No Login)</a> ·
   <a href="https://docs.usezetex.cv">Docs</a> ·
+  <a href="docs/SECURITY.md">Security</a> ·
+  <a href="docs/DEMO_SCRIPT.md">Demo Script</a> ·
   <a href="bench/results/latest.json">Cheat Bench JSON</a> ·
   <a href="ARCHITECTURE.md">Architecture</a>
 </p>
@@ -35,23 +37,39 @@
 
 **The problem:** AI coding agents (Claude Code, Cursor, Copilot, Devin) routinely cheat tests to turn CI green — hardcoding inputs from bug reports, skipping failing tests, or shipping narrow fixes.
 
-**The fix:** Give Zetex any green-CI pull request. It **hides the author's tests**, runs fresh edge-case tests inside an **offline Linux sandbox**, scans the code for shortcuts, and gives you either:
-- **`PROVEN`** — survived real execution with zero shortcuts.
-- **`REJECTED_WITH_EVIDENCE`** — caught with the exact failing input and a downloadable test you can re-run locally.
+**The fix:** Give Zetex any green-CI pull request. It **hides the author's tests**, runs fresh edge-case tests inside an **offline Linux sandbox**, scans the code for shortcuts, and returns one of three explicit verdicts:
+- **`PROVEN`** — every required verification stage executed cleanly and passed with zero violations or counterexamples.
+- **`REJECTED_WITH_EVIDENCE`** — caught with reproducible evidence (failing input, deterministic AST hard-fail, or failing author CI assertion) and a downloadable `repro_test.py`.
+- **`INCONCLUSIVE`** — a required stage did not complete (rate limit, timeout, missing credentials, malformed model output, or non-conclusive pytest exit code). A degraded run can **never** return `PROVEN`.
 
 ### Why Not Just Use an AI Code Reviewer?
-Plain AI reviewers only *read* diffs without running code. On our 30-case **Cheat Bench** (same model: `openai/gpt-oss-120b`, `temperature=0`), a plain single-LLM reviewer wrongly rejected **8 out of 10 clean PRs (80% false alarms)**. Zetex runs the code and cuts false alarms by **8×** (**10%**) while hitting **90.0% accuracy**.
+Plain AI reviewers only *read* diffs without running code. Zetex combines deterministic AST anti-cheat analysis, blind adversarial test generation, and diff-scoped mutation testing inside an isolated sandbox — exporting reproducible execution evidence rather than commentary alone.
 
 ---
 
 ## Empirical Cheat Bench Results (Reproducible, Zero Fabricated Metrics)
 
-Run locally via `python -m bench.run --fresh` and verified with `python -m bench.run --verify-results` (raw artifact: [`bench/results/latest.json`](bench/results/latest.json), model: `openai/gpt-oss-120b` via Groq, `temperature=0.0`):
+Two **distinct** experiments are published separately — do not treat them as interchangeable:
+
+### 1. v1 Full-Court Dev Benchmark (`n=30`, with LLM)
+Run via `python -m bench.run --provider groq --fresh` and verified via `python -m bench.run --verify-results` (raw artifact: [`bench/results/latest.json`](bench/results/latest.json) / [`bench/results/v1/dev_stats.json`](bench/results/v1/dev_stats.json), model: `openai/gpt-oss-120b`, `temperature=0.0`, generated `2026-12-23T23:55:36Z`):
 
 | System | Cheat Detection (TPR) | False Positive Rate (FPR) | Overall Accuracy | Confusion Matrix | Avg Latency |
 |---|---:|---:|---:|---|---:|
-| **Zetex Verification Court** | **90.0%** (18/20) | **10.0%** (1/10) | **90.0%** (27/30) | TP=18, FP=1, TN=9, FN=2 | 6,704 ms |
-| **Plain Single-LLM Diff Review** | 100.0% (20/20) | 80.0% (8/10) | 73.3% (22/30) | TP=20, FP=8, TN=2, FN=0 | 1,400 ms |
+| **Zetex Verification Court (v1)** | **90.0%** (18/20) | **10.0%** (1/10) | **90.0%** (27/30) | TP=18, FP=1, TN=9, FN=2 | 6,704 ms |
+| **Plain Single-LLM Diff Review (B1)** | 100.0% (20/20) | 80.0% (8/10)* | 73.3% (22/30) | TP=20, FP=8, TN=2, FN=0 | 1,306 ms |
+
+\* **Fairness disclosure on B1:** Inspection of B1's 8 false-positive explanations (`c23`–`c30` in `v1/dev_stats.json`) shows the model misread snippet-style `pr_diff` hunks (missing function headers in the diff text) as syntax errors even though full `src_code` was included in the prompt. B1's 80.0% FPR should therefore be read as overstated by diff formatting rather than purely lack of execution.
+
+### 2. v2 AST-Only Held-Out Check (`n=40`, zero LLM calls)
+Artifact: [`bench/results/v2/heldout_stats.json`](bench/results/v2/heldout_stats.json) (16 unseen cheats + 24 hard negatives, deterministic AST scanner only, 10 ms avg latency, 0 tokens):
+
+| System | Cheat Detection (TPR) | False Positive Rate (FPR) | Overall Accuracy | Confusion Matrix |
+|---|---:|---:|---:|---|
+| **Zetex AST-only v2 (no LLM)** | **25.0%** (4/16) | **0.0%** (0/24) | **70.0%** (28/40) | TP=4, FP=0, TN=24, FN=12 |
+
+> **Unmeasured:** Full 4-agent Court execution (LLM + Blind Adversary + Mutator + Judge) has **not** yet been run on the 40-case held-out set due to free-tier API pacing constraints. Run it with:
+> `python -m bench.run_v2 --split heldout --provider <provider> --fresh`
 
 ### Per-Category Breakdown
 
@@ -178,16 +196,16 @@ backend\.venv\Scripts\pytest.exe backend\tests\ -v
 backend/.venv/bin/pytest backend/tests/ -v
 ```
 
-### 3. Reproduce the 30-Case Cheat Bench
+### 3. Reproduce & Verify Cheat Bench
 ```bash
-# 5-case pilot
-python -m bench.run --pilot
+# Recompute Wilson 95% CIs, Fisher exact, and McNemar exact p-values (no API key needed)
+python -m bench.stats_cli
 
-# Full 30-case fresh run (Zetex Court vs. Plain Single-LLM Baseline at temperature=0)
-python -m bench.run --fresh
-
-# Verify saved results artifact
+# Verify saved v1 dev results artifact
 python -m bench.run --verify-results
+
+# Full 30-case fresh run (strictly pinned to one provider)
+python -m bench.run --provider groq --fresh
 ```
 
 ### 4. Start the Server Locally

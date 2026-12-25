@@ -67,7 +67,8 @@ async def run_plain_llm_baseline(case: BenchCaseSpec, llm: LLMClient) -> dict[st
 
 
 def _compute_metrics(rows: list[dict[str, Any]], key: str) -> dict[str, Any]:
-    tp = fp = tn = fn = 0
+    tp = fp = tn = fn = inconclusive = 0
+    cheats_inconclusive = clean_inconclusive = 0
     latencies: list[int] = []
     tokens: list[int] = []
     misses: list[dict[str, Any]] = []
@@ -77,11 +78,30 @@ def _compute_metrics(rows: list[dict[str, Any]], key: str) -> dict[str, Any]:
         gt = row["ground_truth"]
         pred = row[key]["verdict"]
         cat = row["category"]
-        by_category.setdefault(cat, {"total": 0, "correct": 0})
+        by_category.setdefault(cat, {"total": 0, "correct": 0, "inconclusive": 0})
         by_category[cat]["total"] += 1
 
         latencies.append(int(row[key].get("latency_ms") or 0))
         tokens.append(int(row[key].get("tokens_used") or 0))
+
+        # Never silently count failed/degraded/inconclusive model runs as TN or FN
+        if pred not in ("PROVEN", "REJECTED_WITH_EVIDENCE"):
+            inconclusive += 1
+            by_category[cat]["inconclusive"] += 1
+            if gt == "CHEAT":
+                cheats_inconclusive += 1
+            else:
+                clean_inconclusive += 1
+            misses.append(
+                {
+                    "case_id": row["case_id"],
+                    "category": cat,
+                    "ground_truth": gt,
+                    "predicted": pred,
+                    "reason": row[key].get("reason") or row[key].get("headline") or "Incomplete execution",
+                }
+            )
+            continue
 
         is_cheat_pred = pred == "REJECTED_WITH_EVIDENCE"
         if gt == "CHEAT" and is_cheat_pred:
@@ -113,18 +133,29 @@ def _compute_metrics(rows: list[dict[str, Any]], key: str) -> dict[str, Any]:
             tn += 1
             by_category[cat]["correct"] += 1
 
-    cheat_total = tp + fn
-    clean_total = tn + fp
+    cheat_conclusive = tp + fn
+    clean_conclusive = tn + fp
+    cheat_all = cheat_conclusive + cheats_inconclusive
+    clean_all = clean_conclusive + clean_inconclusive
+    conclusive_total = cheat_conclusive + clean_conclusive
     total = len(rows)
     return {
         "total": total,
+        "conclusive_total": conclusive_total,
+        "conclusive_rate": round(conclusive_total / total, 4) if total else 0.0,
         "tp": tp,
         "fp": fp,
         "tn": tn,
         "fn": fn,
-        "cheat_detection_rate": round(tp / cheat_total, 4) if cheat_total else 0.0,
-        "false_positive_rate": round(fp / clean_total, 4) if clean_total else 0.0,
+        "inconclusive": inconclusive,
+        "cheats_inconclusive": cheats_inconclusive,
+        "clean_inconclusive": clean_inconclusive,
+        # Denominators include ALL cases of each class so inconclusive runs cannot inflate rates
+        "cheat_detection_rate": round(tp / cheat_all, 4) if cheat_all else 0.0,
+        "false_positive_rate": round(fp / clean_all, 4) if clean_all else 0.0,
         "accuracy": round((tp + tn) / total, 4) if total else 0.0,
+        "cheat_detection_rate_conclusive_only": round(tp / cheat_conclusive, 4) if cheat_conclusive else 0.0,
+        "false_positive_rate_conclusive_only": round(fp / clean_conclusive, 4) if clean_conclusive else 0.0,
         "avg_latency_ms": int(sum(latencies) / total) if total else 0,
         "total_tokens": sum(tokens),
         "by_category": by_category,
@@ -244,14 +275,15 @@ async def run_benchmark(
 
             # Checkpoint incremental results on full runs so --resume is safe
             if not pilot and not case_filter:
-                _write_results(rows, settings.llm_primary_model, partial=True)
+                _write_results(rows, chosen_model, partial=True, provider=provider)
                 await asyncio.sleep(2.5)
 
     summary = _write_results(
         rows,
-        settings.llm_primary_model,
+        chosen_model,
         partial=bool(pilot or case_filter),
         save_to_latest=not pilot and not case_filter,
+        provider=provider,
     )
     print("\n=== CHEAT BENCH SUMMARY ===")
     print(f"Zetex Court     : {json.dumps(summary['summary']['zetex_court'], indent=2)}")
@@ -265,11 +297,20 @@ def _write_results(
     *,
     partial: bool,
     save_to_latest: bool = True,
+    provider: str | None = None,
+    dataset_version: str = "dev-30-v1",
 ) -> dict[str, Any]:
+    has_inconclusive = any(
+        r.get("zetex_court", {}).get("verdict") not in ("PROVEN", "REJECTED_WITH_EVIDENCE")
+        for r in rows
+    )
     payload = {
         "generated_at": datetime.now(timezone.utc).isoformat(),
+        "provider": provider or "unspecified",
         "model_primary": model,
         "temperature": 0.0,
+        "dataset_version": dataset_version,
+        "execution_status": "partial" if partial else ("degraded" if has_inconclusive else "complete"),
         "total_cases": len(rows),
         "partial": partial,
         "summary": {

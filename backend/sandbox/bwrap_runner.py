@@ -32,6 +32,7 @@ class BwrapSandboxRunner:
         bwrap_cmd = [
             "bwrap",
             "--unshare-net",
+            "--unshare-pid",
             "--die-with-parent",
             "--ro-bind",
             "/usr",

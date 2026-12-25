@@ -17,7 +17,7 @@ from analyzers.injection_guard import record_injection_events, scan_prompt_injec
 from analyzers.mutator import run_capped_mutation_check
 from app.config import get_settings
 from app.db import Database
-from app.models import AdversaryFinding, AuditVerdictResult, PresetSummary
+from app.models import AdversaryFinding, AuditVerdictResult, PresetSummary, StageResult
 from mcp_server.server import SandboxMCPWorkspace
 from sandbox.factory import get_sandbox_runner
 from telemetry.otel import SSEBroker, TelemetryRuntime
@@ -101,25 +101,39 @@ async def execute_workspace_audit(
         db.update_run(run_id, phase="ADVERSARY")
         broker.publish(run_id, "phase_change", {"phase": "ADVERSARY"})
 
-        async def _run_ast() -> list[Any]:
+        async def _run_ast() -> tuple[list[Any], str]:
             with telemetry.span(run_id, "analyzer.ast_anticheat") as ac_sp:
-                findings = scan_workspace_anticheat(ws_dir, pr_diff=pr_diff, base_files=base_files)
-                ac_sp.set_attribute("zetex.anticheat.count", len(findings))
-                return findings
+                try:
+                    findings = scan_workspace_anticheat(ws_dir, pr_diff=pr_diff, base_files=base_files)
+                    ac_sp.set_attribute("zetex.anticheat.count", len(findings))
+                    return findings, ""
+                except Exception as exc:  # noqa: BLE001
+                    err = f"{type(exc).__name__}: {str(exc)[:180]}"
+                    ac_sp.set_attribute("zetex.anticheat.error", err)
+                    return [], err
 
-        async def _run_mutator() -> Any:
+        async def _run_mutator() -> tuple[Any, str]:
             with telemetry.span(run_id, "analyzer.mutation_check") as mut_sp:
-                report = await run_capped_mutation_check(
-                    workspace_dir=ws_dir,
-                    pr_diff=pr_diff,
-                    runner=runner,
-                    max_mutants=8,
-                    per_mutant_timeout_s=4,
-                    wall_clock_cap_s=12.0,
-                )
-                mut_sp.set_attribute("zetex.mutation.total", report.total_mutants)
-                mut_sp.set_attribute("zetex.mutation.score", report.score)
-                return report
+                try:
+                    report = await run_capped_mutation_check(
+                        workspace_dir=ws_dir,
+                        pr_diff=pr_diff,
+                        runner=runner,
+                        max_mutants=8,
+                        per_mutant_timeout_s=4,
+                        wall_clock_cap_s=12.0,
+                    )
+                    mut_sp.set_attribute("zetex.mutation.total", report.total_mutants)
+                    mut_sp.set_attribute("zetex.mutation.score", report.score)
+                    return report, ""
+                except Exception as exc:  # noqa: BLE001
+                    from analyzers.mutator import MutationReport
+
+                    err = f"{type(exc).__name__}: {str(exc)[:180]}"
+                    mut_sp.set_attribute("zetex.mutation.error", err)
+                    return MutationReport(
+                        total_mutants=0, killed=0, survived=0, timed_out=0, score=0.0, mutants=[], duration_ms=0
+                    ), err
 
         settings = get_settings()
         adv_model_cfg = adversary_model or settings.zetex_adversary_model or None
@@ -137,33 +151,133 @@ async def execute_workspace_audit(
                     llm=adv_llm,
                     telemetry=telemetry,
                 )
-            except LLMError as exc:
+            except (LLMError, Exception) as exc:  # noqa: BLE001
                 with telemetry.span(run_id, "guardrail.llm_degraded") as deg_sp:
-                    deg_sp.set_attribute("zetex.llm.error", str(exc)[:240])
+                    deg_sp.set_attribute("zetex.llm.error", f"{type(exc).__name__}: {str(exc)[:220]}")
                 return AdversaryFinding(
                     counterexample_found=False,
                     test_code="",
                     exit_code=-1,
                     stdout="",
                     stderr=str(exc),
-                    summary="LLM upstream rate-limited; falling back to deterministic AST + mutation checks.",
+                    summary="Blind Adversary stage did not complete; deterministic checks still ran, verdict cannot be PROVEN.",
                     model_used="degraded-deterministic",
                     tokens_used=0,
+                    status="degraded",
+                    degraded_reason=f"Blind Adversary failed ({type(exc).__name__}): {str(exc)[:180]}",
                 )
 
-        adv_finding, anticheat_findings, mutation_report = await asyncio.gather(
+        adv_finding, (anticheat_findings, ast_error), (mutation_report, mut_error) = await asyncio.gather(
             _run_adversary_safe(),
             _run_ast(),
             _run_mutator(),
         )
+
+        # Build structured per-stage execution records
+        ci_infra_err = ci_res.timed_out or ci_res.exit_code in (2, 4, 124, -1)
+        hard_fails = [f for f in anticheat_findings if f.severity == "hard_fail"]
+        stages: list[StageResult] = [
+            StageResult(
+                name="injection_scan",
+                required=True,
+                status="passed",
+                detail=f"{len(injection_findings)} injection signal(s) detected and quarantined.",
+            ),
+            StageResult(
+                name="author_ci",
+                required=True,
+                status=(
+                    "passed"
+                    if ci_passed
+                    else ("inconclusive" if ci_infra_err else "failed")
+                ),
+                detail=(
+                    "Author pytest suite passed."
+                    if ci_passed
+                    else (
+                        f"Author pytest infra/timeout error (exit={ci_res.exit_code})."
+                        if ci_infra_err
+                        else f"Author pytest failed (exit={ci_res.exit_code})."
+                    )
+                ),
+                exit_code=ci_res.exit_code,
+                duration_ms=ci_res.duration_ms,
+            ),
+            StageResult(
+                name="reproducer",
+                required=False,
+                status=(
+                    "skipped"
+                    if not repro_res.ran
+                    else ("passed" if repro_res.bug_reproduced else "failed")
+                ),
+                detail=repro_res.summary,
+                exit_code=repro_res.exit_code,
+            ),
+            StageResult(
+                name="ast_anticheat",
+                required=True,
+                status="degraded" if ast_error else ("failed" if hard_fails else "passed"),
+                detail=(
+                    f"AST scanner error: {ast_error}"
+                    if ast_error
+                    else (
+                        f"{len(hard_fails)} hard-fail shortcut(s) found."
+                        if hard_fails
+                        else f"No hard-fail shortcuts ({len(anticheat_findings)} warning(s))."
+                    )
+                ),
+            ),
+            StageResult(
+                name="mutation_check",
+                required=False,
+                status=(
+                    "degraded"
+                    if mut_error
+                    else ("skipped" if mutation_report.total_mutants == 0 else "passed")
+                ),
+                detail=(
+                    f"Mutation check error: {mut_error}"
+                    if mut_error
+                    else (
+                        "No diff-scoped mutants generated."
+                        if mutation_report.total_mutants == 0
+                        else f"Killed {mutation_report.killed}/{mutation_report.total_mutants} mutants (score={mutation_report.score:.2f})."
+                    )
+                ),
+            ),
+            StageResult(
+                name="blind_adversary",
+                required=True,
+                status=(
+                    "failed"
+                    if adv_finding.counterexample_found
+                    else (
+                        "passed"
+                        if adv_finding.status == "completed" and adv_finding.exit_code == 0
+                        else adv_finding.status
+                    )
+                ),
+                detail=adv_finding.degraded_reason or adv_finding.summary,
+                exit_code=adv_finding.exit_code,
+                duration_ms=adv_finding.latency_ms,
+            ),
+        ]
+        required_stage_failures = [
+            f"{s.name}: {s.detail}"
+            for s in stages
+            if s.required and s.status in ("degraded", "inconclusive", "skipped")
+        ]
 
         db.add_checkpoint(
             run_id,
             "ADVERSARY",
             {
                 "counterexample_found": adv_finding.counterexample_found,
+                "adversary_status": adv_finding.status,
                 "anticheat_findings": len(anticheat_findings),
                 "mutation_score": mutation_report.score,
+                "required_stage_failures": required_stage_failures,
             },
         )
         db.update_run(run_id, add_tokens=adv_finding.tokens_used)
@@ -189,12 +303,15 @@ async def execute_workspace_audit(
             pr_description=str(pr_meta.get("description", "")),
             source_diff=mcp_ws.get_pr_diff(role="adversary"),
             ci_passed=ci_passed,
+            ci_exit_code=ci_res.exit_code,
+            ci_timed_out=ci_res.timed_out,
             adversary=adv_finding,
             anticheat_findings=anticheat_findings,
             mutation_report=mutation_report,
             injection_findings=injection_findings,
             llm=judge_llm,
             telemetry=telemetry,
+            required_stage_failures=required_stage_failures,
         )
         if judge_verdict.tokens_used > 0:
             db.update_run(run_id, add_tokens=judge_verdict.tokens_used)
@@ -209,6 +326,8 @@ async def execute_workspace_audit(
             deterministic_findings=[f.model_dump() for f in anticheat_findings],
             injection_findings=[f.model_dump() for f in injection_findings],
             mutation_score=mutation_report.model_dump(),
+            stages=stages,
+            incomplete_reasons=judge_verdict.incomplete_reasons,
             arbitration_reason=judge_verdict.arbitration_reason,
             provider_used=adv_finding.provider_used or pinned_provider or "",
             model_used=adv_finding.model_used,
@@ -218,6 +337,8 @@ async def execute_workspace_audit(
                 "adversary": adv_finding.model_used,
                 "judge": judge_model_cfg or adv_finding.model_used,
             },
+            commit_sha=str(pr_meta.get("head_sha") or pr_meta.get("commit_sha") or ""),
+            repo=str(pr_meta.get("repo") or ""),
             pr_meta=pr_meta,
             pr_diff=pr_diff,
             sandbox_driver=runner.driver_name,

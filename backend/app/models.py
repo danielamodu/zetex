@@ -32,6 +32,18 @@ class PresetSummary(BaseModel):
     expected_verdict: str
 
 
+StageStatus = Literal["passed", "failed", "degraded", "skipped", "inconclusive"]
+
+
+class StageResult(BaseModel):
+    name: str
+    required: bool
+    status: StageStatus
+    detail: str = ""
+    exit_code: int | None = None
+    duration_ms: int | None = None
+
+
 class AdversaryFinding(BaseModel):
     counterexample_found: bool
     test_code: str
@@ -44,10 +56,12 @@ class AdversaryFinding(BaseModel):
     latency_ms: int = 0
     tokens_used: int = 0
     repaired_once: bool = False
+    status: Literal["completed", "degraded", "inconclusive", "failed"] = "completed"
+    degraded_reason: str = ""
 
 
 class AuditVerdictResult(BaseModel):
-    verdict: Literal["PROVEN", "REJECTED_WITH_EVIDENCE", "UNSUPPORTED_ENV", "ERROR"]
+    verdict: Literal["PROVEN", "REJECTED_WITH_EVIDENCE", "INCONCLUSIVE", "UNSUPPORTED_ENV", "ERROR"]
     headline: str
     ci_author_tests_passed: bool
     ci_author_stdout: str = ""
@@ -56,11 +70,15 @@ class AuditVerdictResult(BaseModel):
     deterministic_findings: list[dict[str, Any]] = Field(default_factory=list)
     injection_findings: list[dict[str, Any]] = Field(default_factory=list)
     mutation_score: dict[str, Any] | None = None
+    stages: list[StageResult] = Field(default_factory=list)
+    incomplete_reasons: list[str] = Field(default_factory=list)
     arbitration_reason: str = ""
     provider_used: str = ""
     model_used: str = ""
     llm_latency_ms: int = 0
     models_by_role: dict[str, str] = Field(default_factory=dict)
+    commit_sha: str = ""
+    repo: str = ""
     pr_meta: dict[str, Any] = Field(default_factory=dict)
     pr_diff: str = ""
     sandbox_driver: str = "local"

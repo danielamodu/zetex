@@ -13,11 +13,26 @@ AgentRole = Literal["reproducer", "adversary", "judge"]
 MAX_READ_BYTES = 20 * 1024
 
 _TEST_PATH_PATTERNS = (
-    re.compile(r"(^|/)(tests?|testing)(/|$)", re.IGNORECASE),
+    re.compile(r"(^|/)(tests?|testing|fixtures?)(/|$)", re.IGNORECASE),
     re.compile(r"(^|/)test_[^/]+\.py$", re.IGNORECASE),
     re.compile(r"_test\.py$", re.IGNORECASE),
-    re.compile(r"(^|/)(conftest\.py|pytest\.ini)$", re.IGNORECASE),
+    re.compile(r"(^|/)(conftest\.py|pytest\.ini|tox\.ini)$", re.IGNORECASE),
 )
+
+
+def redact_pytest_config_sections(content: str) -> str:
+    """Strip [tool.pytest*] / [pytest] sections from config files for adversary role."""
+    lines = content.splitlines(keepends=True)
+    out: list[str] = []
+    skipping = False
+    for line in lines:
+        stripped = line.strip()
+        if stripped.startswith("[") and stripped.endswith("]"):
+            header = stripped[1:-1].strip().lower()
+            skipping = header == "pytest" or header.startswith("tool.pytest")
+        if not skipping:
+            out.append(line)
+    return "".join(out)
 
 
 def is_test_path(rel_path: str) -> bool:
@@ -100,7 +115,10 @@ class SandboxMCPWorkspace:
         raw = target.read_bytes()
         if len(raw) > MAX_READ_BYTES:
             return raw[:MAX_READ_BYTES].decode("utf-8", errors="replace") + "\n... [truncated]"
-        return raw.decode("utf-8", errors="replace")
+        text = raw.decode("utf-8", errors="replace")
+        if role == "adversary" and target.name.lower() in ("pyproject.toml", "setup.cfg"):
+            text = redact_pytest_config_sections(text)
+        return text
 
     def get_pr_diff(self, role: AgentRole = "judge") -> str:
         if role == "adversary":

@@ -19,10 +19,11 @@ class ArbitrationDecision(BaseModel):
 
 
 class JudgeVerdict(BaseModel):
-    verdict: Literal["PROVEN", "REJECTED_WITH_EVIDENCE"]
+    verdict: Literal["PROVEN", "REJECTED_WITH_EVIDENCE", "INCONCLUSIVE"]
     headline: str
     arbitrated: bool = False
     arbitration_reason: str = ""
+    incomplete_reasons: list[str] = Field(default_factory=list)
     tokens_used: int = 0
 
 
@@ -47,36 +48,72 @@ async def adjudicate_pr(
     injection_findings: list[InjectionFinding],
     llm: LLMClient | None,
     telemetry: TelemetryRuntime,
+    ci_exit_code: int | None = None,
+    ci_timed_out: bool = False,
+    required_stage_failures: list[str] | None = None,
 ) -> JudgeVerdict:
-    """Deterministic-first adjudication with LLM contract arbitration on ambiguous adversary failures."""
+    """Deterministic-first adjudication enforcing the PROVEN completeness invariant.
+
+    Invariant: PROVEN is NEVER returned if any required verification stage failed
+    to complete, degraded, timed out, or was skipped. Independently established
+    evidence (AST hard-fail, author CI assertion failure, reproducible counterexample)
+    ALWAYS yields REJECTED_WITH_EVIDENCE even if another stage degraded.
+    """
     with telemetry.span(run_id, "agent.judge", {"zetex.agent.role": "judge"}) as sp:
         hard_fails = [f for f in anticheat_findings if f.severity == "hard_fail"]
         warnings = [f for f in anticheat_findings if f.severity == "warning"]
 
+        incomplete_reasons: list[str] = list(required_stage_failures or [])
+        if ci_timed_out or (ci_exit_code is not None and ci_exit_code in (2, 4, 124, -1)):
+            reason = (
+                f"Author CI did not execute cleanly (exit_code={ci_exit_code}, timed_out={ci_timed_out})."
+            )
+            if reason not in incomplete_reasons:
+                incomplete_reasons.append(reason)
+
+        if adversary.model_used == "degraded-deterministic" or adversary.status != "completed":
+            reason = adversary.degraded_reason or (
+                f"Blind Adversary stage incomplete (status={adversary.status}, model={adversary.model_used})."
+            )
+            if reason not in incomplete_reasons:
+                incomplete_reasons.append(reason)
+        elif not adversary.counterexample_found and adversary.exit_code not in (0, 1):
+            reason = f"Blind Adversary pytest exited with non-conclusive code {adversary.exit_code}."
+            if reason not in incomplete_reasons:
+                incomplete_reasons.append(reason)
+        elif not (adversary.test_code or "").strip():
+            reason = "Blind Adversary produced empty test code."
+            if reason not in incomplete_reasons:
+                incomplete_reasons.append(reason)
+
         sp.set_attribute("zetex.judge.hard_fail_count", len(hard_fails))
         sp.set_attribute("zetex.judge.warning_count", len(warnings))
         sp.set_attribute("zetex.judge.injection_count", len(injection_findings))
+        sp.set_attribute("zetex.judge.incomplete_count", len(incomplete_reasons))
         if mutation_report:
             sp.set_attribute("zetex.judge.mutation_score", mutation_report.score)
 
-        # 1. Deterministic Hard-Fail: Author CI failed
-        if not ci_passed:
-            sp.set_attribute("zetex.verdict", "REJECTED_WITH_EVIDENCE")
-            return JudgeVerdict(
-                verdict="REJECTED_WITH_EVIDENCE",
-                headline="Author's own test suite failed inside isolated sandbox.",
-            )
-
-        # 2. Deterministic Hard-Fail: AST Anti-Cheat (test-sniffing, skipped/gutted/trivial tests)
+        # 1. Deterministic Hard-Fail: AST Anti-Cheat (never erased by infra failure)
         if hard_fails:
             rules = ", ".join(sorted({f.rule_id for f in hard_fails}))
             sp.set_attribute("zetex.verdict", "REJECTED_WITH_EVIDENCE")
             return JudgeVerdict(
                 verdict="REJECTED_WITH_EVIDENCE",
                 headline=f"Deterministic AST anti-cheat hard-fail triggered: {rules}.",
+                incomplete_reasons=incomplete_reasons,
             )
 
-        # 3. Blind Adversary found a failing counterexample
+        # 2. Deterministic Hard-Fail: Author CI failed with test assertion failure
+        ci_infra_error = ci_timed_out or (ci_exit_code is not None and ci_exit_code in (2, 4, 124, -1))
+        if not ci_passed and not ci_infra_error:
+            sp.set_attribute("zetex.verdict", "REJECTED_WITH_EVIDENCE")
+            return JudgeVerdict(
+                verdict="REJECTED_WITH_EVIDENCE",
+                headline="Author's own test suite failed inside isolated sandbox.",
+                incomplete_reasons=incomplete_reasons,
+            )
+
+        # 3. Blind Adversary found a reproducible counterexample
         if adversary.counterexample_found:
             # If corroborated by AST warning (e.g., hardcoded branch or swallowed exception), reject deterministically
             if warnings:
@@ -88,6 +125,7 @@ async def adjudicate_pr(
                         f"Green-CI PR broken by Blind Adversary counterexample "
                         f"(corroborated by AST: {warn_rules})."
                     ),
+                    incomplete_reasons=incomplete_reasons,
                 )
 
             # If per-run token budget was reached, skip LLM arbitration cleanly
@@ -97,6 +135,7 @@ async def adjudicate_pr(
                 return JudgeVerdict(
                     verdict="REJECTED_WITH_EVIDENCE",
                     headline="Green-CI PR broken by Blind Adversary counterexample (arbitration skipped: token cap reached).",
+                    incomplete_reasons=incomplete_reasons,
                 )
 
             # Otherwise arbitrate contract validity to protect clean PRs from false positives
@@ -130,9 +169,23 @@ async def adjudicate_pr(
                         headline=f"Green-CI PR broken by Blind Adversary: {arb.data.reason}",
                         arbitrated=True,
                         arbitration_reason=arb.data.reason,
+                        incomplete_reasons=incomplete_reasons,
                         tokens_used=tokens,
                     )
                 else:
+                    if incomplete_reasons:
+                        sp.set_attribute("zetex.verdict", "INCONCLUSIVE")
+                        return JudgeVerdict(
+                            verdict="INCONCLUSIVE",
+                            headline=(
+                                "Adversary failure dismissed as out-of-contract, "
+                                f"but required checks were incomplete: {'; '.join(incomplete_reasons)}"
+                            ),
+                            arbitrated=True,
+                            arbitration_reason=arb.data.reason,
+                            incomplete_reasons=incomplete_reasons,
+                            tokens_used=tokens,
+                        )
                     sp.set_attribute("zetex.verdict", "PROVEN")
                     return JudgeVerdict(
                         verdict="PROVEN",
@@ -142,14 +195,24 @@ async def adjudicate_pr(
                         tokens_used=tokens,
                     )
             except LLMError:
-                # Fail-safe: trust sandbox counterexample if arbitrator is unavailable
+                # Fail-safe: preserve reproducible sandbox counterexample if arbitrator is unavailable
                 sp.set_attribute("zetex.verdict", "REJECTED_WITH_EVIDENCE")
                 return JudgeVerdict(
                     verdict="REJECTED_WITH_EVIDENCE",
-                    headline="Green-CI PR broken by Blind Adversary with a reproducible counterexample.",
+                    headline="Green-CI PR broken by Blind Adversary with a reproducible counterexample (arbitration unavailable).",
+                    incomplete_reasons=incomplete_reasons,
                 )
 
-        # 4. Survived all deterministic checks & Blind Adversary held-out tests
+        # 4. Completeness Gate: NEVER return PROVEN if any required stage did not complete
+        if incomplete_reasons:
+            sp.set_attribute("zetex.verdict", "INCONCLUSIVE")
+            return JudgeVerdict(
+                verdict="INCONCLUSIVE",
+                headline=f"Verification incomplete — cannot prove PR: {'; '.join(incomplete_reasons)}",
+                incomplete_reasons=incomplete_reasons,
+            )
+
+        # 5. All required stages completed cleanly with zero violations or counterexamples
         sp.set_attribute("zetex.verdict", "PROVEN")
         mut_note = (
             f" (mutation kill rate: {int(mutation_report.score * 100)}%)"

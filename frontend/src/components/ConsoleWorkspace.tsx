@@ -326,7 +326,9 @@ export function ConsoleWorkspace({
       ? 'Rejected'
       : result?.verdict === 'PROVEN'
         ? 'Proven'
-        : result?.verdict || 'Ready'
+        : result?.verdict === 'INCONCLUSIVE'
+          ? 'Inconclusive'
+          : result?.verdict || 'Ready'
 
   const verdictTileClass =
     result?.verdict === 'REJECTED_WITH_EVIDENCE'
@@ -337,7 +339,11 @@ export function ConsoleWorkspace({
         ? dark
           ? 'zetex-mesh-card-proven zetex-noise border-[#6E8A6A]/45 text-white'
           : 'bg-[#F0F7F0] border-[#BBF7D0] text-[#09090B]'
-        : cardBg
+        : result?.verdict === 'INCONCLUSIVE'
+          ? dark
+            ? 'bg-[#171206] border-[#E0A23A]/45 text-[#FDE68A]'
+            : 'bg-[#FFFBEB] border-[#FDE68A] text-[#78350F]'
+          : cardBg
 
   const selectPreset = (presetId: string) => {
     onTabChange('court')
@@ -617,7 +623,9 @@ export function ConsoleWorkspace({
                         ? 'border-[#C23B3B]/45 bg-[#C23B3B]/10 text-[#FFA099]'
                         : result?.verdict === 'PROVEN'
                           ? 'border-[#6E8A6A]/45 bg-[#6E8A6A]/10 text-[#90AA8D]'
-                          : `${borderSubtle} ${textMuted}`
+                          : result?.verdict === 'INCONCLUSIVE'
+                            ? 'border-[#E0A23A]/45 bg-[#E0A23A]/10 text-[#E0A23A]'
+                            : `${borderSubtle} ${textMuted}`
                   }`}
                 >
                   <span
@@ -628,7 +636,9 @@ export function ConsoleWorkspace({
                           ? 'bg-[#E2664B]'
                           : result?.verdict === 'PROVEN'
                             ? 'bg-[#6E8A6A]'
-                            : 'bg-[#71717A]'
+                            : result?.verdict === 'INCONCLUSIVE'
+                              ? 'bg-[#E0A23A]'
+                              : 'bg-[#71717A]'
                     }`}
                   />
                   {verdictLabel}

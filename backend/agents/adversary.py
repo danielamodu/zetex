@@ -80,7 +80,24 @@ async def run_blind_adversary(
             llm_sp.set_attribute("gen_ai.usage.input_tokens", llm_res.input_tokens)
             llm_sp.set_attribute("gen_ai.usage.output_tokens", llm_res.output_tokens)
 
-        test_code = llm_res.code
+        test_code = (llm_res.code or "").strip()
+        if not test_code:
+            sp.set_attribute("zetex.adversary.status", "inconclusive")
+            return AdversaryFinding(
+                counterexample_found=False,
+                test_code="",
+                exit_code=-1,
+                stdout="",
+                stderr="",
+                summary="Adversary model returned empty test code; adversarial verification did not complete.",
+                model_used=llm_res.model_used,
+                provider_used=llm_res.provider_used,
+                latency_ms=llm_res.latency_ms,
+                tokens_used=total_tokens,
+                repaired_once=False,
+                status="inconclusive",
+                degraded_reason="Adversary model returned empty test code.",
+            )
         test_rel = mcp_ws.write_adversary_test("test_adversary_generated.py", test_code)
 
         with telemetry.span(run_id, "mcp.run_pytest.adversary", {"zetex.target": test_rel}) as sbx_sp:
@@ -122,9 +139,53 @@ async def run_blind_adversary(
                 sbx_sp2.set_attribute("zetex.sandbox.exit_code", sbx_res.exit_code)
                 sbx_sp2.set_attribute("zetex.sandbox.duration_ms", sbx_res.duration_ms)
 
-        # Exit code 1 means pytest collected and executed tests, and at least one assertion FAILED (counterexample!)
-        counterexample_found = sbx_res.exit_code == 1
+        # Interpret pytest exit codes carefully with output verification:
+        # - Exit 0 only counts as completed if tests actually ran (never "no tests ran").
+        # - Exit 1 only counts as a reproducible counterexample if collection succeeded
+        #   and at least one test actually failed (never collection errors / empty suite).
+        # - Any other exit code (2=collection/syntax, 4=usage, 5=no tests collected, 124=timeout)
+        #   or timeout is INCONCLUSIVE.
+        combined_out = f"{sbx_res.stdout}\n{sbx_res.stderr}".lower()
+        no_tests_collected = (
+            "no tests ran" in combined_out
+            or "collected 0 items" in combined_out
+            or sbx_res.exit_code == 5
+        )
+        collection_error = "error collecting" in combined_out or "errors during collection" in combined_out
+        has_test_failure_line = (
+            " failed" in combined_out
+            or "\nfailed " in combined_out
+            or combined_out.startswith("failed ")
+            or "assertionerror" in combined_out
+        )
+
+        if sbx_res.timed_out:
+            counterexample_found = False
+            adv_status = "inconclusive"
+            degraded_reason = f"Adversary pytest timed out after sandbox limit (exit_code={sbx_res.exit_code})."
+        elif no_tests_collected:
+            counterexample_found = False
+            adv_status = "inconclusive"
+            degraded_reason = f"Adversary pytest collected 0 tests (exit_code={sbx_res.exit_code})."
+        elif collection_error or sbx_res.exit_code not in (0, 1):
+            counterexample_found = False
+            adv_status = "inconclusive"
+            degraded_reason = f"Adversary pytest did not execute cleanly (exit_code={sbx_res.exit_code})."
+        elif sbx_res.exit_code == 1 and not has_test_failure_line:
+            counterexample_found = False
+            adv_status = "inconclusive"
+            degraded_reason = "Adversary pytest exited 1 without a verified test failure in output."
+        elif sbx_res.exit_code == 1:
+            counterexample_found = True
+            adv_status = "completed"
+            degraded_reason = ""
+        else:
+            counterexample_found = False
+            adv_status = "completed"
+            degraded_reason = ""
+
         sp.set_attribute("zetex.adversary.counterexample_found", counterexample_found)
+        sp.set_attribute("zetex.adversary.status", adv_status)
         sp.set_attribute("zetex.adversary.tokens_used", total_tokens)
 
         summary = (
@@ -132,7 +193,7 @@ async def run_blind_adversary(
             if counterexample_found
             else (
                 "Blind Adversary held-out tests passed (no counterexample found)."
-                if sbx_res.exit_code == 0
+                if adv_status == "completed"
                 else f"Adversary test execution inconclusive (exit code {sbx_res.exit_code})."
             )
         )
@@ -149,4 +210,6 @@ async def run_blind_adversary(
             latency_ms=llm_res.latency_ms,
             tokens_used=total_tokens,
             repaired_once=repaired_once,
+            status=adv_status,
+            degraded_reason=degraded_reason,
         )

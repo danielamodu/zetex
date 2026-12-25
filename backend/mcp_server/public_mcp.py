@@ -87,7 +87,9 @@ def build_public_mcp_server() -> MCPServer:
         """Queue an ASYNC Zetex adversarial verification audit for a public Python GitHub PR URL or preset ID.
 
         This call is fire-and-forget: it immediately returns an `audit_id`.
-        Poll `get_audit(audit_id)` until `phase` is `COMPLETED`, `FAILED`, `ERROR`, or `UNSUPPORTED_ENV`.
+        Poll `get_audit(audit_id)` until `phase` is `VERDICT`, `COMPLETED`, `FAILED`, `ERROR`, or `UNSUPPORTED_ENV`.
+        Note: `PROVEN` is only returned when every required verification stage completed cleanly;
+        degraded/rate-limited runs return `INCONCLUSIVE`.
 
         Examples:
             - pr_url_or_preset="https://github.com/pallets/itsdangerous/pull/442"
