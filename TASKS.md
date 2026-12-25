@@ -218,6 +218,30 @@
   - *Done when:* Live HTTPS `curl` verifies raw HTML contains verdicts/numbers without JS and all services stay `active`.
   - *Verification:* Live `curl` and `systemctl is-active` exit 0.
 
+---
+
+## Milestone 8 — Multi-Provider LLM Router & Model-Family Experiments
+
+- [x] **T8.1 — Multi-Provider Router (NVIDIA / Groq / Cerebras), 90% RPM Token-Bucket, Priority Lanes & Cooldown Failover**
+  - *What to do:* Build `backend/agents/router.py` supporting `nvidia`, `groq`, and `cerebras` (single env key per provider, never exposed; 90% documented RPM token-bucket limiters with priority queues where interactive preempts docket/bench; 60s cooldown on 429, 30s on 5xx/timeout; failover OTel spans; persisted provider event metrics in SQLite). Wire into `LLMClient`, `config.py`, and `models.py`.
+  - *Done when:* Simulated 429s/5xx on each provider trigger cooldown and clean failover with OTel spans, priority lanes preempt properly, and zero API keys leak to responses.
+  - *Verification:* `pytest backend/tests/test_router_and_experiments.py` exits 0 (`6 passed`).
+
+- [x] **T8.2 — Provider Status API + UI & Strict Single-Provider Bench Pinning (`--provider`)**
+  - *What to do:* Mount `GET /api/providers` (and attach to `/api/heartbeat`), render per-provider status (`ok` / `cooling_down` / `unconfigured`, current RPM, failover count) in `DocketView.tsx`, and add strict `--provider` / `--model` pinning to `bench/run.py` and `bench/run_v2.py` refusing to mix providers/models within a run.
+  - *Done when:* Status UI renders computed provider stats, and bench runner refuses cross-provider or cross-model mixing on fresh/resume runs.
+  - *Verification:* `pytest backend/tests/test_router_and_experiments.py` + `cd frontend; npm run build` exit 0.
+
+- [x] **T8.3 — Cross-Family Experiment Pre-Registration, Per-Role Models, Arena Multi-Model Registry & Optional Corpus Retrieval**
+  - *What to do:* Make author/adversary/judge models configurable per run and tagged on verdicts; write pre-registration in `bench/experiments.md` before running; add `bench/run_experiment.py` (Wilson 95% CIs + paired McNemar's test, strict no-mixing); register 3 additional Arena author models in `backend/docket/arena.py`; add flag-gated embedding retrieval (`backend/docket/corpus_retrieval.py`) with verdict-change test.
+  - *Done when:* All unit tests pass (simulated 429 failover, no duplicate audits, offline cached preset render with all providers blocked, Arena registry, corpus retrieval verdict-change test).
+  - *Verification:* `pytest backend/tests/test_router_and_experiments.py` exits 0 (`35 passed` total suite).
+
+- [x] **T8.4 — Commit in Batches, Push, Deploy to EC2 & Verify Live `/api/providers`**
+  - *What to do:* Commit Milestone 8 in clean batches, push to `origin main`, deploy to EC2 (`/opt/zetex`), verify all 5 services `active`, and smoke-test `https://usezetex.cv/api/providers` and `/api/arena`.
+  - *Done when:* Live HTTPS endpoints return computed provider state and registered Arena models with zero keys exposed.
+  - *Verification:* Live HTTPS curl checks + `systemctl is-active` exit 0.
+
 - [ ] **T4.3 — Distribution & Visibility**
   - *What to do:* Configure custom domain (if purchased) or clean HTTPS URL, join Zyrelyx Discord/community channels, share a short live clip / carousel of a real counterexample breaking a green-CI PR before judging begins.
   - *Done when:* Live URL is public, tested in incognito, and at least 1 build-in-public update is posted.
