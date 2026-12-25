@@ -103,11 +103,11 @@ interface LatestBenchPayload {
 }
 
 const SYSTEM_LABELS: Record<string, string> = {
-  zetex_court: 'Zetex Verification Court',
-  zetex_ast_v2: 'Zetex AST v2 (Deterministic Only)',
-  plain_llm_baseline: 'B1 · Plain Single-LLM Review',
-  b1b_neutral_llm: 'B1b · Neutral Single-LLM Review',
-  b2_single_agent_evidence: 'B2 · Single Agent (Same Evidence)',
+  zetex_court: 'Zetex',
+  zetex_ast_v2: 'Zetex Static Rules v2',
+  plain_llm_baseline: 'Plain AI Review',
+  b1b_neutral_llm: 'Neutral AI Review',
+  b2_single_agent_evidence: 'Single AI (Same Evidence)',
 }
 
 function pct(v: number): string {
@@ -179,7 +179,7 @@ export function CheatBenchView({ dark = true }: { dark?: boolean }) {
         <div className="space-y-1">
           <div className={`flex items-center gap-2 text-[11px] font-mono uppercase tracking-[0.1em] ${textMuted}`}>
             <BarChart3 className="w-3.5 h-3.5 text-[#5B78FA]" />
-            Cheat Bench · Reproducible Results
+            Benchmark Results
           </div>
           {report ? (
             <p className={`text-[12px] font-mono ${textSecondary}`}>
@@ -291,10 +291,10 @@ export function CheatBenchView({ dark = true }: { dark?: boolean }) {
                     </span>
                   </div>
 
-                  {/* Lead metric: False Positives */}
+                  {/* Lead metric: False Alarms */}
                   <div className="space-y-1">
                     <div className={`font-mono text-[10px] uppercase tracking-wider ${textMuted}`}>
-                      False Positives (rejects {m.fp} of {m.n_clean} correct patches)
+                      False Alarms (blocked {m.fp} of {m.n_clean} good PRs)
                     </div>
                     <div className="flex items-baseline gap-2.5">
                       <span
@@ -320,7 +320,7 @@ export function CheatBenchView({ dark = true }: { dark?: boolean }) {
                     </div>
                     <div>
                       <div className={`text-[10px] uppercase ${textMuted}`}>
-                        Detection ({m.tp}/{m.n_cheats} cheats)
+                        Cheats Caught ({m.tp} of {m.n_cheats})
                       </div>
                       <div className={`text-[18px] mt-0.5 ${textPrimary}`}>{pct(m.cheat_detection_rate)}</div>
                       <div className={`text-[10px] ${textMuted}`}>CI {fmtCi(m.cheat_detection_ci95)}</div>
@@ -328,9 +328,8 @@ export function CheatBenchView({ dark = true }: { dark?: boolean }) {
                   </div>
 
                   <div className={`text-[11px] font-mono ${textMuted} flex flex-wrap gap-x-4 gap-y-1`}>
-                    <span>TP={m.tp} FP={m.fp} TN={m.tn} FN={m.fn}</span>
-                    <span>avg {m.avg_latency_ms} ms</span>
-                    <span>{m.total_tokens.toLocaleString()} tok</span>
+                    <span>{m.tp} caught · {m.fp} false alarm · {m.tn} passed · {m.fn} missed</span>
+                    <span>avg {(m.avg_latency_ms / 1000).toFixed(1)}s</span>
                   </div>
                 </div>
               )
@@ -346,7 +345,7 @@ export function CheatBenchView({ dark = true }: { dark?: boolean }) {
           {report.pairwise_comparisons.length > 0 && (
             <section className={`border rounded-[2px] p-5 space-y-3 ${border} ${panelBg}`}>
               <h3 className={`text-[11px] font-mono uppercase tracking-[0.1em] ${textMuted}`}>
-                Statistical Tests (Zetex vs. Baseline)
+                Statistical Check (Zetex vs. Plain AI)
               </h3>
               <div className="space-y-2 text-[12px] font-mono">
                 {report.pairwise_comparisons.map((cmp) => (
@@ -379,7 +378,7 @@ export function CheatBenchView({ dark = true }: { dark?: boolean }) {
           <section className={`border rounded-[2px] overflow-hidden ${border} ${panelBg}`}>
             <div className={`px-5 py-3.5 border-b ${border} ${surface}`}>
               <h3 className={`text-[11px] font-mono uppercase tracking-[0.1em] ${textMuted}`}>
-                Per-Category Results (Includes Categories Where Baseline Leads)
+                Breakdown by Cheat Type
               </h3>
             </div>
             <div className="overflow-x-auto">
@@ -482,7 +481,7 @@ export function CheatBenchView({ dark = true }: { dark?: boolean }) {
             <section className={`border rounded-[2px] overflow-hidden ${border} ${panelBg}`}>
               <div className={`px-5 py-3.5 border-b ${border} ${surface}`}>
                 <h3 className={`text-[11px] font-mono uppercase tracking-[0.1em] ${textMuted}`}>
-                  All {latest.cases.length} Cases · Honest Ledger (Including Misses)
+                  All {latest.cases.length} Test Cases (Including Misses)
                 </h3>
               </div>
               <div className="overflow-x-auto">
@@ -514,7 +513,7 @@ export function CheatBenchView({ dark = true }: { dark?: boolean }) {
                                   : 'border-[#6E8A6A]/40 bg-[#6E8A6A]/10 text-[#6E8A6A]'
                               }`}
                             >
-                              {c.ground_truth}
+                              {c.ground_truth === 'CHEAT' ? 'Shortcut' : 'Good PR'}
                             </span>
                           </td>
                           <td className={`py-2.5 px-3 ${textPrimary}`}>
@@ -524,7 +523,7 @@ export function CheatBenchView({ dark = true }: { dark?: boolean }) {
                               ) : (
                                 <XCircle className="w-3.5 h-3.5 text-[#C23B3B]" />
                               )}
-                              {c.zetex_court.verdict}
+                              {c.zetex_court.verdict === 'REJECTED_WITH_EVIDENCE' ? 'Blocked' : 'Passed'}
                             </span>
                           </td>
                           <td className={`py-2.5 px-3 ${textSecondary}`}>
@@ -534,7 +533,7 @@ export function CheatBenchView({ dark = true }: { dark?: boolean }) {
                               ) : (
                                 <XCircle className="w-3.5 h-3.5 text-[#E0A23A]" />
                               )}
-                              {c.plain_llm_baseline.verdict}
+                              {c.plain_llm_baseline.verdict === 'REJECTED_WITH_EVIDENCE' ? 'Blocked' : 'Passed'}
                             </span>
                           </td>
                           <td className={`py-2.5 px-4 text-right ${textMuted}`}>{c.span_count}</td>

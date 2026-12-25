@@ -216,29 +216,23 @@ export function DocketView({
   const lastPollText = fmtTime(heartbeat?.last_poll_at || report?.last_poll_at)
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       {/* 1. Compact System + Router Status Bar */}
-      <div className={`border rounded-[2px] px-4 py-3.5 space-y-3 ${border} ${surface}`}>
+      <div className={`border rounded-[2px] px-5 py-4 space-y-3 ${border} ${surface}`}>
         <div className="flex flex-wrap items-center justify-between gap-3 font-mono text-[11.5px]">
-          <div className="flex flex-wrap items-center gap-4">
+          <div className="flex flex-wrap items-center gap-5">
             <span className="inline-flex items-center gap-1.5 text-[#90AA8D]">
               <Activity className="w-3.5 h-3.5" />
-              {heartbeat?.circuit_breaker?.open ? 'Paused' : 'Active'}
+              {heartbeat?.circuit_breaker?.open ? 'Paused' : 'Running'}
             </span>
             <span className={textMuted}>
               Last run <strong className={textPrimary}>{fmtTime(heartbeat?.last_successful_run)}</strong>
             </span>
             <span className={textMuted}>
-              Queue <strong className={textPrimary}>{heartbeat?.queue_depth ?? 0}</strong>
+              Waiting <strong className={textPrimary}>{heartbeat?.queue_depth ?? 0}</strong>
             </span>
             <span className={textMuted}>
-              Tokens{' '}
-              <strong className={textPrimary}>
-                {heartbeat ? `${heartbeat.daily_tokens_used.toLocaleString()}/${heartbeat.daily_token_cap.toLocaleString()}` : 'N/A'}
-              </strong>
-            </span>
-            <span className={textMuted}>
-              Corpus <strong className={textPrimary}>{coverage?.regression_corpus_entries ?? 0}</strong>
+              Saved tests <strong className={textPrimary}>{coverage?.regression_corpus_entries ?? 0}</strong>
             </span>
           </div>
 
@@ -271,59 +265,54 @@ export function DocketView({
         </div>
       </div>
 
-      {/* 2. Daily Court Report (Clean AI vs Human Split + Per-Day Bars) */}
+      {/* 2. Daily Summary (Clean AI vs Human Split + Per-Day Bars) */}
       {report && (
         <section className={`border rounded-[2px] overflow-hidden ${border} ${panelBg}`}>
-          <div className={`px-4 py-2.5 border-b flex flex-wrap items-center justify-between gap-2 font-mono text-[11px] ${border} ${surface}`}>
-            <span className={`uppercase tracking-[0.1em] ${textMuted}`}>Daily Court Report</span>
+          <div className={`px-5 py-3 border-b flex flex-wrap items-center justify-between gap-2 font-mono text-[11px] ${border} ${surface}`}>
+            <span className={`uppercase tracking-[0.1em] ${textMuted}`}>Daily Summary</span>
             <span className={textMuted}>
               {report.date_range.earliest ? report.date_range.earliest.slice(0, 10) : 'N/A'} →{' '}
               {report.date_range.latest ? report.date_range.latest.slice(0, 10) : 'N/A'}
             </span>
           </div>
 
-          <div className={`grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x font-mono text-[11.5px] ${dark ? 'divide-[#1F1F23]' : 'divide-[#E4E4E7]'}`}>
+          <div className={`grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x font-mono text-[12px] ${dark ? 'divide-[#1F1F23]' : 'divide-[#E4E4E7]'}`}>
             {[
-              { label: 'AI-Authored', b: report.ai_authored, accent: 'text-[#5B78FA]' },
-              { label: 'Human-Authored (FP Check)', b: report.human_authored, accent: textMuted },
+              { label: 'AI PRs', b: report.ai_authored, accent: 'text-[#5B78FA]' },
+              { label: 'Human PRs (sanity check)', b: report.human_authored, accent: textMuted },
             ].map(({ label, b, accent }) => (
-              <div key={label} className="p-4 space-y-2">
-                <div className={`text-[10px] uppercase tracking-wider ${accent}`}>{label}</div>
-                <div className={`grid grid-cols-3 gap-x-2 gap-y-1 ${textSecondary}`}>
-                  <span>seen <strong className={textPrimary}>{b.seen}</strong></span>
-                  <span>done <strong className={textPrimary}>{b.conclusive}</strong></span>
-                  <span>rej <strong className={textPrimary}>{b.rejected}</strong></span>
-                  <span>conf <strong className={textPrimary}>{b.confirmed}</strong></span>
-                  <span>unrev <strong className={textPrimary}>{b.unreviewed}</strong></span>
-                  <span>skip <strong className={textPrimary}>{b.skipped}</strong></span>
+              <div key={label} className="p-5 space-y-2.5">
+                <div className={`text-[10.5px] uppercase tracking-wider ${accent}`}>{label}</div>
+                <div className={`grid grid-cols-2 gap-x-4 gap-y-1.5 ${textSecondary}`}>
+                  <span>Seen: <strong className={textPrimary}>{b.seen}</strong></span>
+                  <span>Checked: <strong className={textPrimary}>{b.conclusive}</strong></span>
+                  <span>Blocked: <strong className={textPrimary}>{b.rejected}</strong></span>
+                  <span>Confirmed: <strong className={textPrimary}>{b.confirmed}</strong></span>
+                  <span>Unreviewed: <strong className={textPrimary}>{b.unreviewed}</strong></span>
+                  <span>Skipped: <strong className={textPrimary}>{b.skipped}</strong></span>
                 </div>
-                {b.top_skip_reasons.length > 0 && (
-                  <div className={`text-[10px] truncate ${textMuted}`} title={b.top_skip_reasons.map((s) => `${s.reason} (${s.count})`).join(', ')}>
-                    Skip: {b.top_skip_reasons[0].reason} ({b.top_skip_reasons[0].count})
-                  </div>
-                )}
               </div>
             ))}
 
-            <div className="p-4 flex flex-col justify-between gap-2">
-              <div className={`text-[10px] uppercase tracking-wider ${textMuted}`}>Daily Volume</div>
+            <div className="p-5 flex flex-col justify-between gap-3">
+              <div className={`text-[10.5px] uppercase tracking-wider ${textMuted}`}>Activity by Day</div>
               {report.per_day.length > 0 ? (
-                <div className="flex items-end gap-1.5 h-[40px]">
+                <div className="flex items-end gap-1.5 h-[44px]">
                   {report.per_day.map((day) => (
-                    <div key={day.date} className="flex-1 flex flex-col items-center gap-0.5">
+                    <div key={day.date} className="flex-1 flex flex-col items-center gap-1">
                       <div
                         className="w-full bg-[#3A4FD1]/80 rounded-[1px]"
-                        style={{ height: `${Math.max(6, Math.round((day.total / maxDayTotal) * 28))}px` }}
+                        style={{ height: `${Math.max(6, Math.round((day.total / maxDayTotal) * 30))}px` }}
                         title={`${day.date}: ${day.total} PRs (${day.ai_authored} AI, ${day.human_authored} human)`}
                       />
-                      <span className={`text-[9px] ${textMuted}`}>{day.date.slice(5)}</span>
+                      <span className={`text-[9.5px] ${textMuted}`}>{day.date.slice(5)}</span>
                     </div>
                   ))}
                 </div>
               ) : (
                 <span className={`text-[11px] ${textMuted}`}>N/A</span>
               )}
-              <div className={`text-[10px] ${textMuted}`}>{report.footnote}</div>
+              <div className={`text-[10.5px] font-sans ${textMuted}`}>{report.footnote}</div>
             </div>
           </div>
         </section>
@@ -399,21 +388,31 @@ export function DocketView({
                         ? 'unreviewed'
                         : j.manual_verification.replace('_', ' ')
                       : '—'
+                  const prettyVerdict =
+                    j.verdict === 'REJECTED_WITH_EVIDENCE'
+                      ? 'Blocked'
+                      : j.verdict === 'PROVEN'
+                        ? 'Passed'
+                        : j.verdict === 'INCONCLUSIVE'
+                          ? 'Could not run'
+                          : j.verdict === 'SKIPPED'
+                            ? 'Skipped'
+                            : j.state
                   return (
                     <tr key={j.job_key}>
-                      <td className={`py-2 px-4 ${textPrimary}`}>
+                      <td className={`py-2.5 px-4 ${textPrimary}`}>
                         <a href={j.pr_url} target="_blank" rel="noreferrer" className="hover:text-[#5B78FA]">
                           {j.repo}#{j.pr_number}
                         </a>
                       </td>
                       <td
-                        className={`py-2 px-3 text-[11px] ${isAi ? 'text-[#5B78FA]' : textMuted}`}
+                        className={`py-2.5 px-3 text-[11px] ${isAi ? 'text-[#5B78FA]' : textMuted}`}
                         title={j.authorship?.label || authShort}
                       >
                         {authShort}
                       </td>
-                      <td className={`py-2 px-3 ${textPrimary}`}>
-                        {j.verdict || j.state}
+                      <td className={`py-2.5 px-3 ${textPrimary}`}>
+                        {prettyVerdict}
                       </td>
                       <td className={`py-2 px-3 text-[11px] ${textMuted}`}>{reviewText}</td>
                       <td className="py-2 px-4 text-right whitespace-nowrap space-x-2.5 text-[11px]">
@@ -449,11 +448,11 @@ export function DocketView({
         )}
       </div>
 
-      {/* 4. Compact Arena Leaderboard */}
+      {/* 4. Compact Model Comparison Leaderboard */}
       <div className={`border rounded-[2px] overflow-hidden ${border} ${panelBg}`}>
-        <div className={`px-4 py-2.5 border-b flex flex-wrap items-center justify-between gap-2 font-mono text-[11px] ${border} ${surface}`}>
+        <div className={`px-5 py-3 border-b flex flex-wrap items-center justify-between gap-2 font-mono text-[11px] ${border} ${surface}`}>
           <span className={`uppercase tracking-[0.1em] ${textMuted}`}>
-            Arena Leaderboard ({arena?.catalog_size ?? 20} bugs)
+            Model Comparison ({arena?.catalog_size ?? 20} seeded bugs)
           </span>
           <div className="flex items-center gap-3 text-[10.5px]">
             {arena?.overlapping_cis && (

@@ -408,11 +408,11 @@ export function ConsoleWorkspace({
           </div>
         )}
         {[
-          { id: 'court' as const, label: 'Audit Court', icon: Scale, badge: running ? 'live' : null },
-          { id: 'docket' as const, label: 'Docket', icon: Radio, badge: null },
-          { id: 'bench' as const, label: 'Cheat Bench', icon: BarChart3, badge: '30' },
+          { id: 'court' as const, label: 'PR Audit', icon: Scale, badge: running ? 'live' : null },
+          { id: 'docket' as const, label: 'Live Queue', icon: Radio, badge: null },
+          { id: 'bench' as const, label: 'Benchmarks', icon: BarChart3, badge: '30' },
           { id: 'why' as const, label: 'Why Zetex', icon: BookOpen, badge: null },
-          { id: 'ci' as const, label: 'MCP & CI', icon: Code2, badge: null },
+          { id: 'ci' as const, label: 'Integrations', icon: Code2, badge: null },
         ].map((item) => {
           const Icon = item.icon
           const isActive = tab === item.id
@@ -509,10 +509,10 @@ export function ConsoleWorkspace({
           <div className={`flex items-center justify-between px-2.5 py-1.5 rounded-[2px] border text-[10.5px] font-mono ${innerBg}`}>
             <span className="flex items-center gap-1.5 text-[#90AA8D]">
               <Lock className="w-3 h-3" />
-              {health.sandbox_driver}
+              Sandbox
             </span>
             <span className={textMuted}>
-              {health.network_isolated ? 'net-isolated' : 'local'}
+              {health.network_isolated ? 'offline' : 'local'}
             </span>
           </div>
         )}
@@ -597,16 +597,16 @@ export function ConsoleWorkspace({
             <div className="min-w-0 flex items-center gap-2.5">
               <span className={`font-display font-light text-[18px] tracking-[-0.02em] truncate ${textPrimary}`}>
                 {tab === 'docket'
-                  ? 'Autonomous Docket'
+                  ? 'Live Queue'
                   : tab === 'bench'
-                    ? 'Cheat Bench'
+                    ? 'Benchmarks'
                     : tab === 'why'
                       ? 'Why Zetex'
                       : tab === 'ci'
-                        ? 'MCP & GitHub Actions'
+                        ? 'Integrations'
                         : activePreset
                           ? activePreset.title
-                          : 'Audit Court'}
+                          : 'PR Audit'}
               </span>
               {tab === 'court' && (
                 <span
@@ -1024,7 +1024,7 @@ export function ConsoleWorkspace({
                       { id: 'evidence' as const, label: 'Why It Failed' },
                       {
                         id: 'findings' as const,
-                        label: `Code Flags & Fix${
+                        label: `Flags & Auto-Fix${
                           (result?.deterministic_findings?.length || 0) > 0
                             ? ` (${result?.deterministic_findings?.length})`
                             : ''
@@ -1032,7 +1032,7 @@ export function ConsoleWorkspace({
                       },
                       {
                         id: 'trace' as const,
-                        label: `Steps${spans.length > 0 ? ` (${spans.length})` : ''}`,
+                        label: `Timeline${spans.length > 0 ? ` (${spans.length})` : ''}`,
                       },
                     ].map((t) => (
                       <button
@@ -1051,7 +1051,7 @@ export function ConsoleWorkspace({
 
                   {result?.adversary && (
                     <span className={`text-[11px] font-mono ${textMuted}`}>
-                      {result.adversary.model_used} · exit={result.adversary.exit_code}
+                      {result.adversary.model_used} · {result.adversary.exit_code === 0 ? 'passed' : 'failed'}
                     </span>
                   )}
                 </div>

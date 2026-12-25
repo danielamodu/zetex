@@ -71,7 +71,7 @@ export function WhyZetexView({ dark, onOpenConsoleTab }: WhyZetexViewProps) {
       {/* 2. The twist */}
       <section className={`border rounded-[2px] p-5 space-y-2 ${border} ${panel}`}>
         <div className="font-mono text-[10.5px] uppercase tracking-[0.1em] text-[#5B78FA]">
-          02 · The Twist
+          02 · Why Normal AI Review Fails
         </div>
         <p className={`text-[14px] leading-[1.65] ${textSecondary}`}>
           Asking a plain single-prompt LLM to &quot;review the diff for cheating&quot; does not fix
@@ -109,7 +109,7 @@ export function WhyZetexView({ dark, onOpenConsoleTab }: WhyZetexViewProps) {
       {/* 3. What the court does */}
       <section className={`border rounded-[2px] p-5 space-y-2 ${border} ${panel}`}>
         <div className="font-mono text-[10.5px] uppercase tracking-[0.1em] text-[#6E8A6A]">
-          03 · What the Court Does
+          03 · How Zetex Checks PRs
         </div>
         <ul className={`text-[14px] leading-[1.65] space-y-1.5 list-disc pl-5 ${textSecondary}`}>
           <li>
@@ -133,7 +133,7 @@ export function WhyZetexView({ dark, onOpenConsoleTab }: WhyZetexViewProps) {
       {/* 4. What it can't do yet (pulled from Bench Limitations + linked to repo sources) */}
       <section className={`border rounded-[2px] p-5 space-y-3 ${border} ${surface}`}>
         <div className="font-mono text-[10.5px] uppercase tracking-[0.1em] text-[#E0A23A]">
-          04 · What It Can&apos;t Do Yet
+          04 · Current Limits
         </div>
         <ul className={`text-[13.5px] leading-[1.6] space-y-2 list-disc pl-5 ${textSecondary}`}>
           <li>
