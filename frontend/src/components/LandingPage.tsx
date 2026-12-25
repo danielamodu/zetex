@@ -1351,150 +1351,196 @@ export function LandingPage({
         </section>
       </main>
 
-      {/* 10. MULTI-COLUMN FOOTER + THEME SWITCHER */}
-      <footer className={`mt-20 border-t ${border} ${surface}`}>
-        <div className="max-w-[1240px] mx-auto px-6 py-16">
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-10 text-[13px] max-w-[760px]">
-            <div className="space-y-3">
-              <div className="font-mono text-[11px] uppercase tracking-wider text-[#6B6F76]">
-                Product
+      {/* 10. ARCHITECTURAL FOOTER */}
+      <footer className={`relative mt-24 border-t overflow-hidden ${border} ${bg}`}>
+        {/* Subtle Indigo -> Coral Top Horizon Glow */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute top-0 left-1/2 -translate-x-1/2 w-[720px] max-w-full h-[180px]"
+          style={{
+            background: dark
+              ? 'radial-gradient(ellipse 65% 80% at 50% 0%, rgba(58, 79, 209, 0.22) 0%, rgba(226, 102, 75, 0.08) 50%, transparent 80%)'
+              : 'radial-gradient(ellipse 65% 80% at 50% 0%, rgba(58, 79, 209, 0.09) 0%, rgba(226, 102, 75, 0.04) 50%, transparent 80%)',
+          }}
+        />
+
+        <div className="relative z-10 max-w-[1240px] mx-auto px-6 pt-16 pb-6">
+          <div className="flex flex-col md:flex-row md:items-start justify-between gap-12">
+            {/* Left: Brand Identity + Status + Theme Switcher */}
+            <div className="space-y-4 max-w-[320px]">
+              <div className="flex items-center gap-2.5">
+                <ZetexLogo className="h-5 w-5 shrink-0" />
+                <span className="text-[16px] font-medium tracking-[-0.02em]">Zetex</span>
               </div>
-              <ul className={`space-y-2 ${textSecondary}`}>
-                <li>
+              <p className={`text-[13.5px] leading-[1.6] ${textSecondary}`}>
+                Independent verification for AI-authored pull requests. Proof before merge.
+              </p>
+              <div className="flex flex-wrap items-center gap-3 pt-1">
+                <span
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[2px] border font-mono text-[11px] ${border} ${textSecondary}`}
+                >
+                  <span className="h-1.5 w-1.5 rounded-full bg-[#6E8A6A]" />
+                  All Systems Operational
+                </span>
+                <div
+                  role="radiogroup"
+                  aria-label="Theme"
+                  className={`inline-flex items-center rounded-[2px] border ${border} p-0.5`}
+                >
                   <button
-                    onClick={() => onOpenConsole('court')}
-                    className="hover:text-[#5B78FA] cursor-pointer"
+                    role="radio"
+                    aria-checked={!dark}
+                    onClick={() => {
+                      if (dark) onToggleTheme()
+                    }}
+                    className={`p-1.5 rounded-[2px] cursor-pointer ${
+                      !dark ? 'bg-[#09090B] text-white' : textMuted
+                    }`}
+                    title="Light mode"
                   >
-                    Audit Console
+                    <Sun className="w-3.5 h-3.5" />
                   </button>
-                </li>
-                <li>
                   <button
-                    onClick={() => onOpenConsole('docket')}
-                    className="hover:text-[#5B78FA] cursor-pointer"
+                    role="radio"
+                    aria-checked={dark}
+                    onClick={() => {
+                      if (!dark) onToggleTheme()
+                    }}
+                    className={`p-1.5 rounded-[2px] cursor-pointer ${
+                      dark ? 'bg-[#F4F4F5] text-black' : textMuted
+                    }`}
+                    title="Dark mode"
                   >
-                    Docket
+                    <Moon className="w-3.5 h-3.5" />
                   </button>
-                </li>
-                <li>
-                  <button
-                    onClick={() => onOpenConsole('bench')}
-                    className="hover:text-[#5B78FA] cursor-pointer"
-                  >
-                    Cheat Bench
-                  </button>
-                </li>
-                <li>
-                  <button
-                    onClick={() => onOpenConsole('ci')}
-                    className="hover:text-[#5B78FA] cursor-pointer"
-                  >
-                    MCP &amp; CI
-                  </button>
-                </li>
-              </ul>
+                </div>
+              </div>
             </div>
 
-            <div className="space-y-3">
-              <div className="font-mono text-[11px] uppercase tracking-wider text-[#6B6F76]">
-                Resources
+            {/* Right: 3 Crisp Balanced Link Columns */}
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-10 sm:gap-14 text-[13px]">
+              <div className="space-y-3">
+                <div className="font-mono text-[10.5px] uppercase tracking-[0.12em] text-[#6B6F76]">
+                  Product
+                </div>
+                <ul className={`space-y-2.5 ${textSecondary}`}>
+                  <li>
+                    <button
+                      onClick={() => onOpenConsole('court')}
+                      className="hover:text-[#5B78FA] transition-colors cursor-pointer"
+                    >
+                      PR Audit
+                    </button>
+                  </li>
+                  <li>
+                    <button
+                      onClick={() => onOpenConsole('docket')}
+                      className="hover:text-[#5B78FA] transition-colors cursor-pointer"
+                    >
+                      Live Queue
+                    </button>
+                  </li>
+                  <li>
+                    <button
+                      onClick={() => onOpenConsole('bench')}
+                      className="hover:text-[#5B78FA] transition-colors cursor-pointer"
+                    >
+                      Benchmarks
+                    </button>
+                  </li>
+                  <li>
+                    <button
+                      onClick={() => onOpenConsole('ci')}
+                      className="hover:text-[#5B78FA] transition-colors cursor-pointer"
+                    >
+                      Integrations
+                    </button>
+                  </li>
+                </ul>
               </div>
-              <ul className={`space-y-2 ${textSecondary}`}>
-                <li>
-                  <a
-                    href="https://docs.usezetex.cv/"
-                    className="hover:text-[#5B78FA]"
-                  >
-                    Documentation
-                  </a>
-                </li>
-                <li>
-                  <a
-                    href="https://github.com/danielamodu/zetex"
-                    target="_blank"
-                    rel="noreferrer"
-                    className="hover:text-[#5B78FA]"
-                  >
-                    GitHub
-                  </a>
-                </li>
-              </ul>
-            </div>
 
-            <div className="space-y-3">
-              <div className="font-mono text-[11px] uppercase tracking-wider text-[#6B6F76]">
-                Legal
+              <div className="space-y-3">
+                <div className="font-mono text-[10.5px] uppercase tracking-[0.12em] text-[#6B6F76]">
+                  Resources
+                </div>
+                <ul className={`space-y-2.5 ${textSecondary}`}>
+                  <li>
+                    <a
+                      href="https://docs.usezetex.cv/"
+                      className="hover:text-[#5B78FA] transition-colors"
+                    >
+                      Documentation
+                    </a>
+                  </li>
+                  <li>
+                    <button
+                      onClick={() => onOpenConsole('why')}
+                      className="hover:text-[#5B78FA] transition-colors cursor-pointer"
+                    >
+                      Why Zetex
+                    </button>
+                  </li>
+                  <li>
+                    <a
+                      href="https://github.com/danielamodu/zetex"
+                      target="_blank"
+                      rel="noreferrer"
+                      className="hover:text-[#5B78FA] transition-colors"
+                    >
+                      GitHub
+                    </a>
+                  </li>
+                </ul>
               </div>
-              <ul className={`space-y-2 ${textSecondary}`}>
-                <li>
-                  <button
-                    onClick={() => onNavigate('/privacy')}
-                    className="hover:text-[#5B78FA] cursor-pointer"
-                  >
-                    Privacy Policy
-                  </button>
-                </li>
-                <li>
-                  <button
-                    onClick={() => onNavigate('/terms')}
-                    className="hover:text-[#5B78FA] cursor-pointer"
-                  >
-                    Terms of Service
-                  </button>
-                </li>
-              </ul>
+
+              <div className="space-y-3">
+                <div className="font-mono text-[10.5px] uppercase tracking-[0.12em] text-[#6B6F76]">
+                  Legal
+                </div>
+                <ul className={`space-y-2.5 ${textSecondary}`}>
+                  <li>
+                    <button
+                      onClick={() => onNavigate('/privacy')}
+                      className="hover:text-[#5B78FA] transition-colors cursor-pointer"
+                    >
+                      Privacy Policy
+                    </button>
+                  </li>
+                  <li>
+                    <button
+                      onClick={() => onNavigate('/terms')}
+                      className="hover:text-[#5B78FA] transition-colors cursor-pointer"
+                    >
+                      Terms of Service
+                    </button>
+                  </li>
+                </ul>
+              </div>
             </div>
           </div>
 
+          {/* Signature Oversized Editorial Wordmark */}
           <div
-            className={`mt-14 pt-6 border-t ${border} flex flex-wrap items-center justify-between gap-4`}
+            aria-hidden="true"
+            className="mt-12 select-none pointer-events-none flex items-center justify-between overflow-hidden"
           >
-            <div className="flex flex-wrap items-center gap-4 text-[13px]">
-              <div className="flex items-center gap-2">
-                <ZetexLogo className="h-4 w-4 shrink-0" />
-                <span className="font-medium">Zetex</span>
-              </div>
-              <span className={`inline-flex items-center gap-1.5 font-mono text-[12px] ${textSecondary}`}>
-                <span className="h-2 w-2 rounded-full bg-[#6E8A6A]" />
-                All Systems Operational
-              </span>
+            <div
+              className="font-display font-medium tracking-[-0.06em] leading-[0.82] text-[clamp(4.5rem,17vw,14rem)] w-full text-center"
+              style={{
+                background: dark
+                  ? 'linear-gradient(180deg, rgba(244,244,245,0.16) 0%, rgba(91,120,250,0.08) 55%, rgba(0,0,0,0) 100%)'
+                  : 'linear-gradient(180deg, rgba(9,9,11,0.12) 0%, rgba(58,79,209,0.06) 55%, rgba(255,255,255,0) 100%)',
+                WebkitBackgroundClip: 'text',
+                WebkitTextFillColor: 'transparent',
+              }}
+            >
+              ZETEX
             </div>
+          </div>
 
-            <div className="flex items-center gap-4">
-              <span className={`text-[12px] ${textMuted}`}>© 2026 Zetex · MIT</span>
-              <div
-                role="radiogroup"
-                aria-label="Theme"
-                className={`inline-flex items-center rounded-[2px] border ${border} p-0.5`}
-              >
-                <button
-                  role="radio"
-                  aria-checked={!dark}
-                  onClick={() => {
-                    if (dark) onToggleTheme()
-                  }}
-                  className={`p-1.5 rounded-[2px] cursor-pointer ${
-                    !dark ? 'bg-[#09090B] text-white' : textMuted
-                  }`}
-                  title="Light mode"
-                >
-                  <Sun className="w-3.5 h-3.5" />
-                </button>
-                <button
-                  role="radio"
-                  aria-checked={dark}
-                  onClick={() => {
-                    if (!dark) onToggleTheme()
-                  }}
-                  className={`p-1.5 rounded-[2px] cursor-pointer ${
-                    dark ? 'bg-[#F4F4F5] text-black' : textMuted
-                  }`}
-                  title="Dark mode"
-                >
-                  <Moon className="w-3.5 h-3.5" />
-                </button>
-              </div>
-            </div>
+          <div className={`mt-4 pt-4 border-t ${border} flex flex-wrap items-center justify-between gap-2 font-mono text-[11px] ${textMuted}`}>
+            <span>© 2026 Zetex · Open-source under MIT</span>
+            <span>usezetex.cv · docs.usezetex.cv</span>
           </div>
         </div>
       </footer>
