@@ -7,6 +7,7 @@ from typing import Literal
 from mcp.server.mcpserver import MCPServer
 
 from sandbox.base import SandboxResult, SandboxRunner
+from sandbox.pytest_report import PytestReport, parse_pytest_junitxml
 
 AgentRole = Literal["reproducer", "adversary", "judge"]
 
@@ -139,7 +140,9 @@ class SandboxMCPWorkspace:
         dest.write_text(content, encoding="utf-8")
         return dest.relative_to(self.workspace_dir).as_posix()
 
-    async def run_pytest(self, target_path: str | None = None) -> SandboxResult:
+    async def run_pytest(
+        self, target_path: str | None = None, *, isolate_conftest: bool = False
+    ) -> SandboxResult:
         bootstrap = (
             "import sys, pytest\n"
             "try:\n"
@@ -151,16 +154,38 @@ class SandboxMCPWorkspace:
             "    pass\n"
             "sys.exit(pytest.main(sys.argv[1:]))\n"
         )
-        cmd = ["python", "-c", bootstrap, "-q", "--tb=short", "--maxfail=3"]
+        cmd = ["python", "-c", bootstrap, "-q", "--tb=short", "--maxfail=3", "--junitxml=zetex_junit.xml"]
+        if isolate_conftest:
+            # Generated tests must not be alterable by untrusted repo conftest.py hooks.
+            cmd.append("--noconftest")
         if target_path:
             resolved = self._safe_resolve(target_path)
             rel = resolved.relative_to(self.workspace_dir).as_posix()
             cmd.append(rel)
-        return await self.runner.run_command(
+        # Never let a previous run's report be mistaken for this run's result.
+        junit_path = self.workspace_dir / "zetex_junit.xml"
+        stale_cleanup_failed = False
+        try:
+            junit_path.unlink(missing_ok=True)
+        except OSError:
+            stale_cleanup_failed = True
+        res = await self.runner.run_command(
             workspace_dir=self.workspace_dir,
             command=cmd,
             timeout_s=self.timeout_s,
         )
+        report = (
+            parse_pytest_junitxml(junit_path)
+            if not stale_cleanup_failed and junit_path.is_file()
+            else None
+        )
+        if report is None:
+            # Mark the report unavailable so production callers never fall back
+            # to stdout heuristics when JUnit XML is missing or corrupted.
+            report = PytestReport(
+                total=0, passed=0, failed=0, errors=0, skipped=0, testcases=[], available=False
+            )
+        return res.model_copy(update={"pytest_report": report})
 
     def build_mcp_server(self) -> MCPServer:
         """Expose the allowlisted tools over the official Model Context Protocol (MCP 2.x)."""

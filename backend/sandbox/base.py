@@ -5,6 +5,8 @@ from typing import Protocol
 
 from pydantic import BaseModel
 
+from sandbox.pytest_report import PytestReport
+
 MAX_OUTPUT_BYTES = 32 * 1024
 
 
@@ -24,6 +26,7 @@ class SandboxResult(BaseModel):
     timed_out: bool = False
     network_isolated: bool = False
     driver: str = "local"
+    pytest_report: PytestReport | None = None
 
 
 class SandboxRunner(Protocol):

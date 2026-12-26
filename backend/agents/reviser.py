@@ -93,7 +93,7 @@ async def run_counterexample_retry(
             adv_stdout = ""
             if adversary_test_code.strip():
                 adv_rel = mcp_ws.write_adversary_test("test_adversary_reverify.py", adversary_test_code)
-                adv_res = await mcp_ws.run_pytest(adv_rel)
+                adv_res = await mcp_ws.run_pytest(adv_rel, isolate_conftest=True)
                 adv_ok = adv_res.exit_code == 0
                 adv_stdout = adv_res.stdout or adv_res.stderr
 

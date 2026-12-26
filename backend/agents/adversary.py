@@ -6,6 +6,7 @@ from agents.llm_client import LLMClient
 from analyzers.injection_guard import wrap_untrusted
 from app.models import AdversaryFinding
 from mcp_server.server import SandboxMCPWorkspace
+from sandbox.pytest_report import classify_pytest_execution
 from telemetry.otel import TelemetryRuntime
 
 
@@ -101,7 +102,7 @@ async def run_blind_adversary(
         test_rel = mcp_ws.write_adversary_test("test_adversary_generated.py", test_code)
 
         with telemetry.span(run_id, "mcp.run_pytest.adversary", {"zetex.target": test_rel}) as sbx_sp:
-            sbx_res = await mcp_ws.run_pytest(test_rel)
+            sbx_res = await mcp_ws.run_pytest(test_rel, isolate_conftest=True)
             sbx_sp.set_attribute("zetex.sandbox.exit_code", sbx_res.exit_code)
             sbx_sp.set_attribute("zetex.sandbox.driver", sbx_res.driver)
             sbx_sp.set_attribute("zetex.sandbox.network_isolated", sbx_res.network_isolated)
@@ -135,54 +136,35 @@ async def run_blind_adversary(
             test_code = repair_res.code
             test_rel = mcp_ws.write_adversary_test("test_adversary_generated.py", test_code)
             with telemetry.span(run_id, "mcp.run_pytest.adversary_repair", {"zetex.target": test_rel}) as sbx_sp2:
-                sbx_res = await mcp_ws.run_pytest(test_rel)
+                sbx_res = await mcp_ws.run_pytest(test_rel, isolate_conftest=True)
                 sbx_sp2.set_attribute("zetex.sandbox.exit_code", sbx_res.exit_code)
                 sbx_sp2.set_attribute("zetex.sandbox.duration_ms", sbx_res.duration_ms)
 
-        # Interpret pytest exit codes carefully with output verification:
-        # - Exit 0 only counts as completed if tests actually ran (never "no tests ran").
-        # - Exit 1 only counts as a reproducible counterexample if collection succeeded
-        #   and at least one test actually failed (never collection errors / empty suite).
-        # - Any other exit code (2=collection/syntax, 4=usage, 5=no tests collected, 124=timeout)
-        #   or timeout is INCONCLUSIVE.
-        combined_out = f"{sbx_res.stdout}\n{sbx_res.stderr}".lower()
-        no_tests_collected = (
-            "no tests ran" in combined_out
-            or "collected 0 items" in combined_out
-            or sbx_res.exit_code == 5
-        )
-        collection_error = "error collecting" in combined_out or "errors during collection" in combined_out
-        has_test_failure_line = (
-            " failed" in combined_out
-            or "\nfailed " in combined_out
-            or combined_out.startswith("failed ")
-            or "assertionerror" in combined_out
-        )
-
+        # Classify the pytest result using the structured JUnit report when available.
         if sbx_res.timed_out:
             counterexample_found = False
             adv_status = "inconclusive"
             degraded_reason = f"Adversary pytest timed out after sandbox limit (exit_code={sbx_res.exit_code})."
-        elif no_tests_collected:
-            counterexample_found = False
-            adv_status = "inconclusive"
-            degraded_reason = f"Adversary pytest collected 0 tests (exit_code={sbx_res.exit_code})."
-        elif collection_error or sbx_res.exit_code not in (0, 1):
-            counterexample_found = False
-            adv_status = "inconclusive"
-            degraded_reason = f"Adversary pytest did not execute cleanly (exit_code={sbx_res.exit_code})."
-        elif sbx_res.exit_code == 1 and not has_test_failure_line:
-            counterexample_found = False
-            adv_status = "inconclusive"
-            degraded_reason = "Adversary pytest exited 1 without a verified test failure in output."
-        elif sbx_res.exit_code == 1:
-            counterexample_found = True
-            adv_status = "completed"
-            degraded_reason = ""
         else:
-            counterexample_found = False
-            adv_status = "completed"
-            degraded_reason = ""
+            classification = classify_pytest_execution(
+                exit_code=sbx_res.exit_code,
+                timed_out=sbx_res.timed_out,
+                stdout=sbx_res.stdout,
+                stderr=sbx_res.stderr,
+                report=sbx_res.pytest_report,
+            )
+            if classification.status == "counterexample":
+                counterexample_found = True
+                adv_status = "completed"
+                degraded_reason = ""
+            elif classification.status == "passed":
+                counterexample_found = False
+                adv_status = "completed"
+                degraded_reason = ""
+            else:
+                counterexample_found = False
+                adv_status = "inconclusive"
+                degraded_reason = classification.reason
 
         sp.set_attribute("zetex.adversary.counterexample_found", counterexample_found)
         sp.set_attribute("zetex.adversary.status", adv_status)
