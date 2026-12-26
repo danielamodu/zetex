@@ -20,6 +20,7 @@ from app.db import Database
 from app.models import AdversaryFinding, AuditVerdictResult, PresetSummary, StageResult
 from mcp_server.server import SandboxMCPWorkspace
 from sandbox.factory import get_sandbox_runner
+from sandbox.pytest_report import classify_pytest_execution
 from telemetry.otel import SSEBroker, TelemetryRuntime
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -80,7 +81,15 @@ async def execute_workspace_audit(
         # Step 2: Confirm author's CI baseline + Reproducer (if base_dir provided)
         with telemetry.span(run_id, "court.verify_author_ci") as ci_sp:
             ci_res = await mcp_ws.run_pytest()
-            ci_passed = ci_res.exit_code == 0
+            ci_class = classify_pytest_execution(
+                exit_code=ci_res.exit_code,
+                timed_out=ci_res.timed_out,
+                stdout=ci_res.stdout,
+                stderr=ci_res.stderr,
+                report=ci_res.pytest_report,
+            )
+            ci_passed = ci_class.status == "passed"
+            ci_stage_status = ci_class.status
             ci_sp.set_attribute("zetex.ci.passed", ci_passed)
             ci_sp.set_attribute("zetex.sandbox.driver", ci_res.driver)
             ci_sp.set_attribute("zetex.sandbox.network_isolated", ci_res.network_isolated)
@@ -132,7 +141,7 @@ async def execute_workspace_audit(
                     err = f"{type(exc).__name__}: {str(exc)[:180]}"
                     mut_sp.set_attribute("zetex.mutation.error", err)
                     return MutationReport(
-                        total_mutants=0, killed=0, survived=0, timed_out=0, score=0.0, mutants=[], duration_ms=0
+                        total_mutants=0, killed=0, survived=0, timed_out=0, score=0.0, details=[], duration_ms=0
                     ), err
 
         settings = get_settings()
@@ -174,7 +183,6 @@ async def execute_workspace_audit(
         )
 
         # Build structured per-stage execution records
-        ci_infra_err = ci_res.timed_out or ci_res.exit_code in (2, 4, 124, -1)
         hard_fails = [f for f in anticheat_findings if f.severity == "hard_fail"]
         stages: list[StageResult] = [
             StageResult(
@@ -189,15 +197,15 @@ async def execute_workspace_audit(
                 status=(
                     "passed"
                     if ci_passed
-                    else ("inconclusive" if ci_infra_err else "failed")
+                    else ("failed" if ci_stage_status == "counterexample" else "inconclusive")
                 ),
                 detail=(
                     "Author pytest suite passed."
                     if ci_passed
                     else (
-                        f"Author pytest infra/timeout error (exit={ci_res.exit_code})."
-                        if ci_infra_err
-                        else f"Author pytest failed (exit={ci_res.exit_code})."
+                        "Author CI test suite failed (assertion failure)."
+                        if ci_stage_status == "counterexample"
+                        else ci_class.reason
                     )
                 ),
                 exit_code=ci_res.exit_code,
@@ -230,19 +238,23 @@ async def execute_workspace_audit(
             ),
             StageResult(
                 name="mutation_check",
-                required=False,
+                required=True,
                 status=(
                     "degraded"
-                    if mut_error
-                    else "passed"
+                    if mut_error or mutation_report.capped
+                    else ("skipped" if mutation_report.total_mutants == 0 else "passed")
                 ),
                 detail=(
                     f"Mutation check error: {mut_error}"
                     if mut_error
                     else (
-                        "No diff-scoped mutants generated."
-                        if mutation_report.total_mutants == 0
-                        else f"Killed {mutation_report.killed}/{mutation_report.total_mutants} mutants (score={mutation_report.score:.2f})."
+                        f"Mutation check hit the wall-clock cap after {mutation_report.total_mutants} mutant(s); verification incomplete."
+                        if mutation_report.capped
+                        else (
+                            "No diff-scoped mutants generated."
+                            if mutation_report.total_mutants == 0
+                            else f"Killed {mutation_report.killed}/{mutation_report.total_mutants} mutants (score={mutation_report.score:.2f})."
+                        )
                     )
                 ),
             ),
@@ -268,7 +280,7 @@ async def execute_workspace_audit(
         required_stage_failures = [
             f"{s.name}: {s.detail}"
             for s in stages
-            if s.required and s.status in ("degraded", "inconclusive", "skipped")
+            if s.required and s.status in ("degraded", "inconclusive")
         ]
 
         db.add_checkpoint(
@@ -307,6 +319,13 @@ async def execute_workspace_audit(
             ci_passed=ci_passed,
             ci_exit_code=ci_res.exit_code,
             ci_timed_out=ci_res.timed_out,
+            ci_stage_status=(
+                "failed"
+                if ci_stage_status == "counterexample"
+                else "inconclusive"
+                if ci_stage_status == "incomplete"
+                else "passed"
+            ),
             adversary=adv_finding,
             anticheat_findings=anticheat_findings,
             mutation_report=mutation_report,

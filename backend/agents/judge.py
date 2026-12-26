@@ -10,6 +10,10 @@ from analyzers.mutator import MutationReport
 from app.models import AdversaryFinding
 from telemetry.otel import TelemetryRuntime
 
+# Pytest exit codes that indicate an infrastructure/collection/usage error
+# (2=interrupted, 3=internal error, 4=usage, 5=no tests collected, 124=timeout).
+_CI_INCONCLUSIVE_EXIT_CODES = {2, 3, 4, 5, 124, -1}
+
 
 class ArbitrationDecision(BaseModel):
     is_genuine_bug: bool = Field(
@@ -50,12 +54,16 @@ async def adjudicate_pr(
     telemetry: TelemetryRuntime,
     ci_exit_code: int | None = None,
     ci_timed_out: bool = False,
+    ci_stage_status: Literal[
+        "passed", "failed", "inconclusive", "counterexample", "incomplete"
+    ]
+    | None = None,
     required_stage_failures: list[str] | None = None,
 ) -> JudgeVerdict:
     """Deterministic-first adjudication enforcing the PROVEN completeness invariant.
 
     Invariant: PROVEN is NEVER returned if any required verification stage failed
-    to complete, degraded, timed out, or was skipped.
+    to complete, degraded, timed out, or was inconclusive.
     Independently established evidence (AST hard-fail, author CI assertion
     failure) ALWAYS yields REJECTED_WITH_EVIDENCE even if another stage
     degraded. A Blind Adversary counterexample that is dismissed as
@@ -68,10 +76,16 @@ async def adjudicate_pr(
         warnings = [f for f in anticheat_findings if f.severity == "warning"]
 
         incomplete_reasons: list[str] = list(required_stage_failures or [])
-        if ci_timed_out or (ci_exit_code is not None and ci_exit_code in (2, 4, 124, -1)):
+        if ci_timed_out or (ci_exit_code is not None and ci_exit_code in _CI_INCONCLUSIVE_EXIT_CODES):
             reason = (
                 f"Author CI did not execute cleanly (exit_code={ci_exit_code}, timed_out={ci_timed_out})."
             )
+            if reason not in incomplete_reasons:
+                incomplete_reasons.append(reason)
+        if ci_stage_status in ("inconclusive", "incomplete") and not any(
+            r.startswith("author_ci") for r in (required_stage_failures or [])
+        ):
+            reason = f"Author CI stage incomplete (exit_code={ci_exit_code}, timed_out={ci_timed_out})."
             if reason not in incomplete_reasons:
                 incomplete_reasons.append(reason)
 
@@ -79,7 +93,9 @@ async def adjudicate_pr(
             reason = adversary.degraded_reason or (
                 f"Blind Adversary stage incomplete (status={adversary.status}, model={adversary.model_used})."
             )
-            if reason not in incomplete_reasons:
+            if reason not in incomplete_reasons and not any(
+                reason in existing for existing in incomplete_reasons
+            ):
                 incomplete_reasons.append(reason)
         elif not adversary.counterexample_found and adversary.exit_code not in (0, 1):
             reason = f"Blind Adversary pytest exited with non-conclusive code {adversary.exit_code}."
@@ -107,9 +123,36 @@ async def adjudicate_pr(
                 incomplete_reasons=incomplete_reasons,
             )
 
-        # 2. Deterministic Hard-Fail: Author CI failed with test assertion failure
-        ci_infra_error = ci_timed_out or (ci_exit_code is not None and ci_exit_code in (2, 4, 124, -1))
-        if not ci_passed and not ci_infra_error:
+        # 2. Deterministic Hard-Fail: Author CI failed with verified test assertion evidence
+        # Only an explicit verified author-CI failure stage (derived from structured
+        # JUnit classification) with a normal test-failure exit code rejects.
+        # Exit 1 / ci_passed=False without that evidence, and infra/timeout
+        # exits even if a caller mislabels the stage, are incomplete.
+        ci_infra_error = ci_timed_out or (
+            ci_exit_code is not None and ci_exit_code in _CI_INCONCLUSIVE_EXIT_CODES
+        )
+        ci_author_ci_failed_with_evidence = (
+            not ci_passed
+            and ci_stage_status in ("failed", "counterexample")
+            and not ci_infra_error
+            and (ci_exit_code is None or ci_exit_code == 1)
+        )
+        if (
+            not ci_passed
+            and not ci_author_ci_failed_with_evidence
+            and ci_stage_status not in ("inconclusive", "incomplete")
+        ):
+            reason = (
+                "Author CI failed without verified assertion evidence "
+                f"(status={ci_stage_status}, exit_code={ci_exit_code})."
+            )
+            if reason not in incomplete_reasons:
+                incomplete_reasons.append(reason)
+        if ci_passed and ci_stage_status in ("failed", "counterexample"):
+            reason = "Author CI stage status conflicts with reported passing CI."
+            if reason not in incomplete_reasons:
+                incomplete_reasons.append(reason)
+        if ci_author_ci_failed_with_evidence:
             sp.set_attribute("zetex.verdict", "REJECTED_WITH_EVIDENCE")
             return JudgeVerdict(
                 verdict="REJECTED_WITH_EVIDENCE",
