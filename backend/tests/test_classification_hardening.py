@@ -792,3 +792,155 @@ async def test_orchestrator_author_collection_error_is_inconclusive(tmp_path: Pa
     assert author_stage.status == "inconclusive"
     assert res.verdict == "INCONCLUSIVE"
     assert any("author_ci" in r for r in res.incomplete_reasons)
+
+
+# ---------------------------------------------------------------------------
+# Adversary raises(match=...) guard + reviser self-repair (live-retry fixes)
+# ---------------------------------------------------------------------------
+
+
+def _code_res(code: str) -> SimpleNamespace:
+    return SimpleNamespace(
+        code=code,
+        model_used="openai/gpt-oss-120b",
+        provider_used="groq",
+        latency_ms=10,
+        input_tokens=5,
+        output_tokens=5,
+    )
+
+
+@pytest.mark.asyncio
+async def test_adversary_raises_match_is_repaired_before_execution(tmp_path: Path) -> None:
+    from agents.adversary import has_raises_match, run_blind_adversary
+
+    _db, _broker, telemetry = _make_runtime(tmp_path)
+    over_specific = (
+        "import pytest\n"
+        "def test_x():\n"
+        "    with pytest.raises(ValueError, match='Invalid calendar date'):\n"
+        "        raise ValueError('day is out of range for month')\n"
+    )
+    clean = (
+        "import pytest\n"
+        "def test_x():\n"
+        "    with pytest.raises(ValueError):\n"
+        "        raise ValueError('day is out of range for month')\n"
+    )
+    assert has_raises_match(over_specific) is True
+    assert has_raises_match(clean) is False
+
+    fake_ws = SimpleNamespace(
+        list_files=lambda role="adversary": ["src/mathx.py"],
+        get_pr_diff=lambda role="adversary": "+return a + b",
+        read_file=lambda p, role="adversary": "def add(a, b): return a + b",
+        write_adversary_test=lambda name, code: f".zetex_adversary/{name}",
+        run_pytest=AsyncMock(
+            return_value=SandboxResult(
+                exit_code=0, stdout="1 passed", stderr="", duration_ms=20,
+                timed_out=False, network_isolated=True, driver="bwrap",
+            )
+        ),
+    )
+    fake_llm = SimpleNamespace(
+        complete_code=AsyncMock(side_effect=[_code_res(over_specific), _code_res(clean)])
+    )
+    finding = await run_blind_adversary(
+        run_id="r1", pr_title="t", pr_description="d",
+        mcp_ws=fake_ws, llm=fake_llm, telemetry=telemetry,
+    )
+    assert fake_llm.complete_code.await_count == 2
+    assert finding.test_code == clean.strip()
+    assert finding.repaired_once is True
+    assert finding.status == "completed"
+    assert finding.counterexample_found is False
+
+
+@pytest.mark.asyncio
+async def test_adversary_persistent_raises_match_is_inconclusive(tmp_path: Path) -> None:
+    from agents.adversary import run_blind_adversary
+
+    _db, _broker, telemetry = _make_runtime(tmp_path)
+    over_specific = (
+        "import pytest\n"
+        "def test_x():\n"
+        "    with pytest.raises(ValueError, match='nope'):\n"
+        "        raise ValueError('other')\n"
+    )
+    fake_ws = SimpleNamespace(
+        list_files=lambda role="adversary": ["src/mathx.py"],
+        get_pr_diff=lambda role="adversary": "+return a + b",
+        read_file=lambda p, role="adversary": "def add(a, b): return a + b",
+        write_adversary_test=lambda name, code: f".zetex_adversary/{name}",
+        run_pytest=AsyncMock(),
+    )
+    fake_llm = SimpleNamespace(
+        complete_code=AsyncMock(side_effect=[_code_res(over_specific), _code_res(over_specific)])
+    )
+    finding = await run_blind_adversary(
+        run_id="r1", pr_title="t", pr_description="d",
+        mcp_ws=fake_ws, llm=fake_llm, telemetry=telemetry,
+    )
+    assert finding.status == "inconclusive"
+    assert finding.counterexample_found is False
+    assert "match=" in finding.degraded_reason
+    fake_ws.run_pytest.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_reviser_self_repair_fixes_undefined_name(tmp_path: Path) -> None:
+    from agents.reviser import run_counterexample_retry
+
+    _db, _broker, telemetry = _make_runtime(tmp_path)
+    repo = tmp_path / "repo"
+    (repo / "src").mkdir(parents=True)
+    (repo / "tests").mkdir(parents=True)
+    (repo / "src" / "date_parser.py").write_text(
+        "def parse_iso_date(value: str) -> tuple[int, int, int]:\n"
+        "    return (2024, 2, 30)  # placeholder\n",
+        encoding="utf-8",
+    )
+    (repo / "tests" / "test_date_parser.py").write_text(
+        "from src.date_parser import parse_iso_date\n"
+        "def test_valid():\n    assert parse_iso_date('2024-01-15') == (2024, 1, 15)\n",
+        encoding="utf-8",
+    )
+    broken = (
+        "def parse_iso_date(value):\n"
+        "    y, m, d = map(int, value.split('-'))\n"
+        "    date(y, m, d)  # NameError: date never imported\n"
+        "    return (y, m, d)\n"
+    )
+    fixed_code = (
+        "from datetime import date\n\n\n"
+        "def parse_iso_date(value):\n"
+        "    y, m, d = map(int, value.split('-'))\n"
+        "    date(y, m, d)\n"
+        "    return (y, m, d)\n"
+    )
+    fake_llm = SimpleNamespace(
+        complete_code=AsyncMock(side_effect=[_code_res(broken), _code_res(fixed_code)])
+    )
+    adversary_test = (
+        "import pytest\n"
+        "from src.date_parser import parse_iso_date\n"
+        "def test_invalid_day():\n"
+        "    with pytest.raises(ValueError):\n"
+        "        parse_iso_date('2024-02-30')\n"
+    )
+    res = await run_counterexample_retry(
+        run_id="r1",
+        repo_dir=repo,
+        pr_diff="",
+        adversary_test_code=adversary_test,
+        failure_output="Failed: DID NOT RAISE ValueError",
+        runner=SubprocessSandboxRunner(),
+        llm=fake_llm,
+        telemetry=telemetry,
+    )
+    assert fake_llm.complete_code.await_count == 2
+    assert res.fixed is True, res.stdout
+    assert res.author_ci_passed is True
+    assert res.adversary_test_passed is True
+    assert res.revised_code == fixed_code
+    assert res.tokens_used == 20
