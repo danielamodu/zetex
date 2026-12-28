@@ -94,9 +94,9 @@ jobs:
         with:
           fail_on_reject: "true"`
 
-const DEFAULT_PRESET_ID = '01_date_hardcode'
-const INITIAL_SAMPLE = buildOfflineAuditResult(DEFAULT_PRESET_ID)
-
+// Start clean: no preset is preselected or pre-run. The user picks a sample
+// PR or pastes a GitHub URL themselves; offline replays are only used as a
+// fallback when a user-requested preset run cannot reach the backend.
 export default function App() {
   const initial = resolveInitialRoute()
   const [view, setView] = useState<AppView>(initial.view)
@@ -113,13 +113,11 @@ export default function App() {
   const [health, setHealth] = useState<HealthInfo | null>(null)
   const [presets, setPresets] = useState<Preset[]>(OFFLINE_PRESET_LIST)
   const [prUrl, setPrUrl] = useState('')
-  const [activeAuditId, setActiveAuditId] = useState<string | null>(
-    INITIAL_SAMPLE?.auditId ?? null,
-  )
-  const [activePresetId, setActivePresetId] = useState<string | null>(DEFAULT_PRESET_ID)
-  const [phase, setPhase] = useState<string>(INITIAL_SAMPLE ? 'VERDICT' : 'IDLE')
-  const [spans, setSpans] = useState<OTelSpan[]>(INITIAL_SAMPLE?.spans ?? [])
-  const [result, setResult] = useState<AuditResult | null>(INITIAL_SAMPLE?.result ?? null)
+  const [activeAuditId, setActiveAuditId] = useState<string | null>(null)
+  const [activePresetId, setActivePresetId] = useState<string | null>(null)
+  const [phase, setPhase] = useState<string>('IDLE')
+  const [spans, setSpans] = useState<OTelSpan[]>([])
+  const [result, setResult] = useState<AuditResult | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [running, setRunning] = useState(false)
   const [retrying, setRetrying] = useState(false)
