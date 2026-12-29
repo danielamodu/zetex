@@ -312,7 +312,7 @@ export function LandingPage({
 
       <main className="max-w-[1240px] mx-auto px-4 sm:px-6">
         {/* 1. HERO + SOFT AMBIENT RIGHT GLOW + LIVE SHOWCASE */}
-        <section className="relative pt-12 pb-16 sm:pt-20 sm:pb-24 lg:pt-28 lg:pb-36">
+        <section className="relative pt-16 pb-24 sm:pt-28 sm:pb-36 lg:pt-40 lg:pb-48">
           {/* Quiet atmospheric Indigo->Coral glow fading softly across the right half */}
           <div
             className="pointer-events-none absolute -top-12 -right-24 w-[680px] h-[440px]"
@@ -334,7 +334,7 @@ export function LandingPage({
             }}
           />
 
-          <div className="relative max-w-[820px] space-y-5 sm:space-y-6">
+          <div className="relative max-w-[820px] space-y-7 sm:space-y-9">
             <h1 className="font-display font-light text-[38px] sm:text-[60px] lg:text-[78px] leading-[1.03] tracking-[-0.035em]">
               Catch AI code that{' '}
               <span className={dark ? 'zetex-gradient-text' : 'zetex-gradient-text-light'}>
@@ -348,7 +348,7 @@ export function LandingPage({
             </p>
 
             {/* 3-Control CTA Row */}
-            <div className="pt-2 flex flex-wrap items-center gap-3 relative">
+            <div className="pt-4 flex flex-wrap items-center gap-3 relative">
               <button
                 onClick={() => onOpenConsole('court')}
                 className={`inline-flex items-center gap-1.5 rounded-[2px] px-5 py-2.5 text-[15px] font-medium transition-colors cursor-pointer ${primaryBtn}`}
@@ -421,7 +421,7 @@ export function LandingPage({
           </div>
 
           {/* FULL-WIDTH HERO SHOWCASE PANEL */}
-          <div className={`mt-12 rounded-[2px] border zetex-noise p-4 sm:p-6 ${heroMesh}`}>
+          <div className={`mt-16 sm:mt-20 lg:mt-24 rounded-[2px] border zetex-noise p-5 sm:p-8 lg:p-10 ${heroMesh}`}>
             <div
               className={`flex flex-wrap items-center justify-between gap-2 pb-4 font-mono text-[12px] ${
                 dark ? 'text-[#C9D6FE]/90' : 'text-[#3F3F46]'
@@ -459,9 +459,9 @@ export function LandingPage({
               </div>
             </div>
 
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 items-stretch">
               {/* Left — Calm Unified 3-Stage Verification Flow */}
-              <div className="lg:col-span-7 flex flex-col justify-between gap-2.5">
+              <div className="lg:col-span-7 flex flex-col justify-between gap-3.5">
                 {/* Stage 1: Incoming Green-CI PR */}
                 <div
                   style={{ animationDelay: '0ms' }}
@@ -629,7 +629,7 @@ export function LandingPage({
         </section>
 
         {/* 2. PROOF STRIP */}
-        <section className={`py-14 sm:py-16 border-y ${border}`}>
+        <section className={`py-20 sm:py-24 lg:py-28 border-y ${border}`}>
           <div className="flex flex-wrap items-center justify-between gap-2 mb-6">
             <span className={`font-mono text-[11px] uppercase tracking-[0.12em] ${textMuted}`}>
               PROVEN ON 30 REAL BENCHMARK CASES &amp; PUBLIC GITHUB PRS
@@ -661,8 +661,8 @@ export function LandingPage({
         </section>
 
         {/* 3. THREE-STEP FLOW */}
-        <section id="how-it-works" className="py-24 sm:py-32 lg:py-40">
-          <h2 className="font-display font-light text-[40px] sm:text-[52px] leading-[1.05] tracking-[-0.025em] mb-14">
+        <section id="how-it-works" className="py-32 sm:py-40 lg:py-48">
+          <h2 className="font-display font-light text-[40px] sm:text-[52px] leading-[1.05] tracking-[-0.025em] mb-20">
             Paste, test, prove.
           </h2>
 
@@ -853,8 +853,8 @@ export function LandingPage({
         </section>
 
         {/* 5. CONTIGUOUS 1PX-HAIRLINE BENTO SHOWCASE (Render-level calm & bottom-bleed visuals) */}
-        <section id="features" className="py-24 sm:py-32 lg:py-40">
-          <h2 className="font-display font-light text-[40px] sm:text-[54px] leading-[1.04] tracking-[-0.03em] max-w-[700px] mb-14">
+        <section id="features" className="py-32 sm:py-40 lg:py-48">
+          <h2 className="font-display font-light text-[40px] sm:text-[54px] leading-[1.04] tracking-[-0.03em] max-w-[700px] mb-20">
             Real execution beats guessing from a diff
           </h2>
 
@@ -882,7 +882,7 @@ export function LandingPage({
 
             {/* Cell 2 — Connected Blind Preview Cards (Bottom-bleeding) */}
             <div
-              className={`px-8 pt-8 lg:px-12 lg:pt-12 border-b ${border} min-h-[380px] flex flex-col justify-between overflow-hidden`}
+              className={`px-8 pt-8 lg:px-14 lg:pt-14 border-b ${border} min-h-[380px] flex flex-col justify-between overflow-hidden`}
             >
               <div className="space-y-3 max-w-[420px]">
                 <h3 className="text-[24px] font-medium tracking-[-0.02em] leading-[1.18]">
@@ -950,7 +950,7 @@ export function LandingPage({
                 dark ? 'zetex-bento-glow' : ''
               }`}
             >
-              <div className="px-8 pt-8 lg:px-12 lg:pt-12 space-y-3 max-w-[440px] relative z-10">
+              <div className="px-8 pt-8 lg:px-14 lg:pt-14 space-y-3 max-w-[440px] relative z-10">
                 <h3 className="text-[24px] font-medium tracking-[-0.02em] leading-[1.18]">
                   8× fewer false alarms than plain AI review
                 </h3>
@@ -1003,7 +1003,7 @@ export function LandingPage({
 
             {/* Cell 4 — Clean Live Execution Logs (Bottom-bleeding) */}
             <div
-              className={`px-8 pt-8 lg:px-12 lg:pt-12 border-b ${border} min-h-[380px] flex flex-col justify-between overflow-hidden`}
+              className={`px-8 pt-8 lg:px-14 lg:pt-14 border-b ${border} min-h-[380px] flex flex-col justify-between overflow-hidden`}
             >
               <div className="space-y-3 max-w-[420px]">
                 <h3 className="text-[24px] font-medium tracking-[-0.02em] leading-[1.18]">
@@ -1059,7 +1059,7 @@ export function LandingPage({
 
             {/* Cell 5 — Syntax-Highlighted Orchestrator Window (Bottom-bleeding) */}
             <div
-              className={`px-8 pt-8 lg:px-12 lg:pt-12 lg:border-r ${border} border-b lg:border-b-0 min-h-[380px] flex flex-col justify-between overflow-hidden`}
+              className={`px-8 pt-8 lg:px-14 lg:pt-14 lg:border-r ${border} border-b lg:border-b-0 min-h-[380px] flex flex-col justify-between overflow-hidden`}
             >
               <div className="space-y-3 max-w-[420px]">
                 <h3 className="text-[24px] font-medium tracking-[-0.02em] leading-[1.18]">
@@ -1103,7 +1103,7 @@ export function LandingPage({
             </div>
 
             {/* Cell 6 — Layered Sandbox Depth Cards (Bottom-bleeding) */}
-            <div className="px-8 pt-8 lg:px-12 lg:pt-12 min-h-[380px] flex flex-col justify-between overflow-hidden">
+            <div className="px-8 pt-8 lg:px-14 lg:pt-14 min-h-[380px] flex flex-col justify-between overflow-hidden">
               <div className="space-y-3 max-w-[420px]">
                 <h3 className="text-[24px] font-medium tracking-[-0.02em] leading-[1.18]">
                   Safe offline sandboxes by default
@@ -1165,7 +1165,7 @@ export function LandingPage({
         </section>
 
         {/* 6. INTERACTIVE 5-SLIDE CASE PROOF CAROUSEL */}
-        <section id="proof" className="py-24 sm:py-28 lg:py-36">
+        <section id="proof" className="py-32 sm:py-40 lg:py-48">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
             <div
               className={`lg:col-span-5 aspect-[4/3] lg:aspect-square rounded-[2px] ${slideMesh} zetex-noise p-8 flex flex-col justify-between text-white border ${
@@ -1249,8 +1249,8 @@ export function LandingPage({
         </section>
 
         {/* 7. 4x2 CAPABILITIES GRID */}
-        <section className="py-24 sm:py-28 lg:py-36">
-          <div className="max-w-[600px] mb-14 space-y-3">
+        <section className="py-32 sm:py-40 lg:py-48">
+          <div className="max-w-[600px] mb-20 space-y-3">
             <h2 className="font-display font-light text-[40px] sm:text-[48px] leading-[1.06] tracking-[-0.025em]">
               Built for teams shipping AI code
             </h2>
@@ -1259,7 +1259,7 @@ export function LandingPage({
             </p>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-8 gap-y-10">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-10 gap-y-14">
             {[
               {
                 icon: EyeOff,
@@ -1325,8 +1325,8 @@ export function LandingPage({
         </section>
 
         {/* 8. 3x2 SECURITY GRID */}
-        <section className={`py-24 sm:py-28 lg:py-36 border-t ${border}`}>
-          <div className="max-w-[600px] mb-14 space-y-3">
+        <section className={`py-32 sm:py-40 lg:py-48 border-t ${border}`}>
+          <div className="max-w-[600px] mb-20 space-y-3">
             <h2 className="font-display font-light text-[40px] sm:text-[48px] leading-[1.06] tracking-[-0.025em]">
               Safe on untrusted code by default
             </h2>
@@ -1335,7 +1335,7 @@ export function LandingPage({
             </p>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-10 gap-y-10">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-10 gap-y-14">
             {[
               {
                 icon: Lock,
@@ -1381,7 +1381,7 @@ export function LandingPage({
         </section>
 
         {/* 9. BOTTOM HORIZON-GLOW CTA BANNER */}
-        <section className="my-16 sm:my-24 rounded-[2px] border border-[#2B2D42] zetex-mesh-horizon zetex-noise px-6 py-20 sm:py-28 text-center text-[#F3F1EC] relative overflow-hidden">
+        <section className="my-24 sm:my-32 rounded-[2px] border border-[#2B2D42] zetex-mesh-horizon zetex-noise px-6 py-24 sm:py-36 text-center text-[#F3F1EC] relative overflow-hidden">
           <div className="max-w-[640px] mx-auto space-y-6 relative z-10">
             <h2 className="font-display font-light text-[42px] sm:text-[56px] leading-[1.04] tracking-[-0.03em]">
               Stop merging green lies.
