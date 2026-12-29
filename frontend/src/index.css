@@ -187,7 +187,6 @@
   .zetex-settle, .zetex-wave-line { animation: none; }
   .zetex-wave-line { stroke-dashoffset: 0; }
   .zetex-follow, .zetex-roll-old, .zetex-roll-new { transition: none; }
-  [data-reveal] { opacity: 1; transform: none; transition: none; }
   .zetex-term-lines > * { animation: none; }
 }
 
@@ -208,3 +207,9 @@
 .zetex-term-lines > *:nth-child(6) { animation-delay: .90s; }
 .zetex-term-lines > *:nth-child(7) { animation-delay: 1.03s; }
 .zetex-term-lines > *:nth-child(8) { animation-delay: 1.16s; }
+
+/* MUST stay after the hidden-state rules above, or the cascade keeps
+   reduced-motion users at opacity 0 forever. */
+@media (prefers-reduced-motion: reduce) {
+  [data-reveal] { opacity: 1; transform: none; transition: none; }
+}
