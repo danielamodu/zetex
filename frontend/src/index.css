@@ -187,4 +187,24 @@
   .zetex-settle, .zetex-wave-line { animation: none; }
   .zetex-wave-line { stroke-dashoffset: 0; }
   .zetex-follow, .zetex-roll-old, .zetex-roll-new { transition: none; }
+  [data-reveal] { opacity: 1; transform: none; transition: none; }
+  .zetex-term-lines > * { animation: none; }
 }
+
+/* D3motion scroll settle: rises 14px + fades once when it enters view, then still */
+[data-reveal] {
+  opacity: 0; transform: translateY(14px);
+  transition: opacity .6s cubic-bezier(.22,.8,.2,1), transform .6s cubic-bezier(.22,.8,.2,1);
+}
+[data-reveal].zetex-reveal-in { opacity: 1; transform: none; }
+
+/* Terminal lines settle in reading order, once */
+.zetex-term-lines > * { animation: zetex-settle .4s cubic-bezier(.22,.8,.2,1) both; }
+.zetex-term-lines > *:nth-child(1) { animation-delay: .25s; }
+.zetex-term-lines > *:nth-child(2) { animation-delay: .38s; }
+.zetex-term-lines > *:nth-child(3) { animation-delay: .51s; }
+.zetex-term-lines > *:nth-child(4) { animation-delay: .64s; }
+.zetex-term-lines > *:nth-child(5) { animation-delay: .77s; }
+.zetex-term-lines > *:nth-child(6) { animation-delay: .90s; }
+.zetex-term-lines > *:nth-child(7) { animation-delay: 1.03s; }
+.zetex-term-lines > *:nth-child(8) { animation-delay: 1.16s; }

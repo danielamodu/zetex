@@ -151,6 +151,22 @@ export function LandingPage({
   const [slideIdx, setSlideIdx] = useState(0)
   const [presetMenuOpen, setPresetMenuOpen] = useState(false)
   const [menuHi, setMenuHi] = useState<{ top: number; height: number } | null>(null)
+
+  // D3motion scroll settle: reveal each [data-reveal] once as it enters view.
+  useEffect(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const els = Array.from(document.querySelectorAll('[data-reveal]'))
+    const io = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((e) => {
+          if (e.isIntersecting) { e.target.classList.add('zetex-reveal-in'); io.unobserve(e.target) }
+        })
+      },
+      { threshold: 0.12, rootMargin: '0px 0px -6% 0px' },
+    )
+    els.forEach((el) => io.observe(el))
+    return () => io.disconnect()
+  }, [])
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
 
   const slide = PROOF_SLIDES[slideIdx]
@@ -334,7 +350,7 @@ export function LandingPage({
             }}
           />
 
-          <div className="relative max-w-[820px] space-y-7 sm:space-y-9">
+          <div data-reveal className="relative max-w-[820px] space-y-7 sm:space-y-9">
             <h1 className="font-display font-light text-[38px] sm:text-[60px] lg:text-[78px] leading-[1.03] tracking-[-0.035em]">
               Catch AI code that{' '}
               <span className={dark ? 'zetex-gradient-text' : 'zetex-gradient-text-light'}>
@@ -351,7 +367,7 @@ export function LandingPage({
             <div className="pt-4 flex flex-wrap items-center gap-3 relative">
               <button
                 onClick={() => onOpenConsole('court')}
-                className={`inline-flex items-center gap-1.5 rounded-[2px] px-5 py-2.5 text-[15px] font-medium transition-colors cursor-pointer ${primaryBtn}`}
+                className={`inline-flex items-center gap-1.5 rounded-[2px] px-5 py-2.5 text-[15px] font-medium transition-all duration-150 active:scale-[0.98] cursor-pointer ${primaryBtn}`}
               >
                 Run a live audit <ChevronRight className="w-4 h-4" />
               </button>
@@ -421,7 +437,7 @@ export function LandingPage({
           </div>
 
           {/* FULL-WIDTH HERO SHOWCASE PANEL */}
-          <div className={`mt-16 sm:mt-20 lg:mt-24 rounded-[2px] border zetex-noise p-5 sm:p-8 lg:p-10 ${heroMesh}`}>
+          <div data-reveal style={{ transitionDelay: '120ms' }} className={`mt-16 sm:mt-20 lg:mt-24 rounded-[2px] border zetex-noise p-5 sm:p-8 lg:p-10 ${heroMesh}`}>
             <div
               className={`flex flex-wrap items-center justify-between gap-2 pb-4 font-mono text-[12px] ${
                 dark ? 'text-[#C9D6FE]/90' : 'text-[#3F3F46]'
@@ -594,7 +610,7 @@ export function LandingPage({
                   <span className={dark ? 'text-[#FFA099]' : 'text-[#B91C1C]'}>4.5s</span>
                 </div>
                 <div
-                  className={`p-4 font-mono text-[12px] leading-[1.75] space-y-1.5 flex-1 ${
+                  className={`zetex-term-lines p-4 font-mono text-[12px] leading-[1.75] space-y-1.5 flex-1 ${
                     dark ? 'text-[#E4E4E7]' : 'text-[#27272A]'
                   }`}
                 >
@@ -629,7 +645,7 @@ export function LandingPage({
         </section>
 
         {/* 2. PROOF STRIP */}
-        <section className={`py-20 sm:py-24 lg:py-28 border-y ${border}`}>
+        <section data-reveal className={`py-20 sm:py-24 lg:py-28 border-y ${border}`}>
           <div className="flex flex-wrap items-center justify-between gap-2 mb-6">
             <span className={`font-mono text-[11px] uppercase tracking-[0.12em] ${textMuted}`}>
               PROVEN ON 30 REAL BENCHMARK CASES &amp; PUBLIC GITHUB PRS
@@ -662,13 +678,13 @@ export function LandingPage({
 
         {/* 3. THREE-STEP FLOW */}
         <section id="how-it-works" className="py-32 sm:py-40 lg:py-48">
-          <h2 className="font-display font-light text-[40px] sm:text-[52px] leading-[1.05] tracking-[-0.025em] mb-20">
+          <h2 data-reveal className="font-display font-light text-[40px] sm:text-[52px] leading-[1.05] tracking-[-0.025em] mb-20">
             Paste, test, prove.
           </h2>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8 items-stretch">
             {/* Step 1 */}
-            <div className="flex flex-col space-y-5">
+            <div data-reveal style={{ transitionDelay: '0ms' }} className="flex flex-col space-y-5">
               <div className="font-mono text-[11px] uppercase tracking-[0.12em] text-[#5B78FA] flex items-center gap-2">
                 <span className="h-5 w-5 rounded-[2px] border border-[#3A4FD1]/50 bg-[#3A4FD1]/15 flex items-center justify-center text-[11px]">
                   1
@@ -716,7 +732,7 @@ export function LandingPage({
             </div>
 
             {/* Step 2 */}
-            <div className="flex flex-col space-y-5">
+            <div data-reveal style={{ transitionDelay: '110ms' }} className="flex flex-col space-y-5">
               <div className="font-mono text-[11px] uppercase tracking-[0.12em] text-[#5B78FA] flex items-center gap-2">
                 <span className="h-5 w-5 rounded-[2px] border border-[#3A4FD1]/50 bg-[#3A4FD1]/15 flex items-center justify-center text-[11px]">
                   2
@@ -769,7 +785,7 @@ export function LandingPage({
             </div>
 
             {/* Step 3 */}
-            <div className="flex flex-col space-y-5">
+            <div data-reveal style={{ transitionDelay: '220ms' }} className="flex flex-col space-y-5">
               <div className="font-mono text-[11px] uppercase tracking-[0.12em] text-[#5B78FA] flex items-center gap-2">
                 <span className="h-5 w-5 rounded-[2px] border border-[#3A4FD1]/50 bg-[#3A4FD1]/15 flex items-center justify-center text-[11px]">
                   3
@@ -833,7 +849,7 @@ export function LandingPage({
               </p>
               <button
                 onClick={() => onOpenConsole('ci')}
-                className="inline-flex items-center gap-1.5 rounded-[2px] bg-[#F3F1EC] text-[#111110] px-5 py-2.5 text-[14px] font-medium hover:bg-white transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-[2px] bg-[#F3F1EC] text-[#111110] px-5 py-2.5 text-[14px] font-medium hover:bg-white transition-all duration-150 active:scale-[0.98] cursor-pointer"
               >
                 Get CI snippet <ChevronRight className="w-4 h-4" />
               </button>
@@ -854,13 +870,13 @@ export function LandingPage({
 
         {/* 5. CONTIGUOUS 1PX-HAIRLINE BENTO SHOWCASE (Render-level calm & bottom-bleed visuals) */}
         <section id="features" className="py-32 sm:py-40 lg:py-48">
-          <h2 className="font-display font-light text-[40px] sm:text-[54px] leading-[1.04] tracking-[-0.03em] max-w-[700px] mb-20">
+          <h2 data-reveal className="font-display font-light text-[40px] sm:text-[54px] leading-[1.04] tracking-[-0.03em] max-w-[700px] mb-20">
             Real execution beats guessing from a diff
           </h2>
 
           <div className={`border ${border} grid grid-cols-1 lg:grid-cols-2`}>
             {/* Cell 1 — Fading Indigo-to-Charcoal Editorial Manifesto */}
-            <div
+            <div data-reveal style={{ transitionDelay: '0ms' }}
               className={`p-8 lg:p-12 border-b ${border} lg:border-r min-h-[380px] flex items-center overflow-hidden`}
             >
               <p
@@ -881,7 +897,7 @@ export function LandingPage({
             </div>
 
             {/* Cell 2 — Connected Blind Preview Cards (Bottom-bleeding) */}
-            <div
+            <div data-reveal style={{ transitionDelay: '70ms' }}
               className={`px-8 pt-8 lg:px-14 lg:pt-14 border-b ${border} min-h-[380px] flex flex-col justify-between overflow-hidden`}
             >
               <div className="space-y-3 max-w-[420px]">
@@ -945,7 +961,7 @@ export function LandingPage({
             </div>
 
             {/* Cell 3 — Atmospheric Glowing Waveform & 8× Stat */}
-            <div
+            <div data-reveal style={{ transitionDelay: '140ms' }}
               className={`relative border-b ${border} lg:border-r min-h-[380px] flex flex-col justify-between overflow-hidden ${
                 dark ? 'zetex-bento-glow' : ''
               }`}
@@ -1002,7 +1018,7 @@ export function LandingPage({
             </div>
 
             {/* Cell 4 — Clean Live Execution Logs (Bottom-bleeding) */}
-            <div
+            <div data-reveal style={{ transitionDelay: '210ms' }}
               className={`px-8 pt-8 lg:px-14 lg:pt-14 border-b ${border} min-h-[380px] flex flex-col justify-between overflow-hidden`}
             >
               <div className="space-y-3 max-w-[420px]">
@@ -1058,7 +1074,7 @@ export function LandingPage({
             </div>
 
             {/* Cell 5 — Syntax-Highlighted Orchestrator Window (Bottom-bleeding) */}
-            <div
+            <div data-reveal style={{ transitionDelay: '280ms' }}
               className={`px-8 pt-8 lg:px-14 lg:pt-14 lg:border-r ${border} border-b lg:border-b-0 min-h-[380px] flex flex-col justify-between overflow-hidden`}
             >
               <div className="space-y-3 max-w-[420px]">
@@ -1103,7 +1119,7 @@ export function LandingPage({
             </div>
 
             {/* Cell 6 — Layered Sandbox Depth Cards (Bottom-bleeding) */}
-            <div className="px-8 pt-8 lg:px-14 lg:pt-14 min-h-[380px] flex flex-col justify-between overflow-hidden">
+            <div data-reveal style={{ transitionDelay: '350ms' }} className="px-8 pt-8 lg:px-14 lg:pt-14 min-h-[380px] flex flex-col justify-between overflow-hidden">
               <div className="space-y-3 max-w-[420px]">
                 <h3 className="text-[24px] font-medium tracking-[-0.02em] leading-[1.18]">
                   Safe offline sandboxes by default
@@ -1167,7 +1183,7 @@ export function LandingPage({
         {/* 6. INTERACTIVE 5-SLIDE CASE PROOF CAROUSEL */}
         <section id="proof" className="py-32 sm:py-40 lg:py-48">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
-            <div
+            <div data-reveal
               className={`lg:col-span-5 aspect-[4/3] lg:aspect-square rounded-[2px] ${slideMesh} zetex-noise p-8 flex flex-col justify-between text-white border ${
                 dark ? 'border-white/15' : 'border-black/10'
               }`}
@@ -1205,7 +1221,7 @@ export function LandingPage({
               </div>
             </div>
 
-            <div className="lg:col-span-7 flex flex-col justify-between space-y-8">
+            <div data-reveal style={{ transitionDelay: '110ms' }} className="lg:col-span-7 flex flex-col justify-between space-y-8">
               <blockquote className="font-display font-light text-[26px] sm:text-[34px] leading-[1.22] tracking-[-0.02em]">
                 {slide.quote}
               </blockquote>
@@ -1224,14 +1240,14 @@ export function LandingPage({
                     onClick={() =>
                       setSlideIdx((i) => (i - 1 + PROOF_SLIDES.length) % PROOF_SLIDES.length)
                     }
-                    className={`h-10 w-10 rounded-[2px] border ${border} flex items-center justify-center hover:border-[#3A4FD1] cursor-pointer`}
+                    className={`h-10 w-10 rounded-[2px] border ${border} flex items-center justify-center hover:border-[#3A4FD1] transition-transform duration-150 active:scale-95 cursor-pointer`}
                   >
                     <ArrowLeft className="w-4 h-4" />
                   </button>
                   <button
                     aria-label="Next example"
                     onClick={() => setSlideIdx((i) => (i + 1) % PROOF_SLIDES.length)}
-                    className={`h-10 w-10 rounded-[2px] border ${border} flex items-center justify-center hover:border-[#3A4FD1] cursor-pointer`}
+                    className={`h-10 w-10 rounded-[2px] border ${border} flex items-center justify-center hover:border-[#3A4FD1] transition-transform duration-150 active:scale-95 cursor-pointer`}
                   >
                     <ArrowRight className="w-4 h-4" />
                   </button>
@@ -1250,7 +1266,7 @@ export function LandingPage({
 
         {/* 7. 4x2 CAPABILITIES GRID */}
         <section className="py-32 sm:py-40 lg:py-48">
-          <div className="max-w-[600px] mb-20 space-y-3">
+          <div data-reveal className="max-w-[600px] mb-20 space-y-3">
             <h2 className="font-display font-light text-[40px] sm:text-[48px] leading-[1.06] tracking-[-0.025em]">
               Built for teams shipping AI code
             </h2>
@@ -1302,12 +1318,12 @@ export function LandingPage({
                 desc: 'Multi-language verification courts coming next.',
                 comingSoon: true,
               },
-            ].map((item) => {
+            ].map((item, idx) => {
               const Icon = item.icon
               return (
-                <div key={item.title} className="space-y-2.5">
+                <div key={item.title} data-reveal style={{ transitionDelay: `${(idx % 4) * 80}ms` }} className="group space-y-2.5">
                   <div className="flex items-center gap-2.5">
-                    <Icon className="w-5 h-5 text-[#5B78FA]" strokeWidth={1.6} />
+                    <Icon className="w-5 h-5 text-[#5B78FA] transition-transform duration-300 group-hover:-translate-y-0.5" strokeWidth={1.6} />
                     {item.comingSoon && (
                       <span
                         className={`rounded-[2px] border ${border} px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-wider ${textMuted}`}
@@ -1326,7 +1342,7 @@ export function LandingPage({
 
         {/* 8. 3x2 SECURITY GRID */}
         <section className={`py-32 sm:py-40 lg:py-48 border-t ${border}`}>
-          <div className="max-w-[600px] mb-20 space-y-3">
+          <div data-reveal className="max-w-[600px] mb-20 space-y-3">
             <h2 className="font-display font-light text-[40px] sm:text-[48px] leading-[1.06] tracking-[-0.025em]">
               Safe on untrusted code by default
             </h2>
@@ -1367,11 +1383,11 @@ export function LandingPage({
                 title: 'Verified Instant Replays',
                 desc: 'Real cached runs keep demos responsive even under heavy traffic.',
               },
-            ].map((item) => {
+            ].map((item, idx) => {
               const Icon = item.icon
               return (
-                <div key={item.title} className="space-y-2.5">
-                  <Icon className="w-5 h-5 text-[#E2664B]" strokeWidth={1.6} />
+                <div key={item.title} data-reveal style={{ transitionDelay: `${(idx % 4) * 80}ms` }} className="group space-y-2.5">
+                  <Icon className="w-5 h-5 text-[#E2664B] transition-transform duration-300 group-hover:-translate-y-0.5" strokeWidth={1.6} />
                   <h3 className="text-[16px] font-medium">{item.title}</h3>
                   <p className={`text-[14px] leading-[1.55] ${textSecondary}`}>{item.desc}</p>
                 </div>
@@ -1382,7 +1398,7 @@ export function LandingPage({
 
         {/* 9. BOTTOM HORIZON-GLOW CTA BANNER */}
         <section className="my-24 sm:my-32 rounded-[2px] border border-[#2B2D42] zetex-mesh-horizon zetex-noise px-6 py-24 sm:py-36 text-center text-[#F3F1EC] relative overflow-hidden">
-          <div className="max-w-[640px] mx-auto space-y-6 relative z-10">
+          <div data-reveal className="max-w-[640px] mx-auto space-y-6 relative z-10">
             <h2 className="font-display font-light text-[42px] sm:text-[56px] leading-[1.04] tracking-[-0.03em]">
               Stop merging green lies.
             </h2>
@@ -1392,7 +1408,7 @@ export function LandingPage({
             <div className="pt-2 flex flex-wrap items-center justify-center gap-3">
               <button
                 onClick={() => onOpenConsole('court')}
-                className="inline-flex items-center gap-1.5 rounded-[2px] bg-[#F3F1EC] text-[#111110] px-6 py-3 text-[15px] font-medium hover:bg-white transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-[2px] bg-[#F3F1EC] text-[#111110] px-6 py-3 text-[15px] font-medium hover:bg-white transition-all duration-150 active:scale-[0.98] cursor-pointer"
               >
                 Run a live audit <ChevronRight className="w-4 h-4" />
               </button>
