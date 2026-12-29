@@ -164,3 +164,27 @@
   background-clip: text;
   color: transparent;
 }
+
+/* D3motion: one confident settle per beat, reduced-motion safe */
+@keyframes zetex-settle {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+.zetex-settle { animation: zetex-settle .48s cubic-bezier(.22,.8,.2,1) both; }
+
+.zetex-follow { transition: top .26s cubic-bezier(.22,.8,.2,1), height .26s cubic-bezier(.22,.8,.2,1), opacity .18s ease; }
+
+.zetex-roll { position: relative; display: inline-block; overflow: hidden; vertical-align: bottom; }
+.zetex-roll-old, .zetex-roll-new {
+  position: absolute; left: 0; top: 0; white-space: nowrap;
+  transition: transform .26s cubic-bezier(.4,0,.2,1);
+}
+
+.zetex-wave-line { stroke-dasharray: 1; stroke-dashoffset: 1; animation: zetex-draw 1.1s cubic-bezier(.22,.8,.2,1) .15s forwards; }
+@keyframes zetex-draw { to { stroke-dashoffset: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .zetex-settle, .zetex-wave-line { animation: none; }
+  .zetex-wave-line { stroke-dashoffset: 0; }
+  .zetex-follow, .zetex-roll-old, .zetex-roll-new { transition: none; }
+}

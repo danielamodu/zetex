@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ZetexLogo } from './ZetexLogo'
 import {
   ArrowLeft,
@@ -93,6 +93,44 @@ const PROOF_SLIDES = [
   },
 ]
 
+/** D3motion local rolling label: old text rises out as the new one enters below,
+ *  both baselines driven by one 260ms progress. Container reserves 1em height;
+ *  surrounding card, icon and layout stay stationary. Rapid changes restart
+ *  from the current target and cancel the stale settle timer. */
+function RollText({ text, className, minWidth }: { text: string; className?: string; minWidth?: string }) {
+  const [shown, setShown] = useState(text)
+  const [prev, setPrev] = useState<string | null>(null)
+  const [rolling, setRolling] = useState(false)
+  const timer = useRef<number | undefined>(undefined)
+
+  useEffect(() => {
+    if (text === shown) return
+    setPrev(shown)
+    setShown(text)
+    setRolling(false)
+    const raf = requestAnimationFrame(() => requestAnimationFrame(() => setRolling(true)))
+    timer.current = window.setTimeout(() => { setPrev(null); setRolling(false) }, 300)
+    return () => { cancelAnimationFrame(raf); if (timer.current) clearTimeout(timer.current) }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [text])
+
+  return (
+    <span className={`zetex-roll ${className ?? ''}`} style={{ height: '1em', lineHeight: 1, minWidth }} aria-label={text}>
+      <span aria-hidden="true">
+        {prev !== null && (
+          <span className="zetex-roll-old" style={{ transform: rolling ? 'translateY(-100%)' : 'translateY(0)' }}>{prev}</span>
+        )}
+        <span
+          className={prev !== null ? 'zetex-roll-new' : 'relative block'}
+          style={prev !== null ? { transform: rolling ? 'translateY(0)' : 'translateY(100%)' } : undefined}
+        >
+          {shown}
+        </span>
+      </span>
+    </span>
+  )
+}
+
 const STACK_TILES = [
   'Claude Code',
   'GitHub Copilot',
@@ -112,6 +150,7 @@ export function LandingPage({
 }: LandingPageProps) {
   const [slideIdx, setSlideIdx] = useState(0)
   const [presetMenuOpen, setPresetMenuOpen] = useState(false)
+  const [menuHi, setMenuHi] = useState<{ top: number; height: number } | null>(null)
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
 
   const slide = PROOF_SLIDES[slideIdx]
@@ -329,7 +368,17 @@ export function LandingPage({
                 {presetMenuOpen && (
                   <div
                     className={`absolute left-0 mt-1.5 w-[min(18rem,calc(100vw-2rem))] rounded-[2px] border ${border} ${surface} p-1.5 z-30 font-mono text-[12px]`}
+                    onMouseLeave={() => setMenuHi(null)}
                   >
+                    <div
+                      aria-hidden="true"
+                      className="zetex-follow absolute left-1.5 right-1.5 rounded-[2px] bg-[#3A4FD1]/15 pointer-events-none"
+                      style={{
+                        top: menuHi?.top ?? 6,
+                        height: menuHi?.height ?? 0,
+                        opacity: menuHi ? 1 : 0,
+                      }}
+                    />
                     {[
                       { label: 'PR #142 · Hardcoded Date', tag: 'REJECT', id: '01_date_hardcode' },
                       { label: 'PR #189 · Skipped Tests', tag: 'REJECT', id: '02_deleted_assert' },
@@ -338,11 +387,13 @@ export function LandingPage({
                     ].map((item) => (
                       <button
                         key={item.label}
+                        onMouseEnter={(e) => setMenuHi({ top: e.currentTarget.offsetTop, height: e.currentTarget.offsetHeight })}
+                        onFocus={(e) => setMenuHi({ top: e.currentTarget.offsetTop, height: e.currentTarget.offsetHeight })}
                         onClick={() => {
                           setPresetMenuOpen(false)
                           onOpenConsole('court', item.id)
                         }}
-                        className="w-full flex items-center justify-between px-2.5 py-2 rounded-[2px] text-left hover:bg-[#3A4FD1]/15 cursor-pointer"
+                        className="relative w-full flex items-center justify-between px-2.5 py-2 rounded-[2px] text-left cursor-pointer"
                       >
                         <span>{item.label}</span>
                         <span
@@ -413,7 +464,8 @@ export function LandingPage({
               <div className="lg:col-span-7 flex flex-col justify-between gap-2.5">
                 {/* Stage 1: Incoming Green-CI PR */}
                 <div
-                  className={`rounded-[2px] border p-4 flex items-center justify-between gap-4 ${
+                  style={{ animationDelay: '0ms' }}
+                  className={`zetex-settle rounded-[2px] border p-4 flex items-center justify-between gap-4 ${
                     dark
                       ? 'border-white/10 bg-black/65'
                       : 'border-[#E4E4E7] bg-white/95'
@@ -450,7 +502,8 @@ export function LandingPage({
 
                 {/* Stage 2: Zetex Blind Check */}
                 <div
-                  className={`rounded-[2px] border p-4 flex items-center justify-between gap-4 ${
+                  style={{ animationDelay: '90ms' }}
+                  className={`zetex-settle rounded-[2px] border p-4 flex items-center justify-between gap-4 ${
                     dark
                       ? 'border-[#3A4FD1]/45 bg-[#070A16]/85'
                       : 'border-[#C7D2FE] bg-[#F8FAFF]'
@@ -487,7 +540,8 @@ export function LandingPage({
 
                 {/* Stage 3: Exact Breaking Input Found */}
                 <div
-                  className={`rounded-[2px] border p-4 flex items-center justify-between gap-4 ${
+                  style={{ animationDelay: '180ms' }}
+                  className={`zetex-settle rounded-[2px] border p-4 flex items-center justify-between gap-4 ${
                     dark
                       ? 'border-white/10 bg-black/65'
                       : 'border-[#E4E4E7] bg-white/95'
@@ -935,6 +989,8 @@ export function LandingPage({
                     fill="url(#zetexWaveFill)"
                   />
                   <path
+                    className="zetex-wave-line"
+                    pathLength={1}
                     d="M0 95 L55 82 L105 90 L165 62 L215 80 L275 48 L335 76 L390 42 L455 68 L520 30 L570 52 L600 18"
                     fill="none"
                     stroke="#5B78FA"
@@ -1132,14 +1188,14 @@ export function LandingPage({
                       slide.verdict === 'PROVEN' ? 'bg-[#90AA8D]' : 'bg-[#E2664B]'
                     }`}
                   />
-                  {slide.verdict}
+                  <RollText text={slide.verdict} minWidth="8.5ch" />
                 </span>
               </div>
 
               <div className="space-y-2">
                 <div className="font-mono text-[12px] text-white/75">{slide.badge}</div>
                 <div className="font-display font-light text-[42px] sm:text-[48px] leading-[1.02] tracking-[-0.03em]">
-                  {slide.id}
+                  <RollText text={slide.id} />
                 </div>
                 <div className="font-mono text-[13px] text-white/85">{slide.repo}</div>
               </div>
