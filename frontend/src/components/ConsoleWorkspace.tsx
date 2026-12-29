@@ -663,9 +663,10 @@ export function ConsoleWorkspace({
                 <GitPullRequest className={`w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 ${textMuted}`} />
                 <input
                   type="url"
+                  aria-label="Public GitHub pull request URL"
                   value={prUrl}
                   onChange={(e) => onPrUrlChange(e.target.value)}
-                  placeholder="Paste public GitHub PR URL..."
+                  placeholder="github.com/owner/repo/pull/123"
                   className={`w-full rounded-[2px] border pl-8 pr-3 py-1.5 text-[12px] font-mono outline-none transition-colors ${innerBg} ${textPrimary} placeholder:text-[#71717A] focus:border-[#3A4FD1]`}
                 />
               </div>
@@ -679,7 +680,7 @@ export function ConsoleWorkspace({
                 }`}
               >
                 <Play className="w-3 h-3" />
-                <span>Audit PR</span>
+                <span>Audit this PR</span>
               </button>
             </form>
           )}
@@ -722,7 +723,7 @@ export function ConsoleWorkspace({
                     className={`inline-flex items-center gap-1.5 rounded-[2px] border px-3 py-1.5 text-[12px] font-mono cursor-pointer ${innerBg} ${textPrimary} hover:border-[#3A4FD1]`}
                   >
                     {copiedCi ? <Check className="w-3.5 h-3.5 text-[#6E8A6A]" /> : <Copy className="w-3.5 h-3.5" />}
-                    {copiedCi ? 'Copied' : 'Copy YAML'}
+                    {copiedCi ? 'YAML copied' : 'Copy YAML'}
                   </button>
                 </div>
                 <pre className={`p-5 text-[12px] font-mono leading-[1.7] overflow-x-auto ${innerBg} ${textPrimary}`}>
@@ -756,7 +757,7 @@ export function ConsoleWorkspace({
                     className={`inline-flex items-center gap-1.5 rounded-[2px] border px-3 py-1.5 text-[12px] font-mono cursor-pointer ${innerBg} ${textPrimary} hover:border-[#3A4FD1]`}
                   >
                     {copiedMcp ? <Check className="w-3.5 h-3.5 text-[#6E8A6A]" /> : <Copy className="w-3.5 h-3.5" />}
-                    {copiedMcp ? 'Copied' : 'Copy JSON'}
+                    {copiedMcp ? 'JSON copied' : 'Copy JSON'}
                   </button>
                 </div>
                 <div className={`p-5 space-y-3 ${innerBg}`}>
@@ -789,7 +790,7 @@ export function ConsoleWorkspace({
                     className={`inline-flex items-center gap-1.5 rounded-[2px] border px-3 py-1.5 text-[12px] font-mono cursor-pointer ${innerBg} ${textPrimary} hover:border-[#3A4FD1]`}
                   >
                     {copiedCurl ? <Check className="w-3.5 h-3.5 text-[#6E8A6A]" /> : <Copy className="w-3.5 h-3.5" />}
-                    {copiedCurl ? 'Copied' : 'Copy cURL'}
+                    {copiedCurl ? 'cURL copied' : 'Copy cURL'}
                   </button>
                 </div>
                 <pre className={`p-5 text-[12px] font-mono leading-[1.7] overflow-x-auto ${innerBg} ${textPrimary}`}>
@@ -814,9 +815,10 @@ export function ConsoleWorkspace({
               >
                 <input
                   type="url"
+                  aria-label="Public GitHub pull request URL"
                   value={prUrl}
                   onChange={(e) => onPrUrlChange(e.target.value)}
-                  placeholder="Paste public GitHub PR URL..."
+                  placeholder="github.com/owner/repo/pull/123"
                   className={`flex-1 rounded-[2px] border px-3 py-2 text-[12px] font-mono outline-none ${innerBg} ${textPrimary} placeholder:text-[#71717A]`}
                 />
                 <button
@@ -826,7 +828,7 @@ export function ConsoleWorkspace({
                     dark ? 'bg-white text-black' : 'bg-black text-white'
                   }`}
                 >
-                  Run
+                  Audit
                 </button>
               </form>
 
@@ -918,7 +920,7 @@ export function ConsoleWorkspace({
                             ? finding.text
                             : running
                               ? 'Running isolated blind verification...'
-                              : 'Select a sample PR or paste a GitHub URL'}
+                              : 'No PR selected yet'}
                         </p>
                       </div>
                     </div>
@@ -982,6 +984,7 @@ export function ConsoleWorkspace({
                             {result.verdict === 'REJECTED_WITH_EVIDENCE' && activePresetId && (
                               <button
                                 disabled={retrying}
+                                title="Generates a candidate fix and re-runs the counterexample test. Doesn't change the PR."
                                 onClick={() => {
                                   setEvidenceTab('findings')
                                   onRetry()
@@ -993,7 +996,7 @@ export function ConsoleWorkspace({
                                 }`}
                               >
                                 <RefreshCw className={`w-3 h-3 ${retrying ? 'animate-spin' : ''}`} />
-                                <span>{retrying ? 'Fixing...' : 'Verify Fix'}</span>
+                                <span>{retrying ? 'Testing fix…' : 'Test a fix'}</span>
                               </button>
                             )}
                             <button
@@ -1014,7 +1017,7 @@ export function ConsoleWorkspace({
                                 className={`inline-flex items-center gap-1 rounded-[2px] border px-2.5 py-1.5 text-[11px] font-mono ${innerBg} ${textPrimary} hover:border-[#3A4FD1]`}
                               >
                                 <Download className="w-3 h-3" />
-                                <span>Bundle</span>
+                                <span>Proof bundle</span>
                               </a>
                             )}
                           </div>
@@ -1034,7 +1037,7 @@ export function ConsoleWorkspace({
                       { id: 'evidence' as const, label: 'Why It Failed' },
                       {
                         id: 'findings' as const,
-                        label: `Flags & Auto-Fix${
+                        label: `Flags${
                           (result?.deterministic_findings?.length || 0) > 0
                             ? ` (${result?.deterministic_findings?.length})`
                             : ''
@@ -1081,8 +1084,7 @@ export function ConsoleWorkspace({
                         </span>
                       </h2>
                       <p className={`text-[14px] ${textSecondary}`}>
-                        Launch any pre-warmed scenario below, or paste a public Python GitHub PR
-                        link in the bar above.
+                        Sample PRs below, or any public Python GitHub PR.
                       </p>
                     </div>
                     <div className="flex flex-wrap items-center justify-center gap-2.5 max-w-[720px] mx-auto">
@@ -1143,7 +1145,7 @@ export function ConsoleWorkspace({
                           <div className={`px-3.5 py-2 border-b flex items-center justify-between text-[11px] font-mono shrink-0 ${borderSubtle} ${textMuted}`}>
                             <span className="flex items-center gap-1.5">
                               <Terminal className="w-3.5 h-3.5 text-[#E2664B]" />
-                              {showRawOutput ? 'Raw Sandbox Log' : 'What Failed'}
+                              {showRawOutput ? 'Raw sandbox log' : 'What failed'}
                             </span>
                             <div className="flex items-center gap-2">
                               {parsedOutput.summary && !showRawOutput && (
@@ -1153,7 +1155,7 @@ export function ConsoleWorkspace({
                                 onClick={() => setShowRawOutput((v) => !v)}
                                 className={`px-2 py-0.5 rounded-[2px] border text-[10px] cursor-pointer transition-colors ${borderSubtle} hover:border-[#5B78FA] ${textSecondary}`}
                               >
-                                {showRawOutput ? 'Clean View' : 'Raw Log'}
+                                {showRawOutput ? 'Summary' : 'Raw log'}
                               </button>
                             </div>
                           </div>
@@ -1234,7 +1236,7 @@ export function ConsoleWorkspace({
                                 className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-[2px] border text-[10px] cursor-pointer ${borderSubtle} hover:border-[#5B78FA] ${textSecondary}`}
                               >
                                 {copiedTest ? <Check className="w-3 h-3 text-[#6E8A6A]" /> : <Copy className="w-3 h-3" />}
-                                {copiedTest ? 'Copied' : 'Copy'}
+                                {copiedTest ? 'Repro test copied' : 'Copy test'}
                               </button>
                             </div>
                           </div>
