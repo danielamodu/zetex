@@ -155,20 +155,35 @@ export function LandingPage({
   // D3motion scroll settle: reveal each [data-reveal] once as it enters view.
   useEffect(() => {
     const els = Array.from(document.querySelectorAll('[data-reveal]'))
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    let io: IntersectionObserver | null = null
+    if (reduced) {
       els.forEach((el) => el.classList.add('zetex-reveal-in'))
-      return
+    } else {
+      io = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((e) => {
+            if (e.isIntersecting) { e.target.classList.add('zetex-reveal-in'); io?.unobserve(e.target) }
+          })
+        },
+        { threshold: 0, rootMargin: '0px 0px -6% 0px' },
+      )
+      els.forEach((el) => io?.observe(el))
     }
-    const io = new IntersectionObserver(
+
+    // Waveform: redraws every time its card enters view (scroll away and back to replay).
+    const waves = Array.from(document.querySelectorAll('[data-wave]'))
+    const waveIo = new IntersectionObserver(
       (entries) => {
         entries.forEach((e) => {
-          if (e.isIntersecting) { e.target.classList.add('zetex-reveal-in'); io.unobserve(e.target) }
+          e.target.classList.toggle('zetex-wave-in', e.isIntersecting)
         })
       },
-      { threshold: 0, rootMargin: '0px 0px -6% 0px' },
+      { threshold: 0.3 },
     )
-    els.forEach((el) => io.observe(el))
-    return () => io.disconnect()
+    waves.forEach((el) => waveIo.observe(el))
+
+    return () => { io?.disconnect(); waveIo.disconnect() }
   }, [])
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
 
@@ -985,7 +1000,7 @@ export function LandingPage({
                 </button>
               </div>
 
-              <div className="relative mt-6 pt-8">
+              <div data-wave className="relative mt-6 pt-8">
                 <div
                   className={`absolute left-8 lg:left-12 top-0 rounded-[2px] border px-3 py-2 font-mono text-[10px] leading-[1.5] ${
                     dark
@@ -1004,6 +1019,7 @@ export function LandingPage({
                     </linearGradient>
                   </defs>
                   <path
+                    className="zetex-wave-fill"
                     d="M0 95 L55 82 L105 90 L165 62 L215 80 L275 48 L335 76 L390 42 L455 68 L520 30 L570 52 L600 18 L600 120 L0 120 Z"
                     fill="url(#zetexWaveFill)"
                   />

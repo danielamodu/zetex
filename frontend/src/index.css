@@ -180,8 +180,11 @@
   transition: transform .26s cubic-bezier(.4,0,.2,1);
 }
 
-.zetex-wave-line { stroke-dasharray: 1; stroke-dashoffset: 1; animation: zetex-draw 1.1s cubic-bezier(.22,.8,.2,1) .15s forwards; }
-@keyframes zetex-draw { to { stroke-dashoffset: 0; } }
+.zetex-wave-line { stroke-dasharray: 1; stroke-dashoffset: 1; }
+.zetex-wave-in .zetex-wave-line { animation: zetex-draw 1.4s cubic-bezier(.22,.8,.2,1) .1s forwards; }
+.zetex-wave-fill { opacity: 0; transition: opacity .8s ease .7s; }
+.zetex-wave-in .zetex-wave-fill { opacity: 1; }
+@keyframes zetex-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 
 @media (prefers-reduced-motion: reduce) {
   .zetex-settle, .zetex-wave-line { animation: none; }
@@ -212,4 +215,9 @@
    reduced-motion users at opacity 0 forever. */
 @media (prefers-reduced-motion: reduce) {
   [data-reveal] { opacity: 1; transform: none; transition: none; }
+  /* Waveform draw is stroke/opacity only (nothing moves), so it may still play.
+     The .zetex-wave-in animation (higher specificity, explicit `from`) wins over
+     the static visible fallback below. */
+  .zetex-wave-line { stroke-dashoffset: 0; }
+  .zetex-wave-fill { opacity: 1; transition: none; }
 }
