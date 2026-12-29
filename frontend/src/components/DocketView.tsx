@@ -203,7 +203,7 @@ export function DocketView({
   }
 
   const fmtTime = (ts?: string | null) =>
-    ts ? new Date(ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'N/A'
+    ts ? new Date(ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'no check yet'
 
   if (loading) {
     return (
@@ -429,13 +429,13 @@ export function DocketView({
                                 setTimeout(() => setCopiedSlug(null), 1400)
                               }}
                               className={`inline-flex items-center cursor-pointer ${textMuted} hover:text-[#5B78FA]`}
-                              title="Copy permalink"
+                              title="Copy case link"
                             >
                               {copiedSlug === slug ? <Check className="w-3 h-3 text-[#6E8A6A]" /> : <Link2 className="w-3 h-3" />}
                             </button>
                             {j.audit_id && (
                               <a href={`/api/audits/${j.audit_id}/bundle`} className="inline-flex items-center gap-1 text-[#5B78FA] hover:underline">
-                                <Download className="w-3 h-3" /> Bundle
+                                <Download className="w-3 h-3" /> Proof bundle
                               </a>
                             )}
                           </td>

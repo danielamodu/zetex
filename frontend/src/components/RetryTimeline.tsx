@@ -21,7 +21,7 @@ export function RetryTimeline({ dark, attempts }: RetryTimelineProps) {
       {attempts.map((step, idx) => (
         <div key={step.attempt} className="inline-flex flex-wrap items-center gap-2">
           <span className={textPrimary}>Attempt {step.attempt}</span>
-          <span className={textMuted}>{step.model_used || 'N/A'}</span>
+          <span className={textMuted}>{step.model_used || 'model not recorded'}</span>
           <span className={textMuted}>{step.tokens_used.toLocaleString()} tok</span>
           <span
             className={`px-1.5 py-0.5 rounded-[2px] text-[10px] ${

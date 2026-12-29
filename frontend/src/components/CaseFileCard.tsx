@@ -164,13 +164,14 @@ export function CaseFileCard({
           {canRetry && onRetry && (
             <button
               disabled={retrying}
+              title="Generates a candidate fix and re-runs the counterexample test. Doesn't change the PR."
               onClick={onRetry}
               className={`inline-flex items-center gap-1 rounded-[2px] px-2.5 py-1 font-medium cursor-pointer disabled:opacity-50 ${
                 dark ? 'bg-white text-black hover:bg-[#F4F4F5]' : 'bg-[#09090B] text-white'
               }`}
             >
               <RefreshCw className={`w-3 h-3 ${retrying ? 'animate-spin' : ''}`} />
-              {retrying ? 'Fixing...' : 'Verify Fix'}
+              {retrying ? 'Testing fix…' : 'Test a fix'}
             </button>
           )}
           <button
@@ -178,12 +179,12 @@ export function CaseFileCard({
             className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-[2px] border cursor-pointer ${border} ${inner} ${textSecondary} hover:border-[#5B78FA]`}
           >
             {copiedLink ? <Check className="w-3 h-3 text-[#6E8A6A]" /> : <Link2 className="w-3 h-3" />}
-            {copiedLink ? 'Copied' : 'Share'}
+            {copiedLink ? 'Link copied' : 'Copy link'}
           </button>
           {onOpenPermalink && (
             <button
               onClick={() => onOpenPermalink(permalink)}
-              title="Open permalink"
+              title="Open case page"
               className={`p-1.5 rounded-[2px] border cursor-pointer ${border} ${inner} ${textMuted} hover:text-[#5B78FA]`}
             >
               <ExternalLink className="w-3 h-3" />
@@ -194,7 +195,7 @@ export function CaseFileCard({
               href={bundleUrl}
               className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-[2px] border ${border} ${inner} ${textPrimary} hover:border-[#5B78FA]`}
             >
-              <Download className="w-3 h-3" /> Bundle
+              <Download className="w-3 h-3" /> Proof bundle
             </a>
           )}
         </div>
@@ -226,7 +227,7 @@ export function CaseFileCard({
                 className="inline-flex items-center gap-1 font-mono text-[10px] text-[#5B78FA] hover:underline cursor-pointer"
               >
                 <Sparkles className="w-2.5 h-2.5" />
-                {showAiNote ? 'Hide AI note' : 'AI-generated note'}
+                {showAiNote ? 'Hide AI note' : 'Show AI note'}
               </button>
             )}
           </div>
@@ -254,7 +255,7 @@ export function CaseFileCard({
                 onClick={onJumpTrace}
                 className="font-mono text-[10px] text-[#5B78FA] hover:underline cursor-pointer"
               >
-                Trace →
+                View trace →
               </button>
             )}
           </div>

@@ -405,7 +405,7 @@ export function CheatBenchView({ dark = true }: { dark?: boolean }) {
                 Statistical Proof, 95% Confidence Intervals &amp; Limitations
               </span>
               <span className="inline-flex items-center gap-1.5 font-mono text-[11px] text-[#5B78FA]">
-                {showStatsDrawer ? 'Hide details' : 'Inspect math'}
+                {showStatsDrawer ? 'Hide confidence intervals' : 'Show confidence intervals'}
                 {showStatsDrawer ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
               </span>
             </button>

@@ -1034,7 +1034,7 @@ export function ConsoleWorkspace({
                 <div className={`px-4 py-2.5 border-b flex flex-wrap items-center justify-between gap-2 ${borderSubtle}`}>
                   <div className="flex items-center gap-1 font-mono text-[11.5px]">
                     {[
-                      { id: 'evidence' as const, label: 'Why It Failed' },
+                      { id: 'evidence' as const, label: 'Why it failed' },
                       {
                         id: 'findings' as const,
                         label: `Flags${
