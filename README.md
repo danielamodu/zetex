@@ -28,7 +28,13 @@
 </p>
 
 <p align="center">
-  <img src="docs/assets/console-proven.jpg" alt="Zetex Audit Console — Live Verification Workbench" width="100%" />
+  <a href="docs/assets/zetex-launch.mp4">
+    <img src="docs/assets/zetex-launch.gif" alt="Zetex 7-second launch preview — click for 1080p60 video with audio" width="100%" />
+  </a>
+</p>
+
+<p align="center">
+  <sub>Click above for the full 1080p60 MP4 with audio (<code>docs/assets/zetex-launch.mp4</code>)</sub>
 </p>
 
 ---
