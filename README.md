@@ -35,10 +35,6 @@
   </a>
 </p>
 
-<p align="center">
-  <sub>7-second silent loop · click to open the full 1080p60 MP4 with audio</sub>
-</p>
-
 <br />
 
 ---
